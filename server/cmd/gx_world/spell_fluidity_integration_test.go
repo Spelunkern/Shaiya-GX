@@ -13,7 +13,7 @@ import (
 
 // Real encrypted transport and ordinary skill dispatch; only disposable
 // characters in TestMain's private database receive fixture skills/equipment.
-func TestSpinComboAndStingerAgainstSQLite(t *testing.T) {
+func TestSpinChannelAndStingerAgainstSQLite(t *testing.T) {
 	setupWorld(t)
 	id, uid := newProtocolCharacter(t, 0)
 	otherID, otherUID := newProtocolCharacter(t, 0)
@@ -76,11 +76,12 @@ func TestSpinComboAndStingerAgainstSQLite(t *testing.T) {
 		return time.Time{}
 	}
 	first := readSkill(38)
-	// Immediate eligible requests are retained until first contact, without costing twice.
+	// The spin channel is not replaceable: the follow-up request is held and
+	// runs when the two-second action ends.
 	c.write(proto.UseSkillPacket(71, 0, false))
 	second := readSkill(156)
-	if gap := second.Sub(first); gap >= 800*time.Millisecond {
-		t.Fatal("spin combo retained ordinary recovery", gap)
+	if gap := second.Sub(first); gap < 1900*time.Millisecond {
+		t.Fatalf("spin channel replaced after %v", gap)
 	}
 	learned, err := db.CharacterSkills(id)
 	if err != nil {
@@ -95,11 +96,11 @@ func TestSpinComboAndStingerAgainstSQLite(t *testing.T) {
 	if !held[38] || !held[156] {
 		t.Fatal("combo erased own reuse", learned)
 	}
-	// Immediate eligible requests are retained until first contact, without costing twice.
+	// An instant area waits for the same channel instead of abbreviating it.
 	c.write(proto.UseSkillPacket(73, 0, false))
 	area := readSkill(40)
-	if gap := area.Sub(second); gap >= 800*time.Millisecond {
-		t.Fatal("stationary area failed to abbreviate spin", gap)
+	if gap := area.Sub(second); gap < 1900*time.Millisecond {
+		t.Fatalf("instant area replaced the spin channel after %v", gap)
 	}
 	// A forged rapid recast cannot reset either cooldown or grant another dash.
 	c.write(proto.UseSkillPacket(70, otherID, true))

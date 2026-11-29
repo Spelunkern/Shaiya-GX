@@ -32,8 +32,8 @@ Direct GX dependencies: `internal/attackspeed`, `internal/proto`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`attackMovementAllowed`](../../server/internal/world/attack_movement.go#L10)<br>`func (s *Session) attackMovementAllowed() bool` | Attacks and spell casts require footing. Only the attacker is checked. |
-| [`commitAttackStop`](../../server/internal/world/attack_movement.go#L16)<br>`func (s *Session) commitAttackStop(now time.Time)` | See the source definition and the subsystem ownership contract. |
+| [`attackMovementAllowed`](../../server/internal/world/attack_movement.go#L12)<br>`func (s *Session) attackMovementAllowed() bool` | Local patch: attacks and spell casts are allowed in the air. GX required ground support, which the original client never did; it also froze jump mobility. Only the attacker is checked. |
+| [`commitAttackStop`](../../server/internal/world/attack_movement.go#L18)<br>`func (s *Session) commitAttackStop(now time.Time)` | See the source definition and the subsystem ownership contract. |
 
 ### auction.go
 
@@ -427,20 +427,21 @@ Direct GX dependencies: `internal/skilltiming`, `server/internal/db`, `server/in
 |---|---|
 | [`reserveBasicAttack`](../../server/internal/world/combat_cadence.go#L14)<br>`func (s *Session) reserveBasicAttack(now time.Time, tier uint8)` | reserveBasicAttack applies the absolute execution deadline used by CUser::UpdateAttack. Skill recovery may allow a release before a previous basic deadline, so a new reservation can only extend that deadline. |
 | [`commitBasicAttack`](../../server/internal/world/combat_cadence.go#L21)<br>`func (s *Session) commitBasicAttack(now time.Time, tier uint8)` | See the source definition and the subsystem ownership contract. |
-| [`tickAutoAttack`](../../server/internal/world/combat_cadence.go#L27)<br>`func (s *Session) tickAutoAttack()` | See the source definition and the subsystem ownership contract. |
-| [`actionInterval`](../../server/internal/world/combat_cadence.go#L41)<br>`func (s *Session) actionInterval() (time.Duration, bool)` | actionInterval is the skill execution interval at the live attack index and weapon. |
-| [`ownClip`](../../server/internal/world/combat_cadence.go#L48)<br>`func (s *Session) ownClip() time.Duration` | ownClip is the animation floor of the last skill; any later action stamp (basic attack, cast, item) makes it stale on its own. |
-| [`actionRecovery`](../../server/internal/world/combat_cadence.go#L57)<br>`func (s *Session) actionRecovery() (time.Duration, bool)` | actionRecovery is the next skill's interval, with a floor for the previous skill's own clip. |
-| [`combatActionReady`](../../server/internal/world/combat_cadence.go#L63)<br>`func (s *Session) combatActionReady(now time.Time) bool` | combatActionReady checks skill recovery with the live equipment and buff tier. |
-| [`skillActionReady`](../../server/internal/world/combat_cadence.go#L71)<br>`func (s *Session) skillActionReady(def *db.SkillDef, now time.Time) bool` | See the source definition and the subsystem ownership contract. |
-| [`pendingSpinCombo`](../../server/internal/world/combat_cadence.go#L82)<br>`type pendingSpinCombo` | See the source definition and the subsystem ownership contract. |
-| [`queueSpinCombo`](../../server/internal/world/combat_cadence.go#L88)<br>`func (s *Session) queueSpinCombo(def *db.SkillDef, op packet.Opcode, payload []byte) bool` | See the source definition and the subsystem ownership contract. |
-| [`processSpinCombo`](../../server/internal/world/combat_cadence.go#L96)<br>`func (s *Session) processSpinCombo()` | See the source definition and the subsystem ownership contract. |
-| [`pendingSkillUse`](../../server/internal/world/combat_cadence.go#L111)<br>`type pendingSkillUse` | pendingSkillUse is the classic one-slot selection: a request that reaches the server before the shared execution deadline is kept (latest wins) and runs the moment the interval allows, instead of being refused by a few milliseconds of network jitter. Own reuse, costs and validation are checked again at release. |
-| [`holdSkillUse`](../../server/internal/world/combat_cadence.go#L117)<br>`func (s *Session) holdSkillUse(def *db.SkillDef, op packet.Opcode, payload []byte, now time.Time) bool` | See the source definition and the subsystem ownership contract. |
-| [`processPendingSkill`](../../server/internal/world/combat_cadence.go#L129)<br>`func (s *Session) processPendingSkill()` | See the source definition and the subsystem ownership contract. |
-| [`minWake`](../../server/internal/world/combat_cadence.go#L152)<br>`const minWake = 5 * time.Millisecond` | minWake keeps a blocked pending action from spinning the loop. |
-| [`nextWake`](../../server/internal/world/combat_cadence.go#L157)<br>`func (s *Session) nextWake() time.Duration` | nextWake is how long the session loop may sleep: the usual tick, shortened to the moment a held skill, a spin combo or the next auto-attack swing becomes due, so those run at their exact deadline instead of the next 100 ms tick. |
+| [`basicAttackReady`](../../server/internal/world/combat_cadence.go#L30)<br>`func (s *Session) basicAttackReady(now time.Time) bool` | basicAttackReady is the basic-attack cadence: the weapon interval plus the previous skill's own animation floor. Local patch: without the floor a swing cut the tail of a spin channel that already holds the action. |
+| [`tickAutoAttack`](../../server/internal/world/combat_cadence.go#L34)<br>`func (s *Session) tickAutoAttack()` | See the source definition and the subsystem ownership contract. |
+| [`actionInterval`](../../server/internal/world/combat_cadence.go#L48)<br>`func (s *Session) actionInterval() (time.Duration, bool)` | actionInterval is the skill execution interval at the live attack index and weapon. |
+| [`ownClip`](../../server/internal/world/combat_cadence.go#L55)<br>`func (s *Session) ownClip() time.Duration` | ownClip is the animation floor of the last skill; any later action stamp (basic attack, cast, item) makes it stale on its own. |
+| [`actionRecovery`](../../server/internal/world/combat_cadence.go#L64)<br>`func (s *Session) actionRecovery() (time.Duration, bool)` | actionRecovery is the next skill's interval, with a floor for the previous skill's own clip. |
+| [`combatActionReady`](../../server/internal/world/combat_cadence.go#L70)<br>`func (s *Session) combatActionReady(now time.Time) bool` | combatActionReady checks skill recovery with the live equipment and buff tier. |
+| [`skillActionReady`](../../server/internal/world/combat_cadence.go#L78)<br>`func (s *Session) skillActionReady(def *db.SkillDef, now time.Time) bool` | See the source definition and the subsystem ownership contract. |
+| [`pendingSpinCombo`](../../server/internal/world/combat_cadence.go#L89)<br>`type pendingSpinCombo` | See the source definition and the subsystem ownership contract. |
+| [`queueSpinCombo`](../../server/internal/world/combat_cadence.go#L95)<br>`func (s *Session) queueSpinCombo(def *db.SkillDef, op packet.Opcode, payload []byte) bool` | See the source definition and the subsystem ownership contract. |
+| [`processSpinCombo`](../../server/internal/world/combat_cadence.go#L103)<br>`func (s *Session) processSpinCombo()` | See the source definition and the subsystem ownership contract. |
+| [`pendingSkillUse`](../../server/internal/world/combat_cadence.go#L118)<br>`type pendingSkillUse` | pendingSkillUse is the classic one-slot selection: a request that reaches the server before the shared execution deadline is kept (latest wins) and runs the moment the interval allows, instead of being refused by a few milliseconds of network jitter. Own reuse, costs and validation are checked again at release. |
+| [`holdSkillUse`](../../server/internal/world/combat_cadence.go#L124)<br>`func (s *Session) holdSkillUse(def *db.SkillDef, op packet.Opcode, payload []byte, now time.Time) bool` | See the source definition and the subsystem ownership contract. |
+| [`processPendingSkill`](../../server/internal/world/combat_cadence.go#L136)<br>`func (s *Session) processPendingSkill()` | See the source definition and the subsystem ownership contract. |
+| [`minWake`](../../server/internal/world/combat_cadence.go#L159)<br>`const minWake = 5 * time.Millisecond` | minWake keeps a blocked pending action from spinning the loop. |
+| [`nextWake`](../../server/internal/world/combat_cadence.go#L164)<br>`func (s *Session) nextWake() time.Duration` | nextWake is how long the session loop may sleep: the usual tick, shortened to the moment a held skill, a spin combo or the next auto-attack swing becomes due, so those run at their exact deadline instead of the next 100 ms tick. |
 
 <details><summary>Type definitions and owned fields</summary>
 

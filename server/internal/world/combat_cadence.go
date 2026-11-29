@@ -24,6 +24,13 @@ func (s *Session) commitBasicAttack(now time.Time, tier uint8) {
 	s.commitAttackStop(now)
 }
 
+// basicAttackReady is the basic-attack cadence: the weapon interval plus the
+// previous skill's own animation floor. Local patch: without the floor a swing
+// cut the tail of a spin channel that already holds the action.
+func (s *Session) basicAttackReady(now time.Time) bool {
+	return !now.Before(s.nextBasicAttackAt) && s.combatActionReady(now)
+}
+
 func (s *Session) tickAutoAttack() {
 	if !s.autoAttack {
 		return

@@ -76,7 +76,7 @@ func (s *Session) autoAttackSwing(target uint32) bool {
 		s.log.Printf("GX Server World cancelled auto attack without valid weapon character_id=%d mob_global_id=%d", ch.ID, target)
 		return false
 	}
-	if time.Now().Before(s.nextBasicAttackAt) {
+	if !s.basicAttackReady(time.Now()) {
 		return true
 	}
 	stats := StatsFor(ch, s.equipment())

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func TestSpinComboExecutesEarlyButRetainsOwnCooldownAndCosts(t *testing.T) {
+func TestSpinChannelCannotBeReplacedBeforeItEnds(t *testing.T) {
 	s := cadenceSession(t, 0)
 	defs := db.MustDefs()
 	delete(defs.Skills, db.SkillKey{SkillID: 64001, Level: 1})
@@ -24,30 +24,37 @@ func TestSpinComboExecutesEarlyButRetainsOwnCooldownAndCosts(t *testing.T) {
 	if s.lastSkillID != 38 || s.char.CurrentSP != 95 {
 		t.Fatal("first spin not committed", s.lastSkillID, s.char.CurrentSP)
 	}
+	if s.clipFloor != skilltiming.SpinDuration {
+		t.Fatalf("local patch: spin clip floor %v, want %v", s.clipFloor, skilltiming.SpinDuration)
+	}
+	contact := s.lastActionAt.Add(skilltiming.SpinContact + time.Millisecond)
+	if s.skillActionReady(&db.SkillDef{SkillID: 156, TypeEffect: 1, TargetType: 6}, contact) {
+		t.Fatal("a distinct spin replaced the channel after contact")
+	}
+	if s.skillActionReady(&db.SkillDef{SkillID: 40, TypeEffect: 3, TargetType: 6}, contact) {
+		t.Fatal("an instant area replaced the channel")
+	}
 	cast(2)
-	if s.lastSkillID != 38 || s.char.CurrentSP != 95 || s.pendingCombo == nil {
-		t.Fatal("early follow-up not retained without spending costs")
+	if s.pendingCombo != nil || s.lastSkillID != 38 || s.char.CurrentSP != 95 {
+		t.Fatal("early follow-up was queued or committed", s.lastSkillID, s.char.CurrentSP)
 	}
-	s.lastActionAt = time.Now().Add(-skilltiming.SpinContact - time.Millisecond)
-	s.lastSkillAt = s.lastActionAt
-	s.pendingCombo.due = time.Now().Add(-time.Millisecond)
-	s.pendingCombo.previous = s.lastActionAt
-	s.processSpinCombo()
-	s.processSpinCombo()
-	if s.pendingCombo != nil {
-		t.Fatal("committed combo remained queued")
+	after := s.lastActionAt.Add(skilltiming.SpinDuration + time.Millisecond)
+	if !s.skillActionReady(&db.SkillDef{SkillID: 156, TypeEffect: 1, TargetType: 6}, after) {
+		t.Fatal("the next skill stayed blocked after the channel")
 	}
+}
 
-	if s.lastSkillID != 156 || s.char.CurrentSP != 90 {
-		t.Fatal("second spin did not abbreviate", s.lastSkillID, s.char.CurrentSP)
+// Local patch: basic attacks respect the previous skill's own animation floor,
+// so a swing cannot cut the tail of a spin channel.
+func TestBasicAttackWaitsForTheSpinChannel(t *testing.T) {
+	s := cadenceSession(t, 0)
+	now := time.Now()
+	s.lastActionAt, s.clipFloorAt, s.clipFloor = now, now, skilltiming.SpinDuration
+	s.nextBasicAttackAt = now.Add(500 * time.Millisecond)
+	if s.basicAttackReady(now.Add(time.Second)) {
+		t.Fatal("a basic attack cut the spin channel")
 	}
-	s.lastActionAt = time.Now().Add(-skilltiming.SpinContact - time.Millisecond)
-	s.lastSkillAt = s.lastActionAt
-	cast(1)
-	if s.lastSkillID != 156 || s.char.CurrentSP != 90 {
-		t.Fatal("combo bypassed Wind Spin reuse")
-	}
-	if s.skillActionReady(&db.SkillDef{SkillID: 40, TypeEffect: 4, TargetType: 6}, time.Now()) {
-		t.Fatal("buff got combo permission")
+	if !s.basicAttackReady(now.Add(skilltiming.SpinDuration + time.Millisecond)) {
+		t.Fatal("the basic attack stayed blocked after the channel")
 	}
 }

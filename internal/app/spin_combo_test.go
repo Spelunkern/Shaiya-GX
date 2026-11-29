@@ -7,28 +7,31 @@ import (
 	"testing"
 )
 
-func TestSpinAbbreviationOnlyAfterContactAndOnlyForEligibleFollowup(t *testing.T) {
+func TestSpinChannelBlocksAnyFollowupUntilItEnds(t *testing.T) {
 	a := inputApp()
 	a.state.SelfID = 1
 	a.state.Self.Speed = &proto.CharacterSpeed{Attack: 9}
 	a.clock = 10
 	a.markCombatAction()
-	a.skills.lastSkillID, a.skills.lastSkillAt = 38, 10
 	spin := sdata.Skill{Target: 6, Effect: 1}
-	area := sdata.Skill{Target: 6, Effect: 3}
-	a.clock = 10 + skilltiming.SpinContact.Seconds() - .001
+	if floor := a.skillClipFloor(38, spin); floor != skilltiming.SpinDuration.Seconds() {
+		t.Fatalf("local patch: spin floor is %.2fs, want 2s", floor)
+	}
+	a.skills.lastSkillID, a.skills.lastSkillAt = 38, 10
+	a.skills.actionFloor = a.skillClipFloor(38, spin)
 	if a.skillActionReady(156, spin) {
-		t.Fatal("cancelled before spin contact")
+		t.Fatal("a distinct spin left the channel before contact")
 	}
-	a.clock = 10.15
-	if !a.skillActionReady(156, spin) || !a.skillActionReady(40, area) {
-		t.Fatal("eligible area waited global interval")
+	a.clock = 10 + skilltiming.SpinContact.Seconds() + .05
+	if a.skillActionReady(156, spin) || a.skillActionReady(40, sdata.Skill{Target: 6, Effect: 3}) {
+		t.Fatal("contact opened an early replacement window")
 	}
-	if a.skillActionReady(38, spin) || a.skillActionReady(70, sdata.Skill{Target: 3, Effect: 1}) || a.skillActionReady(30, sdata.Skill{Target: 6, Effect: 4}) || a.skillActionReady(40, sdata.Skill{Target: 6, Effect: 1, ReadyTime: 4}) {
-		t.Fatal("unrelated action bypassed cadence")
+	a.clock = 10 + skilltiming.SpinDuration.Seconds() + .01
+	if !a.skillActionReady(156, spin) {
+		t.Fatal("the next skill stayed blocked after the channel")
 	}
 	a.markCombatAction()
 	if a.skillActionReady(156, spin) {
-		t.Fatal("basic retained old combo permission")
+		t.Fatal("a basic action must reset the channel floor")
 	}
 }

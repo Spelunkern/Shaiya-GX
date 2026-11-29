@@ -36,11 +36,10 @@ rules. Stun, sleep, mounting and active cast preparation prohibit normal
 attacks. Beginning preparation stops autoattack and publishes attack speed as
 blocked until preparation ends or is cancelled.
 
-Wind Spin → a distinct spin or instant hostile caster-centred area has an
-explicit exception: after the native first contact (4/30 s), the new skill can
-replace the two-second looping spin and execute early. Own cooldowns and costs
-remain intact; same-spin repetition, buffs, basics and prepared spells retain
-the ordinary rules. The server keeps at most the latest early eligible intent.
+Wind Spin and Enhance Wind Spin hold the action for their full two-second
+channel: no other skill or basic attack starts before it ends. A request
+received during the channel is kept as the latest intent and runs at the
+channel deadline; own cooldowns and costs apply unchanged at release.
 Stinger movement is server-authored and replicated by 0x7F11; ordinary movement
 cannot override it. See [skill timing and effects](../skill-targeting-and-effects.md).
 
@@ -114,17 +113,17 @@ Flash Ring and a native attack buff and flooding stop/start requests.
 ## Movement and jumping during attacks
 
 A successful basic attack or any skill (including heals, buffs and self casts) commits a **800 ms horizontal
-movement pause**, predicted by the client and enforced by the world server.
-The weapon's attack interval remains independent and cannot be reset by
+movement pause on foot**, predicted by the client and enforced by the world
+server. The weapon's attack interval remains independent and cannot be reset by
 stop/start requests. The pause clears horizontal movement credit rather than
 banking speed for a later burst; vertical gravity continues normally.
 
-Basic attacks and spells execute after landing. During a jump in place, the
-client holds the latest combat order until the landing animation ends. A jump
-that travels horizontally discards the order. The client rechecks selection,
-reach and skill requirements before sending the action. A new jump interrupts
-any attack sequence or spell preparation in progress. World checks the
-attacker's physical support. The victim's movement never grants immunity.
+Basic attacks and spells may start in the air. An airborne swing or skill
+commits no movement pause, so a jumper keeps its horizontal drift; the client
+plays the swing, cast and skill poses over the jump clip. The client rechecks
+selection, reach and skill requirements before sending the action. A new jump
+interrupts any attack sequence or spell preparation in progress. The victim's
+movement never grants immunity.
 
 Movement input cancels basic auto-repeat. The confirmed swing continues through
 its animation and contact cues during the movement pause. Held movement or a

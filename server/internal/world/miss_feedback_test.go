@@ -35,7 +35,13 @@ func TestBasicMissWakesMobWithoutAddingAggro(t *testing.T) {
 		t.Fatalf("expected a guaranteed miss, got chance %d", chance)
 	}
 	now := time.Now()
+	// A skill channel holds the action: the swing must wait for it.
 	s.lastActionAt, s.clipFloorAt, s.clipFloor = now, now, 5*time.Second
+	held := s.nextBasicAttackAt
+	if !s.autoAttackSwing(id) || !s.nextBasicAttackAt.Equal(held) {
+		t.Fatal("a swing started inside a skill channel")
+	}
+	s.lastActionAt, s.clipFloorAt, s.clipFloor = time.Time{}, time.Time{}, 0
 	if !s.autoAttackSwing(id) {
 		t.Fatal("the attack on the sleeping mob was rejected")
 	}
