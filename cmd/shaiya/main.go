@@ -158,7 +158,7 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 	var screenshots gameScreenshots
 	defer screenshots.close()
 	lastWidth, lastHeight := w, h
-	frame := func(dt float64) {
+	frame := func(dt float64, draw bool) {
 		screenshots.poll(a)
 		fw, fh := win.GetFramebufferSize()
 		if fw > 0 && fh > 0 {
@@ -172,7 +172,7 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 		fw, fh = win.GetFramebufferSize() // display changes preserve context but resize its targets
 		queue.SetMouseLook(a.MouseLookActive())
 		queue.SetSwapMouse(a.MouseButtonsSwapped())
-		if fw <= 0 || fh <= 0 {
+		if !draw || fw <= 0 || fh <= 0 {
 			return
 		}
 		gl.Viewport(0, 0, int32(fw), int32(fh))
@@ -197,7 +197,7 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 			if now-start > 30 {
 				return fmt.Errorf("autoplay: not in world after 30 s")
 			}
-			frame(now - last)
+			frame(now-last, true)
 			last = now
 			win.SwapBuffers()
 		}
@@ -205,10 +205,10 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 			return nil
 		}
 		for i := 0; i < 30; i++ { // let the view fill in
-			frame(1.0 / 60)
+			frame(1.0/60, true)
 			win.SwapBuffers()
 		}
-		frame(1.0 / 60)
+		frame(1.0/60, true)
 		gl.Finish()
 		if shot != "" {
 			fw, fh := win.GetFramebufferSize()
@@ -224,10 +224,10 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 			if i >= 240 {
 				return fmt.Errorf("preview scene did not finish streaming")
 			}
-			frame(0) // Resource warmup must not change the animation time of a capture.
+			frame(0, true) // Resource warmup must not change the animation time of a capture.
 		}
 		for i := 0; i < 3; i++ {
-			frame(.25)
+			frame(.25, true)
 		}
 
 		gl.Finish()
@@ -239,14 +239,36 @@ func run(dataDir string, cfg app.Config, w, h int, graphics render.InitOptions, 
 		return nil
 	}
 	last := platform.Time()
+	stalled := false
 	for win.Poll() && !a.Quit && ctx.Err() == nil {
 		now := platform.Time()
-		frame(now - last)
+		dt := now - last
+		if dt > .25 {
+			dt = .25 // a background stall must not fast-forward the session
+		}
 		last = now
-		if win.Minimized() {
+		minimized := win.Minimized()
+		focused := win.Focused() && !minimized
+		// Local patch: an unobscured but unfocused Wayland window still gets
+		// frame callbacks; an obscured one does not, and SwapBuffers would
+		// block the whole session. Keep simulating in the background and stop
+		// presenting only after a present actually stalls.
+		frame(dt, !minimized && (focused || !stalled))
+		switch {
+		case minimized:
 			time.Sleep(time.Second / 60)
-		} else {
+		case focused:
+			stalled = false
 			win.SwapBuffers()
+		default:
+			if !stalled {
+				start := time.Now()
+				win.SwapBuffers()
+				if time.Since(start) > 200*time.Millisecond {
+					stalled = true
+				}
+			}
+			time.Sleep(time.Second / 60)
 		}
 	}
 	return nil

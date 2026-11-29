@@ -20,6 +20,7 @@ type Window struct {
 	rememberSize bool
 	normalSize   windowState
 	maximized    bool
+	vsync        bool
 }
 
 type Config struct {
@@ -77,7 +78,20 @@ func Open(c Config) (*Window, error) {
 		glfw.SwapInterval(0)
 	}
 	win := &Window{Window: w, rememberSize: c.RememberSize && !c.Hidden,
-		normalSize: windowState{Width: c.Width, Height: c.Height}}
+		normalSize: windowState{Width: c.Width, Height: c.Height}, vsync: c.VSync}
+	// Local patch: an obscured window stops receiving frame callbacks on
+	// Wayland, and a blocking SwapBuffers would freeze the whole session.
+	// Dropping the swap interval while the window is in the background keeps
+	// the loop running; focus restores the configured setting.
+	w.SetFocusCallback(func(_ *glfw.Window, focused bool) {
+		if win.vsync {
+			if focused {
+				glfw.SwapInterval(1)
+			} else {
+				glfw.SwapInterval(0)
+			}
+		}
+	})
 	if win.rememberSize {
 		w.SetSizeCallback(func(_ *glfw.Window, width, height int) {
 			if w.GetMonitor() == nil && width >= 320 && height >= 240 && w.GetAttrib(glfw.Maximized) == glfw.False && w.GetAttrib(glfw.Iconified) == glfw.False {
@@ -93,9 +107,11 @@ func Open(c Config) (*Window, error) {
 	return win, nil
 }
 
-// SetVSync switches the swap interval of the window's current context.
+// SetVSync switches the swap interval of the window's current context. An
+// unfocused window keeps interval 0 until it regains focus.
 func (w *Window) SetVSync(on bool) {
-	if on {
+	w.vsync = on
+	if on && w.Focused() {
 		glfw.SwapInterval(1)
 	} else {
 		glfw.SwapInterval(0)
@@ -115,6 +131,9 @@ func (w *Window) Poll() bool {
 }
 
 func (w *Window) Minimized() bool { return w.GetAttrib(glfw.Iconified) != 0 }
+
+// Focused reports whether the window owns keyboard focus.
+func (w *Window) Focused() bool { return w.GetAttrib(glfw.Focused) != 0 }
 
 // Time is seconds since GLFW initialization.
 func Time() float64 { return glfw.GetTime() }
