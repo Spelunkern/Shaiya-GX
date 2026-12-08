@@ -61,3 +61,53 @@ func TestMipReferenceKeepsAuthoredLevelsAndFallsBackForChangedDDS(t *testing.T) 
 		t.Fatalf("truncated reference error = %v, want %v", err, ErrFormat)
 	}
 }
+
+func TestCompleteMipChainCachedRoundTripAndCorruptRecovery(t *testing.T) {
+	block := make([]byte, 16)
+	block[0], block[1], block[4] = 0x11, 0x11, 0x11
+	source := Texture{DDS: &DDS{W: 4, H: 4, Format: FormatDXT3, Levels: [][]byte{block}}}
+	want, err := CompleteMipChain(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cacheDir := t.TempDir()
+	first, err := CompleteMipChainCached(source, cacheDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range want.DDS.Levels {
+		if !bytes.Equal(first.DDS.Levels[i], want.DDS.Levels[i]) {
+			t.Fatalf("first level %d mismatch", i)
+		}
+	}
+
+	// Verify cache file was written and matches subsequent cached read.
+	cacheFile := filepath.Join(cacheDir, source.DDS.MipReferenceKey())
+	if _, err := os.Stat(cacheFile); err != nil {
+		t.Fatalf("expected cache file %q: %v", cacheFile, err)
+	}
+	second, err := CompleteMipChainCached(source, cacheDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range want.DDS.Levels {
+		if !bytes.Equal(second.DDS.Levels[i], want.DDS.Levels[i]) {
+			t.Fatalf("cached level %d mismatch", i)
+		}
+	}
+
+	// Truncate cached file and confirm recovery recomputes exact mip levels.
+	if err := os.WriteFile(cacheFile, []byte{1, 2, 3}, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	recovered, err := CompleteMipChainCached(source, cacheDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range want.DDS.Levels {
+		if !bytes.Equal(recovered.DDS.Levels[i], want.DDS.Levels[i]) {
+			t.Fatalf("recovered level %d mismatch", i)
+		}
+	}
+}

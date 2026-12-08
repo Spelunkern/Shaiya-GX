@@ -272,6 +272,14 @@ func (w *World) UpdateVisibleCamera(eye render.V3, radius float32) {
 	}
 }
 
+// UpdateVisibleLoading advances initial scene streaming with a larger per-frame
+// upload budget while the loading overlay covers the screen.
+func (w *World) UpdateVisibleLoading(eye render.V3, radius float32, budget time.Duration) {
+	if w.stream != nil {
+		w.updateVisibleBudget(eye, radius, min(w.stream.size()*.25, 16), budget, math.MaxInt, true)
+	}
+}
+
 func (s *fieldStream) coversCameraShift(eye render.V3) bool {
 	if !s.planned || s.cameraLeeway <= 0 {
 		return false
@@ -284,6 +292,10 @@ func (s *fieldStream) coversCameraShift(eye render.V3) bool {
 }
 
 func (w *World) updateVisible(eye render.V3, radius, leeway float32) {
+	w.updateVisibleBudget(eye, radius, leeway, 2*time.Millisecond, cellsPerFrame, false)
+}
+
+func (w *World) updateVisibleBudget(eye render.V3, radius, leeway float32, budget time.Duration, maxCells int, waitWorkers bool) {
 	s := w.stream
 	if s == nil {
 		return
@@ -332,25 +344,33 @@ func (w *World) updateVisible(eye render.V3, radius, leeway float32) {
 		}
 	}
 	workStart := time.Now()
-	deadline := workStart.Add(2 * time.Millisecond)
+	deadline := workStart.Add(budget)
 	if s.loader != nil {
-		s.pollAssets(deadline)
-		if s.advanceAsyncTerrain(deadline) {
-			changed = true
-		}
-		if len(s.terrainPending) == 0 {
-			for i := 0; i < cellsPerFrame && len(s.pending) > 0; i++ {
-				if !s.prepareCellObjects(s.pending[0], deadline) || !time.Now().Before(deadline) {
-					break
-				}
-				key := s.pending[0]
-				s.pending = s.pending[1:]
-				s.attachCellObjects(key)
+		for {
+			s.pollAssets(deadline)
+			if s.advanceAsyncTerrain(deadline) {
 				changed = true
+			}
+			if len(s.terrainPending) == 0 {
+				for i := 0; i < maxCells && len(s.pending) > 0; i++ {
+					if !s.prepareCellObjects(s.pending[0], deadline) || !time.Now().Before(deadline) {
+						break
+					}
+					key := s.pending[0]
+					s.pending = s.pending[1:]
+					s.attachCellObjects(key)
+					changed = true
+				}
+			}
+			if !waitWorkers || w.Ready() || s.loader.outstanding == 0 || !time.Now().Before(deadline) {
+				break
+			}
+			if !s.pollAssetsWait(deadline) {
+				break
 			}
 		}
 	} else {
-		for i := 0; i < cellsPerFrame && len(s.pending) > 0; i++ {
+		for i := 0; i < maxCells && len(s.pending) > 0; i++ {
 			key := s.pending[0]
 			s.pending = s.pending[1:]
 			s.cells[key] = s.loadCell(key)

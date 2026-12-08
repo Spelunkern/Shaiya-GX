@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -61,26 +62,36 @@ func (s *fieldAssetState) discardUpload(release func(*render.Mesh)) {
 }
 
 // Workers own file reads and CPU decoding only. States, GPU uploads and caches
-// belong exclusively to the render thread. Four jobs bound in-flight work.
+// belong exclusively to the render thread.
 type fieldLoader struct {
-	decodedModels int
-	slowestUpload time.Duration
-	slowestFile   string
-	cancel        context.CancelFunc
-	workers       sync.WaitGroup
-	jobs          chan fieldAssetJob
-	results       chan fieldAssetResult
-	generation    uint64
-	outstanding   int
-	states        map[fieldAssetKey]*fieldAssetState
-	pinned        map[fieldAssetKey]bool
+	decodedModels    int
+	maxInFlight      int
+	maxDecodedModels int
+	slowestUpload    time.Duration
+	slowestFile      string
+	cancel           context.CancelFunc
+	workers          sync.WaitGroup
+	jobs             chan fieldAssetJob
+	results          chan fieldAssetResult
+	generation       uint64
+	outstanding      int
+	states           map[fieldAssetKey]*fieldAssetState
+	pinned           map[fieldAssetKey]bool
 }
 
 func newFieldLoader(arc *archive.Archive, geometry *World, prepareTexture func(img.Texture) (img.Texture, error)) *fieldLoader {
 	ctx, cancel := context.WithCancel(context.Background())
-	l := &fieldLoader{cancel: cancel, jobs: make(chan fieldAssetJob, 4), results: make(chan fieldAssetResult, 4)}
+	workerCount := min(max(runtime.NumCPU(), 2), 4)
+	maxInFlight := max(8, workerCount*4)
+	l := &fieldLoader{
+		maxInFlight:      maxInFlight,
+		maxDecodedModels: max(4, workerCount*2),
+		cancel:           cancel,
+		jobs:             make(chan fieldAssetJob, maxInFlight),
+		results:          make(chan fieldAssetResult, maxInFlight),
+	}
 	l.reset()
-	for range 2 {
+	for range workerCount {
 		l.workers.Add(1)
 		go func() {
 			defer l.workers.Done()
@@ -187,10 +198,10 @@ func (l *fieldLoader) request(k fieldAssetKey, terrain terrainBatchKey) *fieldAs
 	if state := l.states[k]; state != nil {
 		return state
 	}
-	if (k.kind == fieldSMOD || k.kind == fieldVANI) && l.decodedModels >= 2 {
+	if (k.kind == fieldSMOD || k.kind == fieldVANI) && l.decodedModels >= l.maxDecodedModels {
 		return nil
 	}
-	if l.outstanding >= 4 {
+	if l.outstanding >= l.maxInFlight {
 		return nil
 	}
 	state := &fieldAssetState{generation: l.generation}
@@ -199,54 +210,87 @@ func (l *fieldLoader) request(k fieldAssetKey, terrain terrainBatchKey) *fieldAs
 	l.jobs <- fieldAssetJob{key: k, generation: l.generation, terrain: terrain}
 	return state
 }
-func (s *fieldStream) pollAssets(deadline time.Time) {
+
+func (s *fieldStream) handleAssetResult(result fieldAssetResult) {
 	l := s.loader
+	l.outstanding--
+	if result.job.key.kind == fieldTextureIndex {
+		s.assets.byStem = result.textureIndex
+		delete(l.states, result.job.key)
+		return
+	}
+	state := l.states[result.job.key]
+	if state == nil || state.generation != result.job.generation {
+		return
+	}
+	state.result = &result
+	if result.job.key.kind == fieldSMOD || result.job.key.kind == fieldVANI {
+		l.decodedModels++
+	}
+	if result.job.key.kind == fieldTexture {
+		var tex *render.Texture
+		if result.err == nil {
+			t := time.Now()
+			if graphics := s.assets.alternate; graphics != nil {
+				tex = graphics.uploadTexture(result.texture, result.mipChain, true)
+			} else if graphics := s.assets.vulkan; graphics != nil {
+				var err error
+				tex, err = render.UploadVulkanWorld(graphics.device, result.texture, result.mipChain)
+				if err != nil && graphics.err == nil {
+					graphics.err = err
+				}
+			} else {
+				tex = render.UploadWorld(result.mipChain)
+			}
+			if d := time.Since(t); d > l.slowestUpload {
+				l.slowestUpload = d
+				l.slowestFile = result.job.key.file
+			}
+		} else {
+			s.assets.Missing[result.job.key.file] = true
+		}
+		s.assets.textures["world:"+result.job.key.file] = tex
+		state.result = nil // release decoded pixels immediately after upload
+		delete(l.states, result.job.key)
+	}
+}
+
+func (s *fieldStream) pollAssets(deadline time.Time) int {
+	l := s.loader
+	count := 0
 	for time.Now().Before(deadline) {
 		select {
 		case result := <-l.results:
-			l.outstanding--
-			if result.job.key.kind == fieldTextureIndex {
-				s.assets.byStem = result.textureIndex
-				delete(l.states, result.job.key)
-				continue
-			}
-			state := l.states[result.job.key]
-			if state == nil || state.generation != result.job.generation {
-				continue
-			}
-			state.result = &result
-			if result.job.key.kind == fieldSMOD || result.job.key.kind == fieldVANI {
-				l.decodedModels++
-			}
-			if result.job.key.kind == fieldTexture {
-				var tex *render.Texture
-				if result.err == nil {
-					t := time.Now()
-					if graphics := s.assets.alternate; graphics != nil {
-						tex = graphics.uploadTexture(result.texture, result.mipChain, true)
-					} else if graphics := s.assets.vulkan; graphics != nil {
-						var err error
-						tex, err = render.UploadVulkanWorld(graphics.device, result.texture, result.mipChain)
-						if err != nil && graphics.err == nil {
-							graphics.err = err
-						}
-					} else {
-						tex = render.UploadWorld(result.mipChain)
-					}
-					if d := time.Since(t); d > l.slowestUpload {
-						l.slowestUpload = d
-						l.slowestFile = result.job.key.file
-					}
-				} else {
-					s.assets.Missing[result.job.key.file] = true
-				}
-				s.assets.textures["world:"+result.job.key.file] = tex
-				state.result = nil // release decoded pixels immediately after upload
-				delete(l.states, result.job.key)
-			}
+			s.handleAssetResult(result)
+			count++
 		default:
-			return
+			return count
 		}
+	}
+	return count
+}
+
+func (s *fieldStream) pollAssetsWait(deadline time.Time) bool {
+	if count := s.pollAssets(deadline); count > 0 {
+		return true
+	}
+	l := s.loader
+	if l.outstanding <= 0 {
+		return false
+	}
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		return false
+	}
+	timer := time.NewTimer(remaining)
+	defer timer.Stop()
+	select {
+	case result := <-l.results:
+		s.handleAssetResult(result)
+		s.pollAssets(deadline)
+		return true
+	case <-timer.C:
+		return false
 	}
 }
 func (s *fieldStream) ensureTexture(file string) bool {

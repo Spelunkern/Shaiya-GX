@@ -56,7 +56,7 @@ func (g *dx11ClientGraphics) draw(a *app.App, width, height int, capture bool) (
 	if g.hidden {
 		return nil, nil
 	}
-	return nil, g.device.Present(g.vsync)
+	return nil, g.device.Present(g.vsync && !a.Loading())
 }
 
 func (g *dx11ClientGraphics) drain() {}

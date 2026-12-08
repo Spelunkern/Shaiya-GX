@@ -27,6 +27,11 @@ typedef struct {
     ID3D11ShaderResourceView *depth_sample;
     ID3D11ShaderResourceView *scaled_depth_sample;
     UINT scaled_depth_width, scaled_depth_height;
+    ID3D11ShaderResourceView *pending_depth_source;
+    ID3D11RenderTargetView *pending_depth_target;
+    ID3D11ShaderResourceView *pending_depth_resolved;
+    UINT pending_depth_width, pending_depth_height, pending_depth_samples;
+    BOOL pending_depth_reverse;
     ID3D11Texture2D *depth_texture;
     ID3D11Texture2D *depth_pixel;
     ID3D11ComputeShader *sample_depth;
@@ -110,6 +115,7 @@ typedef struct {
 UINT gx_dx11_scene_samples(GXDX11 *dx);
 HRESULT gx_dx11_new_scene_target(GXDX11 *dx, UINT width, UINT height, UINT samples, GXDX11Target *target);
 HRESULT gx_dx11_resolve_scene(GXDX11 *dx, const GXDX11Target *source);
+void gx_dx11_resolve_pending_depth(GXDX11 *dx);
 HRESULT gx_dx11_new_target(GXDX11 *dx, UINT width, UINT height, GXDX11Target *target);
 void gx_dx11_free_target(GXDX11Target *target);
 HRESULT gx_dx11_copy_color(GXDX11 *dx, UINT x, UINT y, UINT width, UINT height, ID3D11ShaderResourceView **copy);
@@ -128,11 +134,11 @@ UINT64 gx_dx11_memory(GXDX11 *dx);
 HRESULT gx_dx11_finish(GXDX11 *dx);
 HRESULT gx_dx11_present(GXDX11 *dx, UINT interval);
 HRESULT gx_dx11_read(GXDX11 *dx, void *pixels);
-HRESULT gx_dx11_init_post(GXDX11 *dx, const char *shader, size_t length, ID3DBlob **errors);
+HRESULT gx_dx11_init_post(GXDX11 *dx, const void *const *shaders, const size_t *sizes, UINT count);
 HRESULT gx_dx11_brightness(GXDX11 *dx, float exponent);
 HRESULT gx_dx11_glow(GXDX11 *dx, UINT level);
 void gx_dx11_release_post_targets(GXDX11 *dx);
-HRESULT gx_dx11_init_depth_reader(GXDX11 *dx, const char *shader, size_t length, ID3DBlob **errors);
+HRESULT gx_dx11_init_depth_reader(GXDX11 *dx, const void *shader, size_t length);
 HRESULT gx_dx11_request_hover(GXDX11 *dx, UINT slot, UINT x, UINT y);
 HRESULT gx_dx11_poll_hover(GXDX11 *dx, UINT slot, float *value);
 HRESULT gx_dx11_depth_at(GXDX11 *dx, UINT x, UINT y, float *value);
@@ -202,7 +208,11 @@ typedef struct {
     UINT packed_crowd_mode, padding[3];
 } GXDX11DrawConstants;
 
-HRESULT gx_dx11_init_draw(GXDX11 *dx, const char *shader, size_t length, ID3DBlob **errors);
+HRESULT gx_dx11_compile_shader(const char *shader, size_t length, const char *source_name,
+    const char *entry, const char *target, UINT flags, ID3DBlob **bytecode, ID3DBlob **errors);
+const void *gx_dx11_blob_bytes(ID3DBlob *blob);
+size_t gx_dx11_blob_size(ID3DBlob *blob);
+HRESULT gx_dx11_init_draw(GXDX11 *dx, const void *const *shaders, const size_t *sizes, UINT count);
 HRESULT gx_dx11_texture(GXDX11 *dx, UINT width, UINT height, DXGI_FORMAT format, UINT levels,
     const D3D11_SUBRESOURCE_DATA *source, ID3D11ShaderResourceView **view);
 HRESULT gx_dx11_draw(GXDX11 *dx, const GXDX11Vertex *vertices, UINT count, ID3D11ShaderResourceView *texture, BOOL depth);

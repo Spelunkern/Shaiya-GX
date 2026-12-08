@@ -13,6 +13,9 @@ static void release_target(GXDX11 *dx) {
     }
     dx->window_target = NULL;
     dx->scaled_depth_sample = NULL;
+    dx->pending_depth_source = NULL;
+    dx->pending_depth_target = NULL;
+    dx->pending_depth_resolved = NULL;
     if (dx->preview_depth) {
         ID3D11DepthStencilView_Release(dx->preview_depth);
         dx->preview_depth = NULL;
@@ -81,7 +84,7 @@ HRESULT gx_dx11_open(GXDX11 *dx, HWND window, UINT width, UINT height) {
         .Format = DXGI_FORMAT_R8G8B8A8_UNORM,
         .SampleDesc = {1, 0},
         .BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT | DXGI_USAGE_SHADER_INPUT,
-        .BufferCount = 2,
+        .BufferCount = 3,
         .SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
         .AlphaMode = DXGI_ALPHA_MODE_IGNORE,
     };
@@ -133,6 +136,10 @@ HRESULT gx_dx11_clear_color(GXDX11 *dx, float r, float g, float b, float a) {
 }
 
 HRESULT gx_dx11_clear(GXDX11 *dx, float r, float g, float b, float a) {
+    dx->scaled_depth_sample = NULL;
+    dx->pending_depth_source = NULL;
+    dx->pending_depth_target = NULL;
+    dx->pending_depth_resolved = NULL;
     HRESULT hr = gx_dx11_clear_color(dx, r, g, b, a);
     if (FAILED(hr)) return hr;
     ID3D11DeviceContext_ClearDepthStencilView(dx->context, dx->depth, D3D11_CLEAR_DEPTH, dx->reverse_depth ? 0.0f : 1.0f, 0);

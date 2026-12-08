@@ -23,6 +23,8 @@ type mapLoading struct {
 	tip                               string
 }
 
+func (a *App) Loading() bool { return a.loading.active }
+
 func (a *App) clearMapLoading() {
 	a.loading.art.Delete()
 	a.loading = mapLoading{}

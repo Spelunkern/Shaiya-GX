@@ -1,36 +1,13 @@
 #include "device_windows.h"
-#include <d3dcompiler.h>
 
-HRESULT gx_dx11_init_post(GXDX11 *dx, const char *shader, size_t length, ID3DBlob **errors) {
-    ID3DBlob *vertex = NULL, *pixel = NULL;
-    HRESULT hr = D3DCompile(shader, length, "gx_post.hlsl", NULL, NULL,
-        "fullscreen_vertex", "vs_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &vertex, errors);
-    if (SUCCEEDED(hr)) {
-        if (*errors) {
-            ID3D10Blob_Release(*errors);
-            *errors = NULL;
-        }
-        hr = D3DCompile(shader, length, "gx_post.hlsl", NULL, NULL,
-            "post_pixel", "ps_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &pixel, errors);
-    }
-    if (SUCCEEDED(hr)) hr = ID3D11Device_CreateVertexShader(dx->device,
-        ID3D10Blob_GetBufferPointer(vertex), ID3D10Blob_GetBufferSize(vertex), NULL, &dx->fullscreen_shader);
-    if (SUCCEEDED(hr)) hr = ID3D11Device_CreatePixelShader(dx->device,
-        ID3D10Blob_GetBufferPointer(pixel), ID3D10Blob_GetBufferSize(pixel), NULL, &dx->post_shader);
+HRESULT gx_dx11_init_post(GXDX11 *dx, const void *const *shaders, const size_t *sizes, UINT count) {
+    if (count != 3 || !shaders[0] || !sizes[0] || !shaders[1] || !sizes[1]) return E_INVALIDARG;
+    HRESULT hr = ID3D11Device_CreateVertexShader(dx->device, shaders[0], sizes[0], NULL, &dx->fullscreen_shader);
+    if (SUCCEEDED(hr)) hr = ID3D11Device_CreatePixelShader(dx->device, shaders[1], sizes[1], NULL, &dx->post_shader);
     if (SUCCEEDED(hr) && gx_dx11_scene_samples(dx) > 1) {
-        if (*errors) {
-            ID3D10Blob_Release(*errors);
-            *errors = NULL;
-        }
-        ID3D10Blob_Release(pixel);
-        pixel = NULL;
-        hr = D3DCompile(shader, length, "gx_post.hlsl", NULL, NULL,
-            "resolve_depth_pixel", "ps_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &pixel, errors);
-        if (SUCCEEDED(hr)) hr = ID3D11Device_CreatePixelShader(dx->device,
-            ID3D10Blob_GetBufferPointer(pixel), ID3D10Blob_GetBufferSize(pixel), NULL, &dx->resolve_depth_shader);
+        if (!shaders[2] || !sizes[2]) return E_INVALIDARG;
+        hr = ID3D11Device_CreatePixelShader(dx->device, shaders[2], sizes[2], NULL, &dx->resolve_depth_shader);
     }
-    if (vertex) ID3D10Blob_Release(vertex);
-    if (pixel) ID3D10Blob_Release(pixel);
     const D3D11_BUFFER_DESC desc = {
         .ByteWidth = 16, .Usage = D3D11_USAGE_DEFAULT, .BindFlags = D3D11_BIND_CONSTANT_BUFFER,
     };
@@ -144,9 +121,29 @@ HRESULT gx_dx11_glow(GXDX11 *dx, UINT level) {
 }
 
 
+void gx_dx11_resolve_pending_depth(GXDX11 *dx) {
+    if (!dx || !dx->pending_depth_source) return;
+    const PostConstants depth_constants = {
+        dx->pending_depth_reverse ? 1.0f : 0.0f,
+        (float)dx->pending_depth_width,
+        (float)dx->pending_depth_height,
+        dx->pending_depth_samples,
+    };
+    fullscreen(dx, dx->pending_depth_source, dx->pending_depth_target, dx->opaque, &depth_constants, dx->resolve_depth_shader);
+    ID3D11DeviceContext_OMSetRenderTargets(dx->context, 0, NULL, NULL);
+    dx->scaled_depth_sample = dx->pending_depth_resolved;
+    dx->scaled_depth_width = dx->pending_depth_width;
+    dx->scaled_depth_height = dx->pending_depth_height;
+    dx->pending_depth_source = NULL;
+    dx->pending_depth_target = NULL;
+    dx->pending_depth_resolved = NULL;
+}
+
 HRESULT gx_dx11_resolve_scene(GXDX11 *dx, const GXDX11Target *source) {
     if (!dx->target || !source->depth_sample) return E_INVALIDARG;
-    ID3D11ShaderResourceView *depth = source->depth_sample;
+    dx->pending_depth_source = NULL;
+    dx->pending_depth_target = NULL;
+    dx->pending_depth_resolved = NULL;
     const BOOL direct = source->samples > 1 && source->width == dx->width && source->height == dx->height;
     if (source->samples > 1) {
         ID3D11Resource *multisample = NULL, *resolved = NULL;
@@ -156,16 +153,20 @@ HRESULT gx_dx11_resolve_scene(GXDX11 *dx, const GXDX11Target *source) {
         ID3D11DeviceContext_ResolveSubresource(dx->context, resolved, 0, multisample, 0, DXGI_FORMAT_R8G8B8A8_UNORM);
         ID3D11Resource_Release(resolved);
         ID3D11Resource_Release(multisample);
-        const PostConstants depth_constants = {
-            dx->reverse_depth ? 1.0f : 0.0f, (float)source->width, (float)source->height, source->samples,
-        };
-        fullscreen(dx, depth, source->resolved_depth, dx->opaque, &depth_constants, dx->resolve_depth_shader);
-        depth = source->resolved_depth_sample;
+        dx->scaled_depth_sample = NULL;
+        dx->pending_depth_source = source->depth_sample;
+        dx->pending_depth_target = source->resolved_depth;
+        dx->pending_depth_resolved = source->resolved_depth_sample;
+        dx->pending_depth_width = source->width;
+        dx->pending_depth_height = source->height;
+        dx->pending_depth_samples = source->samples;
+        dx->pending_depth_reverse = dx->reverse_depth;
+    } else {
+        dx->scaled_depth_sample = source->depth_sample;
+        dx->scaled_depth_width = source->width;
+        dx->scaled_depth_height = source->height;
     }
     const PostConstants constants = {0, (float)dx->width, (float)dx->height, 1};
     if (!direct) fullscreen(dx, source->texture, dx->target, dx->opaque, &constants, dx->post_shader);
-    dx->scaled_depth_sample = depth;
-    dx->scaled_depth_width = source->width;
-    dx->scaled_depth_height = source->height;
     return S_OK;
 }

@@ -42,16 +42,30 @@ func Open(window unsafe.Pointer, width, height int) (*Device, error) {
 		C.free(unsafe.Pointer(native))
 		return nil, err
 	}
-	if err := d.initDraw(); err != nil {
-		d.Close()
-		return nil, err
-	}
-	if err := d.initDepthReader(); err != nil {
-		d.Close()
-		return nil, err
-	}
 	d.sceneSamples = int(C.gx_dx11_scene_samples(d.native))
-	if err := d.initPost(); err != nil {
+	drawSpecs := drawShaderSpecs(C.gx_dx11_can_compact_map() != 0)
+	depthSpecs := []shaderSpec{{"depth.hlsl", "depth_main", "cs_5_0", depthShader, shaderOptLevel3}}
+	postSpecs := postShaderSpecs(d.sceneSamples)
+	allSpecs := make([]shaderSpec, 0, len(drawSpecs)+len(depthSpecs)+len(postSpecs))
+	allSpecs = append(allSpecs, drawSpecs...)
+	allSpecs = append(allSpecs, depthSpecs...)
+	allSpecs = append(allSpecs, postSpecs...)
+	blobs, err := resolveShaders(allSpecs, defaultShaderCache, compileShaderSpec)
+	if err != nil {
+		d.Close()
+		return nil, err
+	}
+	drawEnd := len(drawSpecs)
+	depthEnd := drawEnd + len(depthSpecs)
+	if err := d.initDrawWithCode(blobs[:drawEnd]); err != nil {
+		d.Close()
+		return nil, err
+	}
+	if err := d.initDepthReaderWithCode(blobs[drawEnd]); err != nil {
+		d.Close()
+		return nil, err
+	}
+	if err := d.initPostWithCode(blobs[depthEnd:]); err != nil {
 		d.Close()
 		return nil, err
 	}
@@ -75,8 +89,15 @@ func (d *Device) Resize(width, height int) error {
 	return check("resize buffers", C.gx_dx11_resize(d.native, C.UINT(width), C.UINT(height)))
 }
 
-func (d *Device) Clear(color [4]float32) error {
+func (d *Device) clearDepthSample() {
 	d.native.scaled_depth_sample = nil
+	d.native.pending_depth_source = nil
+	d.native.pending_depth_target = nil
+	d.native.pending_depth_resolved = nil
+}
+
+func (d *Device) Clear(color [4]float32) error {
+	d.clearDepthSample()
 	return check("clear back buffer", C.gx_dx11_clear(d.native, C.float(color[0]), C.float(color[1]), C.float(color[2]), C.float(color[3])))
 }
 
@@ -113,6 +134,7 @@ func (d *Device) Close() {
 		C.gx_dx11_end_capture(d.native, &d.sceneCapture)
 		d.sceneCapture = C.GXDX11Capture{}
 	}
+	d.clearDepthSample()
 	C.gx_dx11_free_target(&d.sceneTarget)
 	C.gx_dx11_close(d.native)
 	C.free(unsafe.Pointer(d.native))

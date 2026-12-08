@@ -3,6 +3,7 @@ package app
 import (
 	"math"
 	"math/rand/v2"
+	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
@@ -189,12 +190,21 @@ func (a *App) prepareMonsters() {
 			delete(v.mobs, id)
 		}
 	}
+	throttled := !a.cfg.ParityCapture && a.world != nil && a.world.Packets != nil
+	builds := 0
+	buildStart := time.Now()
 	for _, e := range a.renderEntities() {
 		m := a.trackMob(e)
 		if m == nil {
 			continue
 		}
-		a.loadMobActor(m)
+		if !m.modelLoaded {
+			if throttled && (builds >= 4 || time.Since(buildStart) >= 2*time.Millisecond) {
+				continue
+			}
+			builds++
+			a.loadMobActor(m)
+		}
 		if m.actor == nil {
 			continue
 		}

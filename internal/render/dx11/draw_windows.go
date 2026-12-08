@@ -2,6 +2,7 @@ package dx11
 
 /*
 #cgo LDFLAGS: -ld3dcompiler
+#include <stdlib.h>
 #include "device_windows.h"
 */
 import "C"
@@ -71,16 +72,52 @@ type Texture struct {
 	borrowed bool
 }
 
-func (d *Device) initDepthReader() error {
-	var diagnostics *C.ID3DBlob
-	result := C.gx_dx11_init_depth_reader(d.native, (*C.char)(unsafe.Pointer(unsafe.StringData(depthShader))), C.size_t(len(depthShader)), &diagnostics)
-	return shaderError("initialize depth reader", result, diagnostics)
+func drawShaderSpecs(compactMap bool) []shaderSpec {
+	compactEntry := ""
+	if compactMap {
+		compactEntry = "compact_map"
+	}
+	return []shaderSpec{
+		{"gx_draw.hlsl", "vertex_main", "vs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "vertex_terrain", "vs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "vertex_crowd", "vs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "vertex_sprite", "vs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "vertex_map", "vs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "vertex_map_effect", "vs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "vertex_map_skin", "vs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "vertex_map_cloth", "vs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "vertex_static", "vs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "vertex_static_terrain", "vs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "vertex_cloth", "vs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", compactEntry, "cs_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "pixel_main", "ps_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "pixel_model", "ps_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "pixel_map", "ps_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "pixel_map_effect", "ps_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "pixel_map_skin", "ps_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "pixel_terrain_base", "ps_5_0", drawShader, shaderOptLevel3},
+		{"gx_draw.hlsl", "pixel_terrain_overlay", "ps_5_0", drawShader, shaderOptLevel3},
+	}
 }
 
-func (d *Device) initDraw() error {
-	var diagnostics *C.ID3DBlob
-	result := C.gx_dx11_init_draw(d.native, (*C.char)(unsafe.Pointer(unsafe.StringData(drawShader))), C.size_t(len(drawShader)), &diagnostics)
-	return shaderError("initialize draw pipeline", result, diagnostics)
+func (d *Device) initDepthReaderWithCode(code []byte) error {
+	if len(code) == 0 {
+		return fmt.Errorf("initialize depth reader: empty shader bytecode")
+	}
+	p := C.CBytes(code)
+	defer C.free(p)
+	result := C.gx_dx11_init_depth_reader(d.native, p, C.size_t(len(code)))
+	return check("initialize depth reader", result)
+}
+
+func (d *Device) initDrawWithCode(blobs [][]byte) error {
+	slab, ptrs, sizes := packShaderTable(blobs)
+	if slab == nil {
+		return fmt.Errorf("allocate draw shader bytecode table")
+	}
+	defer C.free(slab)
+	result := C.gx_dx11_init_draw(d.native, &ptrs[0], &sizes[0], C.UINT(len(ptrs)))
+	return check("initialize draw pipeline", result)
 }
 
 func shaderError(operation string, result C.HRESULT, diagnostics *C.ID3DBlob) error {

@@ -5,8 +5,21 @@
 
 #define GX_RGB_WRITE (D3D11_COLOR_WRITE_ENABLE_RED | D3D11_COLOR_WRITE_ENABLE_GREEN | D3D11_COLOR_WRITE_ENABLE_BLUE)
 
-HRESULT gx_dx11_init_draw(GXDX11 *dx, const char *shader, size_t length, ID3DBlob **errors) {
-    ID3DBlob *vertex = NULL;
+HRESULT gx_dx11_compile_shader(const char *shader, size_t length, const char *source_name,
+    const char *entry, const char *target, UINT flags, ID3DBlob **bytecode, ID3DBlob **errors) {
+    return D3DCompile(shader, length, source_name, NULL, NULL, entry, target, flags, 0, bytecode, errors);
+}
+
+const void *gx_dx11_blob_bytes(ID3DBlob *blob) {
+    return ID3D10Blob_GetBufferPointer(blob);
+}
+
+size_t gx_dx11_blob_size(ID3DBlob *blob) {
+    return (size_t)ID3D10Blob_GetBufferSize(blob);
+}
+
+HRESULT gx_dx11_init_draw(GXDX11 *dx, const void *const *shaders, const size_t *sizes, UINT count) {
+    if (count != 19) return E_INVALIDARG;
     const D3D11_INPUT_ELEMENT_DESC elements[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(GXDX11Vertex, position), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(GXDX11Vertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
@@ -19,142 +32,60 @@ HRESULT gx_dx11_init_draw(GXDX11 *dx, const char *shader, size_t length, ID3DBlo
         {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(GXDX11Vertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 4, DXGI_FORMAT_R32_UINT, 0, offsetof(GXDX11Vertex, texture_slot), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
-    HRESULT hr = D3DCompile(shader, length, "gx_draw.hlsl", NULL, NULL, "vertex_main",
-        "vs_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &vertex, errors);
-    if (SUCCEEDED(hr)) hr = ID3D11Device_CreateVertexShader(dx->device,
-        ID3D10Blob_GetBufferPointer(vertex), ID3D10Blob_GetBufferSize(vertex), NULL, &dx->vertex_shader);
-    if (SUCCEEDED(hr)) hr = ID3D11Device_CreateInputLayout(dx->device, elements, ARRAYSIZE(elements),
-        ID3D10Blob_GetBufferPointer(vertex), ID3D10Blob_GetBufferSize(vertex), &dx->layout);
-    if (vertex) ID3D10Blob_Release(vertex);
-    if (SUCCEEDED(hr)) {
-        if (*errors) {
-            ID3D10Blob_Release(*errors);
-            *errors = NULL;
-        }
-        vertex = NULL;
-        hr = D3DCompile(shader, length, "gx_draw.hlsl", NULL, NULL, "vertex_terrain",
-            "vs_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &vertex, errors);
-        if (SUCCEEDED(hr)) hr = ID3D11Device_CreateVertexShader(dx->device,
-            ID3D10Blob_GetBufferPointer(vertex), ID3D10Blob_GetBufferSize(vertex), NULL, &dx->terrain_vertex);
-        if (vertex) ID3D10Blob_Release(vertex);
-    }
-    if (SUCCEEDED(hr)) {
-        if (*errors) {
-            ID3D10Blob_Release(*errors);
-            *errors = NULL;
-        }
-        vertex = NULL;
-        hr = D3DCompile(shader, length, "gx_draw.hlsl", NULL, NULL, "vertex_crowd",
-            "vs_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &vertex, errors);
-        if (SUCCEEDED(hr)) hr = ID3D11Device_CreateVertexShader(dx->device,
-            ID3D10Blob_GetBufferPointer(vertex), ID3D10Blob_GetBufferSize(vertex), NULL, &dx->crowd_vertex);
-        if (vertex) ID3D10Blob_Release(vertex);
-    }
-    if (SUCCEEDED(hr)) {
-        const D3D11_INPUT_ELEMENT_DESC sprite_elements[] = {
-            {"POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(GXDX11ScreenVertex, position), D3D11_INPUT_PER_VERTEX_DATA, 0},
-            {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(GXDX11ScreenVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
-            {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(GXDX11ScreenVertex, color), D3D11_INPUT_PER_VERTEX_DATA, 0},
-            {"TEXCOORD", 3, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(GXDX11ScreenVertex, label), D3D11_INPUT_PER_VERTEX_DATA, 0},
-            {"TEXCOORD", 4, DXGI_FORMAT_R32_UINT, 0, offsetof(GXDX11ScreenVertex, texture_slot), D3D11_INPUT_PER_VERTEX_DATA, 0},
-        };
-        if (*errors) {
-            ID3D10Blob_Release(*errors);
-            *errors = NULL;
-        }
-        vertex = NULL;
-        hr = D3DCompile(shader, length, "gx_draw.hlsl", NULL, NULL, "vertex_sprite",
-            "vs_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &vertex, errors);
-        if (SUCCEEDED(hr)) hr = ID3D11Device_CreateVertexShader(dx->device,
-            ID3D10Blob_GetBufferPointer(vertex), ID3D10Blob_GetBufferSize(vertex), NULL, &dx->sprite_vertex);
-        if (SUCCEEDED(hr)) hr = ID3D11Device_CreateInputLayout(dx->device, sprite_elements, ARRAYSIZE(sprite_elements),
-            ID3D10Blob_GetBufferPointer(vertex), ID3D10Blob_GetBufferSize(vertex), &dx->sprite_layout);
-        if (vertex) ID3D10Blob_Release(vertex);
-    }
-    const struct {
-        const char *entry;
-        ID3D11VertexShader **output;
-    } packed_variants[] = {
-        {"vertex_map", &dx->map_vertex},
-        {"vertex_map_effect", &dx->map_effect_vertex},
-        {"vertex_map_skin", &dx->map_skin_vertex},
-        {"vertex_map_cloth", &dx->map_cloth_vertex},
+    const D3D11_INPUT_ELEMENT_DESC sprite_elements[] = {
+        {"POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(GXDX11ScreenVertex, position), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(GXDX11ScreenVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(GXDX11ScreenVertex, color), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 3, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(GXDX11ScreenVertex, label), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 4, DXGI_FORMAT_R32_UINT, 0, offsetof(GXDX11ScreenVertex, texture_slot), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
-    for (UINT i = 0; i < ARRAYSIZE(packed_variants) && SUCCEEDED(hr); ++i) {
-        if (*errors) {
-            ID3D10Blob_Release(*errors);
-            *errors = NULL;
-        }
-        vertex = NULL;
-        hr = D3DCompile(shader, length, "gx_draw.hlsl", NULL, NULL, packed_variants[i].entry,
-            "vs_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &vertex, errors);
-        if (SUCCEEDED(hr)) hr = ID3D11Device_CreateVertexShader(dx->device,
-            ID3D10Blob_GetBufferPointer(vertex), ID3D10Blob_GetBufferSize(vertex), NULL, packed_variants[i].output);
-        if (vertex) ID3D10Blob_Release(vertex);
-    }
     const D3D11_INPUT_ELEMENT_DESC static_elements[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(GXDX11StaticVertex, position), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(GXDX11StaticVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(GXDX11StaticVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 2, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(GXDX11StaticVertex, uv2), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
-    const struct {
-        const char *entry;
-        ID3D11VertexShader **output;
-    } static_variants[] = {
-        {"vertex_static", &dx->static_vertex},
-        {"vertex_static_terrain", &dx->static_terrain_vertex},
-        {"vertex_cloth", &dx->cloth_vertex},
+    ID3D11VertexShader **const vertex_outputs[11] = {
+        &dx->vertex_shader,
+        &dx->terrain_vertex,
+        &dx->crowd_vertex,
+        &dx->sprite_vertex,
+        &dx->map_vertex,
+        &dx->map_effect_vertex,
+        &dx->map_skin_vertex,
+        &dx->map_cloth_vertex,
+        &dx->static_vertex,
+        &dx->static_terrain_vertex,
+        &dx->cloth_vertex,
     };
-    for (UINT i = 0; i < ARRAYSIZE(static_variants) && SUCCEEDED(hr); ++i) {
-        if (*errors) {
-            ID3D10Blob_Release(*errors);
-            *errors = NULL;
-        }
-        vertex = NULL;
-        hr = D3DCompile(shader, length, "gx_draw.hlsl", NULL, NULL, static_variants[i].entry,
-            "vs_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &vertex, errors);
-        if (SUCCEEDED(hr)) hr = ID3D11Device_CreateVertexShader(dx->device,
-            ID3D10Blob_GetBufferPointer(vertex), ID3D10Blob_GetBufferSize(vertex), NULL, static_variants[i].output);
-        if (SUCCEEDED(hr) && i == 0) hr = ID3D11Device_CreateInputLayout(dx->device, static_elements, ARRAYSIZE(static_elements),
-            ID3D10Blob_GetBufferPointer(vertex), ID3D10Blob_GetBufferSize(vertex), &dx->static_layout);
-        if (vertex) ID3D10Blob_Release(vertex);
+    HRESULT hr = S_OK;
+    for (UINT i = 0; i < 11 && SUCCEEDED(hr); ++i) {
+        if (!shaders[i] || !sizes[i]) return E_INVALIDARG;
+        hr = ID3D11Device_CreateVertexShader(dx->device, shaders[i], sizes[i], NULL, vertex_outputs[i]);
     }
+    if (SUCCEEDED(hr)) hr = ID3D11Device_CreateInputLayout(dx->device, elements, ARRAYSIZE(elements),
+        shaders[0], sizes[0], &dx->layout);
+    if (SUCCEEDED(hr)) hr = ID3D11Device_CreateInputLayout(dx->device, sprite_elements, ARRAYSIZE(sprite_elements),
+        shaders[3], sizes[3], &dx->sprite_layout);
+    if (SUCCEEDED(hr)) hr = ID3D11Device_CreateInputLayout(dx->device, static_elements, ARRAYSIZE(static_elements),
+        shaders[8], sizes[8], &dx->static_layout);
     if (SUCCEEDED(hr) && gx_dx11_can_compact_map()) {
-        if (*errors) {
-            ID3D10Blob_Release(*errors);
-            *errors = NULL;
-        }
-        ID3DBlob *compute = NULL;
-        hr = D3DCompile(shader, length, "gx_draw.hlsl", NULL, NULL, "compact_map",
-            "cs_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &compute, errors);
-        if (SUCCEEDED(hr)) hr = ID3D11Device_CreateComputeShader(dx->device,
-            ID3D10Blob_GetBufferPointer(compute), ID3D10Blob_GetBufferSize(compute), NULL, &dx->map_compact);
-        if (compute) ID3D10Blob_Release(compute);
+        if (!shaders[11] || !sizes[11]) return E_INVALIDARG;
+        hr = ID3D11Device_CreateComputeShader(dx->device, shaders[11], sizes[11], NULL, &dx->map_compact);
     }
-    const struct {
-        const char *entry;
-        ID3D11PixelShader **output;
-    } variants[] = {
-        {"pixel_main", &dx->pixel_shader},
-        {"pixel_model", &dx->model_shader},
-        {"pixel_map", &dx->map_pixel},
-        {"pixel_map_effect", &dx->map_effect_pixel},
-        {"pixel_map_skin", &dx->map_skin_pixel},
-        {"pixel_terrain_base", &dx->terrain_base},
-        {"pixel_terrain_overlay", &dx->terrain_overlay},
+    ID3D11PixelShader **const pixel_outputs[7] = {
+        &dx->pixel_shader,
+        &dx->model_shader,
+        &dx->map_pixel,
+        &dx->map_effect_pixel,
+        &dx->map_skin_pixel,
+        &dx->terrain_base,
+        &dx->terrain_overlay,
     };
-    for (UINT i = 0; SUCCEEDED(hr) && i < ARRAYSIZE(variants); ++i) {
-        if (*errors) {
-            ID3D10Blob_Release(*errors);
-            *errors = NULL;
-        }
-        ID3DBlob *pixel = NULL;
-        hr = D3DCompile(shader, length, "gx_draw.hlsl", NULL, NULL, variants[i].entry,
-            "ps_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &pixel, errors);
-        if (SUCCEEDED(hr)) hr = ID3D11Device_CreatePixelShader(dx->device,
-            ID3D10Blob_GetBufferPointer(pixel), ID3D10Blob_GetBufferSize(pixel), NULL, variants[i].output);
-        if (pixel) ID3D10Blob_Release(pixel);
+    for (UINT i = 0; i < 7 && SUCCEEDED(hr); ++i) {
+        UINT slot = 12 + i;
+        if (!shaders[slot] || !sizes[slot]) return E_INVALIDARG;
+        hr = ID3D11Device_CreatePixelShader(dx->device, shaders[slot], sizes[slot], NULL, pixel_outputs[i]);
     }
 
     D3D11_SAMPLER_DESC sampler = {
@@ -260,6 +191,9 @@ HRESULT gx_dx11_texture(GXDX11 *dx, UINT width, UINT height, DXGI_FORMAT format,
 }
 
 static void bind_draw(GXDX11 *dx, ID3D11Buffer *vertices, BOOL static_geometry, ID3D11ShaderResourceView *texture, ID3D11ShaderResourceView *mask, ID3D11ShaderResourceView *light, ID3D11ShaderResourceView *blocks, BOOL depth, int blend, BOOL repeat, const GXDX11DrawConstants *constants, ID3D11BlendState *custom_blend, BOOL cull_back, BOOL point_mip, ID3D11PixelShader *pixel) {
+    if (constants->name_depth && !depth) {
+        gx_dx11_resolve_pending_depth(dx);
+    }
     ID3D11DeviceContext *ctx = dx->context;
     const BOOL sprite = constants->screen_size[0] > 0;
     const UINT stride = sprite ? sizeof(GXDX11ScreenVertex) : (static_geometry ? sizeof(GXDX11StaticVertex) : sizeof(GXDX11Vertex)), offset = 0;

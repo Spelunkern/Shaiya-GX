@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"math"
+	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
@@ -79,6 +80,9 @@ func (a *App) prepareNPCs() {
 			questMarkers++
 		}
 	}
+	throttled := !a.cfg.ParityCapture && a.world != nil && a.world.Packets != nil
+	builds := 0
+	buildStart := time.Now()
 	for id, e := range a.state.Entities {
 		if e.Kind != game.KindNpc {
 			continue
@@ -86,6 +90,9 @@ func (a *App) prepareNPCs() {
 		key := sdata.NPCKey{Type: e.NpcType, ID: e.TypeID}
 		cached := v.npcs[id]
 		if cached == nil || cached.key != key || cached.entity != e {
+			if throttled && (builds >= 4 || time.Since(buildStart) >= 2*time.Millisecond) {
+				continue
+			}
 			// 0x0E01 carries degrees; the original (Game.exe 0x5659a0) builds the
 			// heading (-sin, 0, cos) of angle * pi/180.
 			angle := float64(e.Dir) * math.Pi / 180
@@ -93,6 +100,7 @@ func (a *App) prepareNPCs() {
 			if def, ok := a.npcDefs[key]; ok {
 				var err error
 				cached.actor, err = a.buildWorldNPC(def)
+				builds++
 				if err != nil {
 					clientlog.Warnf("NPC %d (%d/%d): %v", id, key.Type, key.ID, err)
 				}

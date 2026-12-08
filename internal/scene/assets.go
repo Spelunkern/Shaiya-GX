@@ -95,6 +95,7 @@ type alternateAssetDevice struct {
 	texture      func(img.Texture, img.Texture, bool) (*render.Texture, error)
 	terrainMesh  func([]render.Vertex, []uint32) (*render.Mesh, error)
 	prepareWorld func(img.Texture) (img.Texture, error)
+	policy       *assetDevice
 	err          error
 }
 
@@ -107,9 +108,24 @@ func (d *alternateAssetDevice) uploadTexture(source, pixels img.Texture, world b
 }
 
 type assetDevice struct {
-	device *vulkan.Device
-	mips   img.MipReference
-	err    error
+	device   *vulkan.Device
+	mips     img.MipReference
+	mipCache string
+	err      error
+}
+
+// SetWorldMipCache sets a writable disk cache directory for generated world
+// compressed mip tails when no explicit read-only MipReference is supplied.
+func (s *Assets) SetWorldMipCache(dir string) {
+	if s == nil {
+		return
+	}
+	if s.vulkan != nil {
+		s.vulkan.mipCache = dir
+	}
+	if s.alternate != nil && s.alternate.policy != nil {
+		s.alternate.policy.mipCache = dir
+	}
 }
 
 func NewVulkanAssets(arc *archive.Archive, device *vulkan.Device, mips img.MipReference) *Assets {
@@ -212,12 +228,18 @@ func (s *Assets) updatePoseMesh(mesh *render.Mesh, vertices []render.Vertex, ind
 }
 
 func (g *assetDevice) prepareWorldTexture(source img.Texture) (img.Texture, error) {
-	chain, err := g.mips.Complete(source)
-	if err != nil && g.mips != "" {
-		clientlog.Warnf("world mip reference: %v", err)
-		return img.CompleteMipChain(source)
+	if g.mips != "" {
+		chain, err := g.mips.Complete(source)
+		if err != nil {
+			clientlog.Warnf("world mip reference: %v", err)
+			return img.CompleteMipChain(source)
+		}
+		return chain, nil
 	}
-	return chain, err
+	if g.mipCache != "" {
+		return img.CompleteMipChainCached(source, g.mipCache)
+	}
+	return img.CompleteMipChain(source)
 }
 
 func (s *Assets) uploadTexture(source img.Texture, world bool) *render.Texture {

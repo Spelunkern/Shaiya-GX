@@ -1089,6 +1089,25 @@ func (a *App) drawWorldView(w, h int) {
 	v.draws.WorldScene = render.DrawCalls() - drawStart
 }
 
+func (a *App) advanceWorldLoading(w, h int) {
+	v := a.wv
+	if v == nil || v.world == nil {
+		return
+	}
+	eye, _ := v.renderCamera()
+	aspect := projectionAspect(w, h)
+	_, far := v.renderDistance(a.clientSettings().VisualDistance)
+	tangent := float32(math.Tan(nativeWorldFOV / 2))
+	radius := far * float32(math.Sqrt(float64(1+tangent*tangent*(1+aspect*aspect))))
+	if a.world != nil {
+		v.world.EnableAsyncStreaming()
+	}
+	v.world.UpdateVisibleLoading(eye, radius, 30*time.Millisecond)
+	if !a.editorPreview {
+		a.prepareRemotePlayers()
+	}
+}
+
 func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 	v, s := a.wv, a.scene3d
 	if !underwater && v.world.Sky != nil {

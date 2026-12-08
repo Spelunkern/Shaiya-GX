@@ -42,6 +42,7 @@ type Config struct {
 	VulkanFrame        *vulkan.Frame
 	DX11               *DX11Config
 	WorldMips          img.MipReference
+	WorldMipCache      string
 	Volume             float64
 	LoginAddr          string
 	WorldPort          int
@@ -381,6 +382,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	}
 	if cfg.ParityCapture {
 		a.assets.SeedPreviewEffects(1)
+	}
+	if cfg.WorldMipCache != "" {
+		a.assets.SetWorldMipCache(cfg.WorldMipCache)
 	}
 	var err error
 	if cfg.DX11 == nil && cfg.VulkanFrame == nil {
@@ -904,7 +908,10 @@ func (a *App) drawFrame(w, h int) error {
 		}
 		a.performance.drawCPU = time.Since(started)
 	}()
-	if a.loading.active && !a.loading.started {
+	if a.loading.active {
+		if a.loading.started && a.screen == screenWorld {
+			a.advanceWorldLoading(w, h)
+		}
 		a.drawMapLoading(w, h)
 		return nil
 	}
@@ -962,10 +969,6 @@ func (a *App) drawFrame(w, h int) error {
 		if err := a.cfg.DX11.EndScene(); err != nil {
 			return err
 		}
-	}
-	if a.loading.active {
-		a.drawMapLoading(w, h)
-		return nil
 	}
 	if openGL {
 		a.applySceneGlow()

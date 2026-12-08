@@ -1,6 +1,7 @@
 package dx11
 
 /*
+#include <stdlib.h>
 #include "device_windows.h"
 */
 import "C"
@@ -8,7 +9,6 @@ import "C"
 import (
 	_ "embed"
 	"fmt"
-	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render/shaders"
 )
@@ -16,10 +16,26 @@ import (
 //go:embed post.hlsl
 var postShader string
 
-func (d *Device) initPost() error {
-	var diagnostics *C.ID3DBlob
-	result := C.gx_dx11_init_post(d.native, (*C.char)(unsafe.Pointer(unsafe.StringData(postShader))), C.size_t(len(postShader)), &diagnostics)
-	return shaderError("initialize post-processing", result, diagnostics)
+func postShaderSpecs(sceneSamples int) []shaderSpec {
+	resolveEntry := ""
+	if sceneSamples > 1 {
+		resolveEntry = "resolve_depth_pixel"
+	}
+	return []shaderSpec{
+		{"gx_post.hlsl", "fullscreen_vertex", "vs_5_0", postShader, shaderOptLevel3},
+		{"gx_post.hlsl", "post_pixel", "ps_5_0", postShader, shaderOptLevel3},
+		{"gx_post.hlsl", resolveEntry, "ps_5_0", postShader, shaderOptLevel3},
+	}
+}
+
+func (d *Device) initPostWithCode(blobs [][]byte) error {
+	slab, ptrs, sizes := packShaderTable(blobs)
+	if slab == nil {
+		return fmt.Errorf("allocate post shader bytecode table")
+	}
+	defer C.free(slab)
+	result := C.gx_dx11_init_post(d.native, &ptrs[0], &sizes[0], C.UINT(len(ptrs)))
+	return check("initialize post-processing", result)
 }
 
 // ApplyBrightness applies the shared windowed color curve to the composed frame.
@@ -42,7 +58,7 @@ func (d *Device) BeginScene(width, height, samples int) error {
 	if d.native.swap == nil || !validSize(width, height) || d.sceneCapture.target != nil || (samples != 1 && samples != d.SceneSamples()) {
 		return fmt.Errorf("DX11 scene requires an open device, valid size and supported sample count")
 	}
-	d.native.scaled_depth_sample = nil
+	d.clearDepthSample()
 	w, h := C.UINT(width), C.UINT(height)
 	if d.sceneTarget.width != w || d.sceneTarget.height != h || d.sceneTarget.samples != C.UINT(samples) {
 		C.gx_dx11_free_target(&d.sceneTarget)

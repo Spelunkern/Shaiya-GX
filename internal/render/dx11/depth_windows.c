@@ -1,15 +1,9 @@
 #include "device_windows.h"
-#include <d3dcompiler.h>
 #include <string.h>
 
-HRESULT gx_dx11_init_depth_reader(GXDX11 *dx, const char *shader, size_t length, ID3DBlob **errors) {
-    ID3DBlob *code = NULL;
-    HRESULT hr = D3DCompile(shader, length, "depth.hlsl", NULL, NULL, "depth_main",
-        "cs_5_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, errors);
-    if (FAILED(hr)) return hr;
-    hr = ID3D11Device_CreateComputeShader(dx->device, ID3D10Blob_GetBufferPointer(code),
-        ID3D10Blob_GetBufferSize(code), NULL, &dx->sample_depth);
-    ID3D10Blob_Release(code);
+HRESULT gx_dx11_init_depth_reader(GXDX11 *dx, const void *shader, size_t length) {
+    if (!shader || !length) return E_INVALIDARG;
+    HRESULT hr = ID3D11Device_CreateComputeShader(dx->device, shader, length, NULL, &dx->sample_depth);
 
     const D3D11_BUFFER_DESC coordinates = {
         .ByteWidth = 4 * sizeof(UINT), .BindFlags = D3D11_BIND_CONSTANT_BUFFER,
@@ -28,6 +22,7 @@ HRESULT gx_dx11_init_depth_reader(GXDX11 *dx, const char *shader, size_t length,
 }
 
 static HRESULT request(GXDX11 *dx, ID3D11Texture2D **pixel, UINT x, UINT y) {
+    gx_dx11_resolve_pending_depth(dx);
     if (!dx->depth_sample || !dx->sample_depth || x >= dx->width || y >= dx->height) return E_INVALIDARG;
     if (!*pixel) {
         const D3D11_TEXTURE2D_DESC staging = {

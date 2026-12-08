@@ -17,9 +17,10 @@ func LockMainThread() { runtime.LockOSThread() }
 
 type Window struct {
 	*glfw.Window
-	rememberSize bool
-	normalSize   windowState
-	maximized    bool
+	rememberSize    bool
+	normalSize      windowState
+	maximized       bool
+	pendingMaximize bool
 
 	screen               ScreenMode
 	screenMode           DisplayMode // requested exclusive resolution
@@ -35,6 +36,7 @@ type Config struct {
 	Debug         bool // GL debug context
 	VSync         bool
 	Hidden        bool // offscreen checks (screenshots)
+	StartHidden   bool // defer visibility until graphics & resources are ready
 	RememberSize  bool // persist ordinary desktop windows only
 	RestoreSize   bool // explicit command-line dimensions override saved size
 }
@@ -73,7 +75,7 @@ func Open(c Config) (*Window, error) {
 		}
 	}
 	glfw.WindowHint(glfw.Resizable, glfw.True)
-	if c.Hidden {
+	if c.Hidden || c.StartHidden {
 		glfw.WindowHint(glfw.Visible, glfw.False)
 	}
 	contextAPI := "OpenGL"
@@ -125,11 +127,24 @@ func Open(c Config) (*Window, error) {
 			}
 		})
 		if saved.Maximized {
-			w.Maximize()
+			if c.StartHidden {
+				win.pendingMaximize = true
+			} else {
+				w.Maximize()
+			}
 			win.maximized = true
 		}
 	}
 	return win, nil
+}
+
+// Show reveals a window opened with StartHidden and applies any deferred maximize state.
+func (w *Window) Show() {
+	w.Window.Show()
+	if w.pendingMaximize {
+		w.pendingMaximize = false
+		w.Maximize()
+	}
 }
 
 // SetVSync switches the swap interval of the window's current context.

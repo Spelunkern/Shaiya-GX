@@ -120,9 +120,13 @@ func clientMain() (code int) {
 		}
 		clientlog.Debugf("World mip reference: %s", *worldMips)
 	}
+	var worldMipCache string
+	if *worldMips == "" {
+		worldMipCache = img.DefaultMipCacheDir()
+	}
 	cfg := app.Config{
 		LoginAddr: *login, WorldPort: *worldPort, Version: proto.ClientVersion,
-		Volume: *volume, ParityCapture: *shotParity, WorldMips: img.MipReference(*worldMips),
+		Volume: *volume, ParityCapture: *shotParity, WorldMips: img.MipReference(*worldMips), WorldMipCache: worldMipCache,
 	}
 	preference, err := app.StartupRenderer()
 	if err != nil {
@@ -168,9 +172,10 @@ func run(dataDir string, cfg app.Config, w, h int, api platform.RendererPreferen
 			restoreSize = false
 		}
 	})
+	hidden := autoUser != "" || shot != ""
 	windowConfig := platform.Config{
 		Title: "Shaiya GX", IconDir: filepath.Join(dataDir, "icon"), Width: w, Height: h,
-		Hidden: autoUser != "" || shot != "", RememberSize: true, RestoreSize: restoreSize,
+		Hidden: hidden, StartHidden: !hidden, RememberSize: true, RestoreSize: restoreSize,
 	}
 	var win *platform.Window
 	var graphics clientGraphics
@@ -323,6 +328,10 @@ func run(dataDir string, cfg app.Config, w, h int, api platform.RendererPreferen
 			}
 		}
 		return frame(1.0/60, true)
+	}
+	if !windowConfig.Hidden {
+		win.Show()
+		win.Poll()
 	}
 	last := platform.Time()
 	var pacer framePacer
