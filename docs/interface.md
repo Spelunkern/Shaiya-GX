@@ -799,7 +799,8 @@ open state. Bankers use a temporary dock beside the warehouse. Closing controls
 play the native `ui_window` cue (sound bank entry `0x20`).
 
 A personal banker opens account storage. While Warehouse Call is active,
-click its buff icon to reopen personal storage and the inventory. Drag the
+click its buff icon to reopen personal storage and the inventory. Using the
+Warehouse Call item again opens them too, without spending another unit. Drag the
 icon to reposition the buff strip. The remote window has an empty portrait
 slot. Both personal warehouse entry points use the same six storage pages.
 Drop an item on a warehouse tab to move it to the first free slot on that

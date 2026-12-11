@@ -273,6 +273,11 @@ func (a *App) useInventoryItem(key [2]uint8) {
 		a.requestVehicle()
 		return
 	}
+	// With Warehouse Call already active the item only reopens its window.
+	if def := a.itemsItem(it.Type, it.TypeID); def != nil && def.Range == warehouseCallSkill && a.hasWarehouseCall() {
+		a.openRemoteWarehouse()
+		return
+	}
 	if a.openAppearanceEditor(key) || a.itemCooldown(it) > 0 {
 		return
 	}

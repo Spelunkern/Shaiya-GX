@@ -389,6 +389,10 @@ func (s *Session) handleUseItem(p []byte) {
 				reject("cannot cast item skill in current state")
 				return
 			}
+			if s.remoteWarehouseActive(sk.SkillID) {
+				reject("warehouse call already active")
+				return
+			}
 			if !s.canAddEffect(sk, ch.ID) {
 				reject("stronger buff already active")
 				return

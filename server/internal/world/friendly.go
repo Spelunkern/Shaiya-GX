@@ -290,6 +290,17 @@ func (s *Session) sendFriendlySkillFailure(k db.CharacterSkill, def *db.SkillDef
 	s.send(buildSkillUseResult(packet.SkillUseNoTarget, skillResultNotTarget, s.char.ID, 0, k.SkillID, k.Level, 0, 0, 0), "friendly skill target refused")
 }
 
+// remoteWarehouseActive: using the item again would only spend it, so the
+// client reopens the window and the server keeps the unit.
+func (s *Session) remoteWarehouseActive(skillID uint16) bool {
+	for _, b := range s.buffs {
+		if b.SkillID == skillID && isRemoteWarehouse(&b) {
+			return true
+		}
+	}
+	return false
+}
+
 // isRemoteWarehouse marks Warehouse Call (ability 39): it cannot be cancelled
 // by hand, so a stray right click never drops the remote warehouse.
 func isRemoteWarehouse(b *ActiveBuff) bool {
