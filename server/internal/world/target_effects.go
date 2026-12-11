@@ -91,18 +91,28 @@ func (s *Session) tickTargetEffects(now time.Time) {
 		s.effectWatchHash = hash
 		s.send(frame, "native selected-target effects")
 	}
+	// The client asks only when its selection changes, so the watch stays: a
+	// target that dies, hides or steps out of view is followed again on return.
 	if !valid {
-		s.effectWatchID = 0
+		s.targetHealthSent, s.targetElementSent = [3]uint32{}, [2]uint32{}
+	}
+}
+
+// tickTargetHealth follows the selected user's HP at the simulation rate.
+func (s *Session) tickTargetHealth() {
+	if s.effectWatchKind != proto.TargetEffectUser || s.effectWatchID == 0 || s.player == nil || s.char == nil {
+		return
+	}
+	p := FindPlayerByID(s.effectWatchID)
+	if p != nil && p.MapID() == s.char.MapID && p.IsAlive() && s.player.canSee(p) && (p == s.player || s.player.knows(viewUser, p.CharacterID)) {
+		s.sendTargetHealth(p)
 	}
 }
 
 // sendTargetHealth gives the selected user's HP, once and again whenever it changes.
 func (s *Session) sendTargetHealth(p *ConnectedPlayer) {
-	ch := p.Snapshot()
-	p.mu.Lock()
-	st := StatsFor(&ch, GetEquipmentStats(p.items))
-	p.mu.Unlock()
-	now := [3]uint32{ch.ID, st.CurrentHP, st.MaxHP}
+	v := p.seenVitals()
+	now := [3]uint32{p.CharacterID, v.hp, v.maxHP}
 	if now == s.targetHealthSent {
 		return
 	}

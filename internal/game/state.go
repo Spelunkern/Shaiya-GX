@@ -1042,6 +1042,8 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 		}
 		if id == s.SelfID {
 			s.Details.MaxHP, s.Details.MaxMP, s.Details.MaxSP = hp, mp, sp
+		} else if m := s.Party.Member(id); m != nil {
+			m.MaxHP, m.MaxMP, m.MaxSP = hp, mp, sp
 		}
 	case proto.MapAddItem, proto.MapRemoveItem, proto.CharacterItems, proto.ItemBagToBag, proto.WarehouseItemList, proto.AddItem, proto.RemoveItem, proto.SetMoney:
 		return s.applyInventoryPacket(p, ev)

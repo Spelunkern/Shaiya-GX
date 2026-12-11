@@ -90,14 +90,12 @@ func (pt *party) send(frame []byte, label string) {
 // active effects (none sent).
 func writePartyMember(w *packet.Writer, p *ConnectedPlayer) {
 	ch := p.Snapshot()
-	p.mu.Lock()
-	st := StatsFor(&ch, GetEquipmentStats(p.items))
-	p.mu.Unlock()
+	v := p.seenVitals()
 	w.U32(ch.ID)
 	w.FixedString(ch.Name, 21)
 	w.U16(ch.Level)
 	w.U8(ch.Class)
-	for _, v := range []uint32{st.CurrentHP, st.MaxHP, st.CurrentMP, st.MaxMP, st.CurrentSP, st.MaxSP} {
+	for _, v := range []uint32{v.hp, v.maxHP, v.mp, v.maxMP, v.sp, v.maxSP} {
 		w.U32(v)
 	}
 	w.U16(ch.MapID) // instance: the map the member is on

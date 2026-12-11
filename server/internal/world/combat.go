@@ -489,6 +489,7 @@ func (s *Session) persist() {
 	}
 	s.syncPlayer()
 	s.partyPools()
+	s.publishVitals()
 }
 
 // --- experience ---

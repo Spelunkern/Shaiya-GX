@@ -76,6 +76,8 @@ type ConnectedPlayer struct {
 	ride        vehiclePresence // guarded by vehicleMu
 
 	targetEffects []ActiveBuff
+	vitals        vitals // guarded by mu
+	vitalsKnown   bool
 	assistTarget  uint32 // guarded by mu
 	CharacterID   uint32
 	CharacterName string

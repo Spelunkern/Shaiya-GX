@@ -33,11 +33,11 @@ func TestTargetEffectSnapshotIsVisibleAuthoritativeAndClearsOnRemoval(t *testing
 		}
 	}
 	s.handleTargetEffects(proto.TargetEffectsQuery(2, 67002))
-	if len(read().Effects) != 0 || s.effectWatchID != 0 {
+	if len(read().Effects) != 0 {
 		t.Fatal("hidden mob effects leaked")
 	}
 	s.player.know(viewMob, 67002)
-	s.handleTargetEffects(proto.TargetEffectsQuery(2, 67002))
+	s.tickTargetEffects(now.Add(500 * time.Millisecond)) // the same watch resumes
 	readMobElement(t, wire, 67002, 0)
 	v := read()
 	if len(v.Effects) != 1 || v.Effects[0].Skill != 33 || v.Effects[0].Remaining > 20 {
