@@ -22,7 +22,7 @@ func (a *App) attackMovementAllowed() bool {
 	if v.jumpActive || v.jumpPending || v.jumping || v.self.PlayingAction(8) {
 		return true
 	}
-	return v.ladder.Active || v.world.PlayerSupported(v.pos) || v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2])
+	return v.ladder.Active || v.world.PlayerSupported(v.pos) || v.swimming()
 }
 
 // An explicit combat order given in the air always waits for the landing and

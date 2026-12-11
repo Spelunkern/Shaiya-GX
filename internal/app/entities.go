@@ -81,9 +81,9 @@ func (r *remoteActor) observeMovement(e *game.Entity, now float64) (walking, mov
 	return walking, e.Motion&0x3f != 0 || walking
 }
 
-func remoteLocomotion(w *scene.World, e *game.Entity) string {
+func remoteLocomotion(swimming bool, e *game.Entity) string {
 	moving := e.Motion&0x3f != 0
-	if w.SwimmingAt(e.X, e.Y, e.Z) {
+	if swimming {
 		if moving {
 			return "007_swim"
 		}
@@ -188,7 +188,7 @@ func (a *App) prepareRemotePlayers() {
 			}
 			if (newEntity || appearance != cached.appearance) && (!deferredRemote || prepared != nil) {
 				clip := "000_normal"
-				if e.Sitting && !e.Dead && !e.Mounted && remoteLocomotion(v.world, e) == "012_sit" {
+				if e.Sitting && !e.Dead && !e.Mounted && remoteLocomotion(v.world.SwimmingAt(e.X, e.Y, e.Z), e) == "012_sit" {
 					clip = "012_sit"
 				}
 				var actor *scene.Character
@@ -256,17 +256,17 @@ func (a *App) prepareRemotePlayers() {
 				a.stopCastEffects(id)
 			}
 		}
-		swimming := v.world.SwimmingAt(e.X, e.Y, e.Z)
+		swimming := v.world.SwimmingHeld(e.X, e.Y, e.Z, cached.swimming)
 		if swimming && !cached.swimming && !e.Dead && !e.Mounted {
 			c.ReleaseActionExceptJump()
 		}
 		cached.swimming = swimming
-		clip := remoteLocomotion(v.world, e)
+		clip := remoteLocomotion(swimming, e)
 		if !moving && !swimming && !e.Sitting {
 			clip = "000_normal"
 		}
 		if walking && (!e.Sitting || swimming) {
-			if v.world.SwimmingAt(e.X, e.Y, e.Z) {
+			if swimming {
 				clip = "007_swim"
 			} else {
 				clip = "001_walk"

@@ -34,6 +34,25 @@ func (w *World) SwimmingAt(x, y, z float32) bool {
 	return deep && y <= SwimSurfaceY
 }
 
+// SwimHoldBand is how far above the entry depth terrain may rise before a
+// swimmer stops swimming. Irregular shores flicker around the entry depth; a
+// character already swimming keeps its swim pose through this band.
+const SwimHoldBand = float32(.3)
+
+// SwimmingHeld is SwimmingAt with hysteresis: entering needs the strict
+// thresholds, while a character that was swimming keeps swimming until the
+// floor rises SwimHoldBand above the entry depth or it clears the surface.
+func (w *World) SwimmingHeld(x, y, z float32, was bool) bool {
+	if w.SwimmingAt(x, y, z) {
+		return true
+	}
+	if !was {
+		return false
+	}
+	floor, _ := w.WaterFloor(x, z)
+	return w != nil && w.water != nil && floor < SwimEntryY+SwimHoldBand && y <= SwimSurfaceY+.1
+}
+
 // WaterContactAt excludes dry ground, falling actors and deep divers. Surface
 // swimmers and grounded waders leave rings at the authored WTR surface.
 func (w *World) WaterContactAt(pos render.V3) bool {

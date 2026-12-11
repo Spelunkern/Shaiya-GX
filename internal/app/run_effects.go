@@ -84,7 +84,7 @@ func (a *App) updateRunEffects() {
 		v.runEffects = append(v.runEffects, runTrail{id, x})
 	}
 	self := &a.state.Self
-	if runTrailEnabled(self.Speed, v.moving && !v.walking && v.motion&0x3f != 2 && !v.jumping && !v.jumpActive, self.Mounted, self.Dead || self.Sitting, a.selfStealthQuiet(), v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2])) {
+	if runTrailEnabled(self.Speed, v.moving && !v.walking && v.motion&0x3f != 2 && !v.jumping && !v.jumpActive, self.Mounted, self.Dead || self.Sitting, a.selfStealthQuiet(), v.swimming()) {
 		facing := v.visualFacing
 		if facing.Len() == 0 {
 			facing = v.facing

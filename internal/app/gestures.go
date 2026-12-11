@@ -64,7 +64,7 @@ func (a *App) sendGesture(motion uint8) {
 		a.questMessageID(12095)
 		return
 	}
-	if a.wv.moving || a.wv.world.SwimmingAt(a.wv.pos[0], a.wv.pos[1], a.wv.pos[2]) {
+	if a.wv.moving || a.wv.swimming() {
 		a.questMessageID(12096)
 		return
 	}

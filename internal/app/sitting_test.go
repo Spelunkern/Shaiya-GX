@@ -40,11 +40,11 @@ func TestSeatedMovementOnlyStandsForKeyboard(t *testing.T) {
 
 func TestRemoteSittingKeepsSeatedPoseWithoutMovement(t *testing.T) {
 	e := &game.Entity{Sitting: true}
-	if clip := remoteLocomotion(nil, e); clip != "012_sit" {
+	if clip := remoteLocomotion(false, e); clip != "012_sit" {
 		t.Fatal("seated actor chose", clip)
 	}
 	e.Sitting = false
-	if clip := remoteLocomotion(nil, e); clip != "000_normal" {
+	if clip := remoteLocomotion(false, e); clip != "000_normal" {
 		t.Fatal("standing actor chose", clip)
 	}
 }

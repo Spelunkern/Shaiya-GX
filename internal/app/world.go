@@ -20,6 +20,8 @@ import (
 // third-person camera (0x444b10 reset, 0x4397d0 orbit/zoom, 0x43bfa0
 // movement; Phoenix tools/reference/ep5_camera_controls.md).
 type worldView struct {
+	swimHeld bool // swim pose kept through the shore band (scene.SwimHoldBand)
+
 	distortionStrength, distortionPhase float32
 	distortionSeed                      uint32
 
@@ -249,7 +251,7 @@ func (v *worldView) target() render.V3 {
 		return v.eye.Add(v.firstDirection)
 	}
 	height := float32(.5)
-	if v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2]) {
+	if v.swimming() {
 		height = -.2
 	}
 	return v.cameraOrigin().Add(render.V3{0, height, 0})
@@ -478,7 +480,7 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 	if a.state.Self.Dead || a.state.Self.Mounted {
 		v.sitAttack = 0
 	}
-	swimming := v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2])
+	swimming := v.swimming()
 	remaining := float32(math.MaxFloat32)
 	if v.travel && !in.SuppressAutoRun {
 		delta := v.destination.Sub(v.pos)
@@ -703,13 +705,13 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 	} else if v.settleIntoWater(float32(dt)) || v.settleOnGround(float32(dt)) {
 		v.waterDirty = true
 	}
-	swimming = v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2])
+	swimming = v.swimming()
 	if swimming && in.Space && speed > 0 && !a.state.Self.Dead && v.riseInWater(float32(dt)) {
 		v.waterDirty = true
 	} else if !diving && v.floatAtSurface(float32(dt)) {
 		v.waterDirty = true
 	}
-	swimming = v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2])
+	swimming = v.swimming()
 	if swimming && !v.waterPresentation.swimming && v.self != nil && !a.state.Self.Dead && !a.state.Self.Mounted {
 		v.self.ReleaseActionExceptJump()
 	}

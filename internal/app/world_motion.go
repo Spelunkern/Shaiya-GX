@@ -111,7 +111,7 @@ func (v *worldView) step(delta render.V3) bool {
 		size := float32(v.world.WLD.MapSize)
 		pos[0], pos[2] = min(max(pos[0], 0), size), min(max(pos[2], 0), size)
 		if floor, deep := v.world.WaterFloor(pos[0], pos[2]); deep {
-			if v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2]) {
+			if v.swimming() {
 				pos[1] = min(max(pos[1], floor), scene.SwimSurfaceY)
 			} else {
 				// Falling into deep water takes time; a ledge must not teleport
@@ -184,7 +184,7 @@ func (v *worldView) settleIntoWater(dt float32) bool {
 
 // Phoenix rises gently near the surface; a deeply submerged position stays put.
 func (v *worldView) floatAtSurface(dt float32) bool {
-	if v.world == nil || !v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2]) || v.pos[1] < scene.SwimEntryY || v.pos[1] >= scene.SwimSurfaceY {
+	if v.world == nil || !v.swimming() || v.pos[1] < scene.SwimEntryY || v.pos[1] >= scene.SwimSurfaceY {
 		return false
 	}
 	pos := v.pos
@@ -219,7 +219,7 @@ func swimDirection(horizontal render.V3, view render.V3, forward, backward bool)
 }
 
 func (v *worldView) riseInWater(dt float32) bool {
-	if v.world == nil || !v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2]) {
+	if v.world == nil || !v.swimming() {
 		return false
 	}
 	pos := v.pos
@@ -385,7 +385,7 @@ func directionalStepSpeed(s *proto.CharacterSpeed, mounted bool) float32 {
 
 // Native gravity also runs after walking off model surfaces, not only jumping.
 func (v *worldView) settleOnGround(dt float32) bool {
-	if v.world == nil || !v.world.HasPlayerCollision() || dt <= 0 || v.world.SwimmingAt(v.pos[0], v.pos[1], v.pos[2]) {
+	if v.world == nil || !v.world.HasPlayerCollision() || dt <= 0 || v.swimming() {
 		return false
 	}
 	if _, deep := v.world.WaterFloor(v.pos[0], v.pos[2]); deep {
