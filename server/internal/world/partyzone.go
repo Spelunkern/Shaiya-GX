@@ -30,7 +30,6 @@ const (
 	// CUser::PacketMaininterface case 0x020A, guild maps (client SysMsg 8038...).
 	portalGuildOnly   = 0 // 8038: needs a guild
 	portalRankTime    = 1 // 8039: no ranking battle now
-	portalRankDone    = 2 // 8040: already took part this battle
 	portalRankLimit   = 3 // 8041: guild outside the top 30
 	portalHouseNone   = 6 // 8044: no guild house bought
 	portalHouseNew    = 7 // 8047: house opens five days after the purchase
@@ -213,9 +212,9 @@ func (s *Session) housePortalGate() uint8 {
 	return 0
 }
 
-// rankPortalGate is CreateType R (map type 5): a guild, an open battle and one
-// entry per battle (the user's last window), unless already inside the battle.
-// A GM who owns the guild may enter at any time.
+// rankPortalGate is CreateType R (map type 5): a guild and an open battle. The
+// original's one-entry-per-battle rule is left out. A GM who owns the guild may
+// enter at any time.
 func (s *Session) rankPortalGate(z ZoneConfig) uint8 {
 	if s.player == nil || s.char == nil {
 		return portalGuildOnly
@@ -230,12 +229,8 @@ func (s *Session) rankPortalGate(z ZoneConfig) uint8 {
 	case gm:
 		return 0
 	}
-	window, open := grbWindow(grbSlots(z), grbNow())
-	switch {
-	case !open:
+	if !grbOpen(grbSlots(z), grbNow()) {
 		return portalRankTime
-	case mapCreateType(s.char.MapID) != grbCreateType && window == s.rankWindow:
-		return portalRankDone
 	}
 	return 0
 }

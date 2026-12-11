@@ -51,13 +51,4 @@ func TestRankPortalGate(t *testing.T) {
 	if got := s.rankPortalGate(z); got != 0 {
 		t.Fatalf("open: %d", got)
 	}
-	window, _ := grbWindow(z.Schedule, grbNow())
-	s.rankWindow = window
-	if got := s.rankPortalGate(z); got != portalRankDone {
-		t.Fatalf("second entry: %d", got)
-	}
-	s.rankWindow = window - 7*24*3600
-	if got := s.rankPortalGate(z); got != 0 {
-		t.Fatalf("next week: %d", got)
-	}
 }

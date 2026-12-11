@@ -67,23 +67,6 @@ func grbOpen(slots []grbSlot, now time.Time) bool {
 	return false
 }
 
-// grbWindow is the battle window now open: its start time identifies it, so a
-// user's last entry can be compared with it.
-func grbWindow(slots []grbSlot, now time.Time) (int64, bool) {
-	day, hour := int(now.Weekday()), now.Hour()
-	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
-	for _, s := range slots {
-		end := s.end()
-		if day == s.Day && hour >= s.Hour && hour < end {
-			return midnight.Add(time.Duration(s.Hour) * time.Hour).Unix(), true
-		}
-		if end > 24 && day == nextDay(s.Day) && hour < end-24 {
-			return midnight.AddDate(0, 0, -1).Add(time.Duration(s.Hour) * time.Hour).Unix(), true
-		}
-	}
-	return 0, false
-}
-
 // grbNotice is GetGuildRankNotices: the start hour at 30 and 10 minutes
 // before opening, 100 at the opening, 101 ten and 102 one minute before
 // the close.
@@ -174,12 +157,6 @@ func (s *Session) enterGuildRanking(destination uint16) (zoneOut uint16, ok bool
 	defer grbState.Unlock()
 	if !gm && !grbOpen(grbSlots(cfg), grbNow()) {
 		return 0, false
-	}
-	if !gm {
-		// One entry per battle: remember the window this user joined.
-		if window, open := grbWindow(grbSlots(cfg), grbNow()); open {
-			s.rankWindow = window
-		}
 	}
 	zone, found := findInstance(mapID, g.ID)
 	if isInstanceZone(destination) {
