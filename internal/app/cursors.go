@@ -152,19 +152,16 @@ func (a *App) pointerCursor(w, h int) (int, bool) {
 // Hover uses completed asynchronous depth samples; clicks validate the current
 // captured scene exactly, so cursor feedback cannot permit a click through walls.
 func (a *App) pickNameVisibleAt(x, y, w, h int, depth float32) bool {
-	return a.pickDepthVisibleAt(x, y, w, h, depth, false)
+	return a.pickDepthVisibleAt(x, y, w, h, depth)
 }
 
-func (a *App) pickDepthVisibleAt(x, y, w, h int, depth float32, attackHover bool) bool {
+func (a *App) pickDepthVisibleAt(x, y, w, h int, depth float32) bool {
 	// The depth copy has framebuffer size; w, h and the pointer are UI units.
 	if a.physW > 0 && a.physH > 0 && (w != a.physW || h != a.physH) {
 		x, y = int(float64(x)*float64(a.physW)/float64(w)), int(float64(y)*float64(a.physH)/float64(h))
 		w, h = a.physW, a.physH
 	}
 	if a.hoverPicking {
-		if attackHover {
-			return a.sprites.NameAttackHoverVisibleAt(x, y, w, h, depth)
-		}
 		return a.sprites.NameHoverVisibleAt(x, y, w, h, depth)
 	}
 	return a.sprites.NameVisibleAt(x, y, w, h, depth)

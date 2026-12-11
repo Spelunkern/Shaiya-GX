@@ -13,15 +13,6 @@ import _ "embed"
 //go:embed distortion.frag.spv
 var DistortionFragmentSPIRV []byte
 
-//go:embed fullscreen.vert
-var FullscreenVertex string
-
-//go:embed glow.frag
-var GlowFragment string
-
-//go:embed tone.frag
-var ToneFragment string
-
 //go:embed fullscreen.vert.spv
 var FullscreenVertexSPIRV []byte
 
@@ -31,14 +22,8 @@ var GlowFragmentSPIRV []byte
 //go:embed tone.frag.spv
 var ToneFragmentSPIRV []byte
 
-//go:embed fxaa.frag
-var FXAAFragment string
-
 //go:embed fxaa.frag.spv
 var FXAAFragmentSPIRV []byte
-
-//go:embed temporal.frag
-var TemporalFragment string
 
 //go:embed temporal.frag.spv
 var TemporalFragmentSPIRV []byte

@@ -126,22 +126,22 @@ func (b *CharacterBatch) draw(k *render.Skinner, s *render.Scene3D, actors []*Ch
 		}
 	})
 	maxMatrices, maxInstances := s.CrowdLimits()
-	if s.UsesVulkan() || s.UsesOpenGL33() {
-		// Queue opaque capes for the whole camera pass before skin palettes or
-		// serial attachments split the crowd into smaller submissions.
-		s.Begin()
-		for i, c := range actors {
-			draw := &b.prepared[i]
-			if c == nil || draw.serial || !draw.visible || draw.occluded ||
-				len(c.parts) > maxInstances || len(c.parts) > maxMatrices/render.MaxBones {
-				continue
-			}
-			if cloak := c.cloak; c.CloakVisible() && cloak.emblem == nil {
-				draw.clothQueued = s.ModelBoundsOccluded(cloak.min, cloak.max, c.World) ||
-					b.cloth.Queue(s, cloak.geometry.mesh, cloak.geometry.texture, cloak.id, cloak.version, cloak.vertices, c.World)
-			}
+
+	// Queue opaque capes for the whole camera pass before skin palettes or
+	// serial attachments split the crowd into smaller submissions.
+	s.Begin()
+	for i, c := range actors {
+		draw := &b.prepared[i]
+		if c == nil || draw.serial || !draw.visible || draw.occluded ||
+			len(c.parts) > maxInstances || len(c.parts) > maxMatrices/render.MaxBones {
+			continue
+		}
+		if cloak := c.cloak; c.CloakVisible() && cloak.emblem == nil {
+			draw.clothQueued = s.ModelBoundsOccluded(cloak.min, cloak.max, c.World) ||
+				b.cloth.Queue(s, cloak.geometry.mesh, cloak.geometry.texture, cloak.id, cloak.version, cloak.vertices, c.World)
 		}
 	}
+
 	pending := 0
 	for i, c := range actors {
 		if c == nil {

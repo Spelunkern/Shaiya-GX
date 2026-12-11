@@ -31,7 +31,7 @@ func (a *App) drawSelfShadow() {
 		return
 	}
 	v, s := a.wv, a.scene3d
-	if s.UsesVulkan() && s.ClipPlane != [4]float32{} {
+	if s.ClipPlane != [4]float32{} {
 		if !v.reflectedShadowAttempted {
 			v.reflectedShadowAttempted = true
 			var err error

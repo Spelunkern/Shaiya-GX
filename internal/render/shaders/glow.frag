@@ -1,17 +1,10 @@
 #version 450 core
 layout(binding=0) uniform sampler2D sceneTexture;
-#ifdef GX_VULKAN
 layout(push_constant) uniform GlowParams { int mode; int level; } params;
 #define composite params.mode
 #define glowLevel params.level
 layout(location=0) in vec2 vUV;
 layout(location=0) out vec4 frag;
-#else
-uniform int composite;
-uniform int glowLevel;
-in vec2 vUV;
-out vec4 frag;
-#endif
 void main(){
  if(composite!=0){frag=vec4(texture(sceneTexture,vUV).rgb,1);return;}
  ivec2 p=ivec2(gl_FragCoord.xy),size=textureSize(sceneTexture,0);

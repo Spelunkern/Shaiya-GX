@@ -110,11 +110,6 @@ func (s *FontSource) ResolveFace(r rune) *textFont.Face {
 	s.resolved[r] = s.primary
 	return s.primary
 }
-func (s *FontSource) Load(height int) (*Font, error) {
-	return s.LoadWithUpload(height, func(src img.Texture) (*render.Texture, error) {
-		return render.Upload(src), nil
-	})
-}
 
 // LoadWithUpload loads a font and gives both its atlas and lazy Unicode textures
 // to the same graphics device.
@@ -126,13 +121,6 @@ func (s *FontSource) LoadWithUpload(height int, upload func(img.Texture) (*rende
 		f.unicode.source = s
 	}
 	return f, err
-}
-
-// LoadEmphasis uses the paired face when supplied and the regular face otherwise.
-func (s *FontSource) LoadEmphasis(height int) (*Font, error) {
-	return s.LoadEmphasisWithUpload(height, func(src img.Texture) (*render.Texture, error) {
-		return render.Upload(src), nil
-	})
 }
 
 func (s *FontSource) LoadEmphasisWithUpload(height int, upload func(img.Texture) (*render.Texture, error)) (*Font, error) {

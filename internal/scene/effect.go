@@ -191,11 +191,6 @@ func loadEffectLibrary(a *Assets, file string, sequence int, l *effect.Library) 
 	return newEffect(a, template), nil
 }
 
-// EffectQuadGeometry returns the stock billboard or its mirrored-UV variant.
-func EffectQuadGeometry(mirrored bool) ([]render.Vertex, []uint32) {
-	return render.EffectBillboardGeometry(mirrored)
-}
-
 func (a *Assets) loadEffectGeometry(filename string) (*effectGeometry, error) {
 	name := path.Base(strings.ReplaceAll(filename, `\`, "/"))
 	key := strings.ToLower(name)
@@ -589,11 +584,9 @@ func (x *Effect) submitDraw(s *render.Scene3D) {
 		worlds, colors := x.batchWorld[draw.start:draw.end], x.batchColor[draw.start:draw.end]
 		if g := draw.geometry; g != nil {
 			var cached *render.EffectGeometry
-			if s.UsesVulkan() {
-				cached = x.geometryCache.VulkanGeometry(s, g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
-			} else {
-				cached = x.geometryCache.GLGeometry(s, g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
-			}
+
+			cached = x.geometryCache.VulkanGeometry(s, g.id, g.vertices, g.indices, len(g.vertices)*len(g.source.Frames), g.keyVertexData)
+
 			if cached != nil {
 				poses := x.batchPoses[draw.poses : draw.poses+len(worlds)]
 				s.DrawEffectGeometry(cached, draw.texture, worlds, colors, poses, draw.source, draw.destination)

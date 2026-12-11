@@ -200,7 +200,7 @@ func (s *Assets) cloakGeometry(a Appearance) (*cloakGeometry, error) {
 	}
 	g := &cloakGeometry{record: src.record, vertices: src.vertices, shoulder: shoulder, texture: texture}
 	g.indices = src.Indices
-	g.mesh = s.newPosedMesh(g.vertices, g.indices)
+	g.mesh = s.newMesh(g.vertices, g.indices)
 	g.grid = src.grid
 	if s.cloaks == nil {
 		s.cloaks = map[string]*cloakGeometry{}
@@ -403,14 +403,11 @@ func (c *cloakInstance) drawInPass(s *render.Scene3D, world render.M4, concealed
 	if concealed {
 		opacity = render.StealthOpacity
 	}
-	if s.UsesVulkan() {
-		if !s.ModelBoundsOccluded(c.min, c.max, world) {
-			s.DrawStreamedCloth(c.vertices, c.geometry.indices, c.geometry.texture, world, .5, opacity)
-		}
-	} else {
-		c.assets.updatePoseMesh(c.geometry.mesh, c.vertices, c.geometry.indices)
-		s.DrawCloth(c.geometry.mesh, c.geometry.texture, world, .5, opacity)
+
+	if !s.ModelBoundsOccluded(c.min, c.max, world) {
+		s.DrawStreamedCloth(c.vertices, c.geometry.indices, c.geometry.texture, world, .5, opacity)
 	}
+
 	c.drawEmblem(s, c.assets, world, concealed)
 }
 

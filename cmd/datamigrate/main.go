@@ -23,18 +23,12 @@ import (
 	"regexp"
 	"strings"
 	"sync"
-	"unsafe"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/audio"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/cash"
 	img "github.com/Spelunkern/Shaiya-GX/internal/data/image"
-	"github.com/Spelunkern/Shaiya-GX/internal/platform"
-	"github.com/Spelunkern/Shaiya-GX/internal/render"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
-
-func init() { platform.LockMainThread() }
 
 type record struct {
 	Source           string `json:"source"`
@@ -138,16 +132,6 @@ func main() {
 		enc := png.Encoder{CompressionLevel: png.BestCompression}
 		err := enc.Encode(&b, &image.NRGBA{Pix: p.Pix, Stride: p.W * 4, Rect: image.Rect(0, 0, p.W, p.H)})
 		return b.Bytes(), err
-	}
-	// Only legacy DXT images need the GPU. Readback uses the same decompressor
-	// as the existing client, avoiding color/alpha rounding or orientation drift.
-	win, err := platform.Open(platform.Config{Title: "GX data conversion", Width: 16, Height: 16, Hidden: true})
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer win.Close()
-	if err = render.Init(false); err != nil {
-		log.Fatal(err)
 	}
 	jobs := make(chan job)
 	var wg sync.WaitGroup
@@ -269,17 +253,11 @@ func main() {
 			} else {
 				d := t.DDS
 				w, h := d.W, d.H
-				var tex *render.Texture
-				if d.Format != img.FormatRGBA {
-					tex = render.Upload(t)
-					defer tex.Delete()
-				}
-				for i, l := range d.Levels {
-					pixels := l
-					if tex != nil {
-						pixels = make([]byte, w*h*4)
-						gl.BindTexture(gl.TEXTURE_2D, tex.ID)
-						gl.GetTexImage(gl.TEXTURE_2D, int32(i), gl.RGBA, gl.UNSIGNED_BYTE, unsafe.Pointer(&pixels[0]))
+				for i := range d.Levels {
+					pixels, e := d.LevelRGBA(i)
+					if e != nil {
+						add(r, e)
+						return
 					}
 					levels = append(levels, &img.RGBA{W: w, H: h, Pix: pixels})
 					w, h = max(1, w/2), max(1, h/2)

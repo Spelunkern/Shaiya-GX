@@ -1,7 +1,6 @@
 package render
 
 import (
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"testing"
 )
 
@@ -10,8 +9,8 @@ func TestAuthoredEFTBlendCatalog(t *testing.T) {
 		s, d     int32
 		src, dst uint32
 	}{
-		{4, 1, gl.SRC_ALPHA, gl.ONE}, {4, 5, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA},
-		{11, 8, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA}, {12, 8, gl.ONE_MINUS_SRC_ALPHA, gl.SRC_ALPHA},
+		{4, 1, blendSrcAlpha, blendOne}, {4, 5, blendSrcAlpha, blendOneMinusSrcAlpha},
+		{11, 8, blendSrcAlpha, blendOneMinusSrcAlpha}, {12, 8, blendOneMinusSrcAlpha, blendSrcAlpha},
 	} {
 		s, d, ok := EFTBlend(tc.s, tc.d)
 		if !ok || s != tc.src || d != tc.dst {

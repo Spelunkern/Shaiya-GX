@@ -11,13 +11,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
-// The LH perspective matrix stores the far plane in m[14]/(1-m[10]).
-// Invalid or non-perspective matrices keep a placement eligible.
-func mapEffectInRange(proj render.M4, distanceSquared, radius float32) bool {
-	reach, valid := mapEffectCameraReach(proj)
-	return mapEffectWithinReach(reach, valid, distanceSquared, radius)
-}
-
 func mapEffectCameraReach(proj render.M4) (float32, bool) {
 	denominator := 1 - proj[10]
 	if denominator >= 0 || proj[14] >= 0 || proj[0] == 0 || proj[5] == 0 {
@@ -317,4 +310,11 @@ func (f *mapEffects) releaseResident() {
 
 func (f *mapEffects) close() {
 	f.assets.CloseCharacterResources()
+}
+
+// The LH perspective matrix stores the far plane in m[14]/(1-m[10]).
+// Invalid or non-perspective matrices keep a placement eligible.
+func mapEffectInRange(proj render.M4, distanceSquared, radius float32) bool {
+	reach, valid := mapEffectCameraReach(proj)
+	return mapEffectWithinReach(reach, valid, distanceSquared, radius)
 }

@@ -9,7 +9,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/model"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
 // Bone indices: 0x417220/0x552400/0x410920, verified by the native
@@ -274,10 +273,7 @@ func (c *Character) drawAttachments(s *render.Scene3D, finals []render.M4) {
 			a.glow.Draw(s)
 		}
 	}
-	if !s.UsesVulkan() {
-		gl.DepthMask(true)
-		gl.Disable(gl.BLEND)
-	}
+
 }
 
 func (c *Character) updateWeaponGlow(a *attachment, matrix render.M4) {

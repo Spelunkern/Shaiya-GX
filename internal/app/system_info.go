@@ -81,16 +81,12 @@ func cleanGPUName(renderer string) string {
 
 func detectSystemInfo(ramTotal uint64, adapter systemInfoItem) []systemInfoItem {
 	cpu := cleanCPUName(platform.CPUModel())
-	renderer, vendor := render.GPUName()
-	gpu := cleanGPUName(renderer)
 	items := []systemInfoItem{{osIcon(runtime.GOOS), platform.OSName()}}
 	if cpu != "" && cpu != "unknown" {
 		items = append(items, systemInfoItem{vendorIcon(cpu), cpu})
 	}
 	if adapter.text != "" {
 		items = append(items, adapter)
-	} else if gpu != "" {
-		items = append(items, systemInfoItem{vendorIcon(renderer, vendor), gpu})
 	}
 	if ramTotal > 0 {
 		items = append(items, systemInfoItem{iconNone, fmt.Sprintf("RAM %.0f GiB", math.Ceil(float64(ramTotal)/(1<<30)))})

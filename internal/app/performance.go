@@ -10,46 +10,23 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
 
-type deviceGPUFrame struct {
-	Milliseconds    float64
-	Frame           uint32
-	Draws           int
-	Bytes, Capacity uint64
-}
-
 type performanceHUD struct {
-	nextDeviceMemoryPoll          time.Time
-	native                        *vulkan.Frame
-	meter                         *render.FrameMeter
-	updateCPU, drawCPU            time.Duration
-	elapsed, cpuTotal             float64
-	frames, callsTotal            int
-	fps, frameMS, cpuMS, gpuMS    float64
-	gpuSamples                    int
-	ram, vram                     uint64
-	ramTotal, vramTotal           uint64
-	calls                         int
-	system                        []systemInfoItem
-	systemIcons                   [systemIconCount]*render.Texture
-	adapter                       systemInfoItem
-	device                        deviceGPUFrame
-	hasDevice, hasDeviceGPUTiming bool
-	lastDeviceGPUFrame            uint32
-	deviceGPUTotal                float64
-	deviceGPUSamples              int
+	native                     *vulkan.Frame
+	updateCPU, drawCPU         time.Duration
+	elapsed, cpuTotal          float64
+	frames, callsTotal         int
+	fps, frameMS, cpuMS, gpuMS float64
+	gpuSamples                 int
+	ram, vram                  uint64
+	ramTotal, vramTotal        uint64
+	calls                      int
+	system                     []systemInfoItem
+	systemIcons                [systemIconCount]*render.Texture
+	adapter                    systemInfoItem
 }
 
 func (p *performanceHUD) sample(dt float64) {
 	p.sampleCalls(dt, render.DrawCalls())
-}
-func (p *performanceHUD) sampleDevice(dt float64, stats deviceGPUFrame) {
-	p.device, p.hasDevice = stats, true
-	if stats.Milliseconds > 0 && (!p.hasDeviceGPUTiming || p.lastDeviceGPUFrame != stats.Frame) {
-		p.lastDeviceGPUFrame, p.hasDeviceGPUTiming = stats.Frame, true
-		p.deviceGPUTotal += stats.Milliseconds
-		p.deviceGPUSamples++
-	}
-	p.sampleCalls(dt, stats.Draws)
 }
 
 func (p *performanceHUD) sampleCalls(dt float64, calls int) {
@@ -70,11 +47,6 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	var gpuSamples int
 	if p.native != nil {
 		gpuTotal, gpuSamples = p.native.TakeTimingSamples()
-	} else if p.hasDevice {
-		gpuTotal, gpuSamples = p.deviceGPUTotal, p.deviceGPUSamples
-		p.deviceGPUTotal, p.deviceGPUSamples = 0, 0
-	} else {
-		gpuTotal, gpuSamples = p.meter.TakeTimingSamples()
 	}
 	p.gpuMS, p.gpuSamples = 0, gpuSamples
 	if gpuSamples > 0 {
@@ -83,10 +55,6 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	p.ram, _ = platform.ResidentBytes()
 	if p.native != nil {
 		p.vram, p.vramTotal = p.native.Device().GPUMemory()
-	} else if p.hasDevice {
-		p.vram, p.vramTotal = p.device.Bytes, p.device.Capacity
-	} else {
-		p.vram, p.vramTotal = render.GPUBytes(), render.GPUCapacity()
 	}
 	if p.ramTotal == 0 {
 		p.ramTotal, _ = platform.TotalMemoryBytes()
@@ -95,10 +63,7 @@ func (p *performanceHUD) sampleCalls(dt float64, calls int) {
 	p.elapsed, p.cpuTotal, p.frames, p.callsTotal = 0, 0, 0, 0
 }
 func (a *App) graphicsAPI() string {
-	if a.deviceAPI != "" {
-		return a.deviceAPI
-	}
-	return render.GraphicsAPILabel()
+	return a.deviceAPI
 }
 
 func (a *App) drawPerformance(w int) {
@@ -116,7 +81,7 @@ func (a *App) drawPerformance(w int) {
 		ram = fmt.Sprintf("%.0f", float64(p.ram)/1048576)
 	}
 	vram := fmt.Sprintf("%.0f", float64(p.vram)/1048576)
-	if p.hasDevice && p.vram == 0 {
+	if p.vram == 0 {
 		vram = "--"
 	}
 	spans := []performanceSpan{

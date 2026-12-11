@@ -16,7 +16,7 @@ func (b *MapBatch) WarmFieldMesh(s *Scene3D, mesh *Mesh) bool {
 		frame.Device().MapAssetBatchLimit() == 0 || mesh == nil || !mesh.immutable {
 		return true
 	}
-	return frame.WarmStreamedMapMesh(b.vulkanStream, mesh.vulkan, b.vertexLimit(), b.indexLimit())
+	return frame.WarmStreamedMapMesh(b.vulkanStream, mesh.vulkan, mapMaxVertices, mapMaxIndices)
 }
 
 func (b *MapBatch) drawVulkan(s *Scene3D, translucent bool) {
@@ -65,9 +65,9 @@ func (b *MapBatch) drawVulkan(s *Scene3D, translucent bool) {
 		nextPage := &b.vulkanGeometry
 		if b.vulkanStream != nil {
 			// Reflection targets share the presentation frame's packing budget.
-			nextPage, geometry, ok = s.vulkanMapPackingFrame.IncludeStreamedMapMesh(b.vulkanStream, d.mesh.vulkan, b.vertexLimit(), b.indexLimit())
+			nextPage, geometry, ok = s.vulkanMapPackingFrame.IncludeStreamedMapMesh(b.vulkanStream, d.mesh.vulkan, mapMaxVertices, mapMaxIndices)
 		} else {
-			geometry, ok = nextPage.Include(d.mesh.vulkan, b.vertexLimit(), b.indexLimit())
+			geometry, ok = nextPage.Include(d.mesh.vulkan, mapMaxVertices, mapMaxIndices)
 		}
 		if !ok {
 			drawOne(i)

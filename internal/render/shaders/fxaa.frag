@@ -1,19 +1,10 @@
 #version 450 core
 layout(binding=0) uniform sampler2D sceneTexture;
-#ifdef GX_VULKAN
 layout(location=0) in vec2 vUV;
 layout(location=0) out vec4 frag;
-#else
-in vec2 vUV;
-out vec4 frag;
-#endif
 float luma(vec3 c){
-#ifdef GX_VULKAN
  // Match the reference driver's multiply-add order at edge thresholds.
  return fma(c.b, 0.114, fma(c.g, 0.587, c.r * 0.299));
-#else
- return dot(c, vec3(0.299, 0.587, 0.114));
-#endif
 }
 // FXAA 3.11 console-quality variant: one pass, five taps plus two/four along the edge.
 void main(){
@@ -31,14 +22,9 @@ void main(){
  float reduce = max((lNW + lNE + lSW + lSE) * 0.03125, 1.0/128.0);
  float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + reduce);
  dir = clamp(dir * rcp, vec2(-8.0), vec2(8.0)) * px;
-#ifdef GX_VULKAN
  // Match the reference's float32 division before subtracting the center offset.
  const float leftTap = -0.166666657;
  const float rightTap = 0.166666687;
-#else
- const float leftTap = 1.0/3.0 - 0.5;
- const float rightTap = 2.0/3.0 - 0.5;
-#endif
  vec3 a = 0.5 * (texture(sceneTexture, vUV + dir * leftTap).rgb + texture(sceneTexture, vUV + dir * rightTap).rgb);
  vec3 b = a * 0.5 + 0.25 * (texture(sceneTexture, vUV + dir * -0.5).rgb + texture(sceneTexture, vUV + dir * 0.5).rgb);
  float lB = luma(b);

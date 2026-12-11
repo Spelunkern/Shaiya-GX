@@ -26,8 +26,8 @@ blocking desktop dialog.
 
 ### Graphics startup
 
-Auto mode tries Vulkan 1.3 first, then Direct3D 11 on Windows, then OpenGL
-3.3 Core on both platforms. Use `-renderer opengl` to try OpenGL directly. Run `-vk-check` to check device startup and sprite rendering without game
+The client requires Vulkan 1.3; update the graphics driver if startup fails.
+Run `-vk-check` to check device startup and sprite rendering without game
 artwork. In PowerShell, run `& '.\Shaiya GX.exe' -vk-check`.
 
 ## Linking example

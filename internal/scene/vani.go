@@ -17,8 +17,6 @@ type vaniPart struct {
 	mesh        *render.Mesh
 	frameMeshes []*render.Mesh
 	texture     *render.Texture
-	frames      [][]world.Vertex
-	vertices    []render.Vertex
 }
 
 func loadVani(a *Assets, file string) (*vaniAsset, error) {
@@ -127,13 +125,6 @@ func (v *vaniAsset) updatePose(elapsed float64) {
 			p := &v.parts[i]
 			if frame < len(p.frameMeshes) {
 				p.mesh = p.frameMeshes[frame]
-				continue
-			}
-			if frame < len(p.frames) {
-				for j, src := range p.frames[frame] {
-					p.vertices[j] = render.Vertex{Pos: render.V3(src.Pos), Normal: render.V3(src.Normal), UV: src.UV}
-				}
-				p.mesh.UpdateVertices(p.vertices)
 			}
 		}
 		v.frame = frame
@@ -285,11 +276,9 @@ func (w *World) DrawTranslucentVANI(s *render.Scene3D) {
 		return
 	}
 	if w.stream != nil && s.ClipPlane == [4]float32{} {
-		if s.UsesVulkan() {
-			defer w.warmFieldMeshes(s)
-		} else if s.UsesOpenGL33() {
-			defer w.warmCoreFieldMeshes(s)
-		}
+
+		defer w.warmFieldMeshes(s)
+
 	}
 	if len(w.blendedVani) != 0 {
 		f := render.ViewFrustum(s.View, s.VisibilityProjection())
@@ -356,14 +345,6 @@ func (w *World) DrawTranslucentVANI(s *render.Scene3D) {
 
 func (v *vaniAsset) frameAt(elapsed float64) int {
 	return VANIFrame(elapsed, v.count, v.frameMilliseconds)
-}
-
-func VANIMeshIndices(faces []world.Face) []uint32 {
-	indices := make([]uint32, 0, len(faces)*3)
-	for _, face := range faces {
-		indices = append(indices, uint32(face[0]), uint32(face[1]), uint32(face[2]))
-	}
-	return indices
 }
 
 func FillVANIVertices(dst []render.Vertex, src []world.Vertex) {

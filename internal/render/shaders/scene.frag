@@ -1,13 +1,6 @@
 #version 450 core
-#ifdef GX_VULKAN
 #include "scene_uniforms.glsl"
 #define VARYING(slot) layout(location = slot)
-#else
-#define VARYING(slot)
-#endif
-#ifdef SKIN_BOUND
-layout(binding=16) uniform sampler2D skinTextures[8];
-#endif
 #if defined(GX_EFFECT_BATCH) || defined(GX_CLOTH_BATCH) || defined(GX_EQUIPMENT_BATCH)
 layout(set=1,binding=0) uniform sampler2D effectTextures[16];
 layout(location=8) flat in uint vEffectTexture;
@@ -31,23 +24,6 @@ layout(binding=3) uniform sampler2D waterReflection;
 layout(binding=4) uniform sampler2D waterBackground;
 layout(binding=5) uniform sampler2D waterNormalA;
 layout(binding=6) uniform sampler2D waterNormalB;
-#ifndef GX_VULKAN
-uniform int hasTerrainLight;
-uniform uint terrainLayerBit;
-uniform int mode;
-uniform float alphaRef;
-uniform float corpseFade; // zero for all ordinary scene draws
-uniform vec3 fogColor;
-uniform vec2 fogRange; // start, end; end <= start disables
-uniform float tileSize; // terrain layer tiling (world units per repeat)
-uniform vec4 tint;      // mode 3 colour (sky, clouds)
-uniform vec2 uvOffset;
-uniform int hasWaterReflection;
-uniform vec4 waterViewport;
-uniform int hasWaterNormals;
-uniform int waterBelow;
-uniform float waterTime;
-#endif
 VARYING(0) in vec2 vUV;
 VARYING(1) in vec2 vUV2;
 VARYING(2) in float vDiffuse;
@@ -59,15 +35,9 @@ layout(location=7) flat in vec4 vInstanceColor;
 #else
 #define effectTint tint
 #endif
-#ifdef GX_VULKAN
 VARYING(5) in vec4 vProjection;
-#endif
 #ifdef GX_FRAGMENT_CLIP
 VARYING(6) in float vClipDistance;
-#endif
-#ifdef SKIN_INDIRECT
-flat in uvec2 vSkinTexture;
-flat in float vSkinAlphaRef;
 #endif
 VARYING(0) out vec4 frag;
 #include "terrain_layer_blocks.glsl"
@@ -75,7 +45,6 @@ void main() {
 #ifdef GX_FRAGMENT_CLIP
  if (vClipDistance < 0.0) discard;
 #endif
-#ifdef GX_VULKAN
  if (mode == 13) {
   frag = vEffectColor;
   return;
@@ -99,7 +68,6 @@ void main() {
    frag.a *= clamp((fogRange.y-vDepth)/(fogRange.y-fogRange.x),0,1);
   return;
  }
-#endif
  float fade = mode == 10 ? max(corpseFade, vEffectColor.r) : corpseFade;
  if (fade > 0.0) {
   const int bayer[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
@@ -140,13 +108,9 @@ void main() {
 				} else {
 					vec3 refraction = texture(waterBackground, refractedUV).rgb;
 					vec3 reflection = texture(waterReflection, reflectedUV).rgb;
-#ifdef GX_VULKAN
 					// Keep the reference tint blend's single rounding after subtraction.
 					vec3 combined = mix(refraction, reflection, .5);
 					water = fma(vec3(.25,.62,.40) - combined, vec3(.05), combined);
-#else
-					water = mix(mix(refraction, reflection, .5), vec3(.25,.62,.40), .05);
-#endif
 				}
 				c.rgb = mix(c.rgb, water, .5);
 			} else {
@@ -185,18 +149,12 @@ void main() {
 		c = texture(skinBatchTextures[vSkinSlot], vUV);
 		#elif defined(GX_CLOTH_BATCH) || defined(GX_EQUIPMENT_BATCH)
 		c = texture(effectTextures[vEffectTexture], vUV);
-		#elif defined(SKIN_INDIRECT)
-		#ifdef SKIN_BOUND
-		c = texture(skinTextures[vSkinTexture.x], vUV);
-		#else
-		c = texture(sampler2D(vSkinTexture), vUV);
-		#endif
 		#else
 		c = texture(tex0, vUV);
 		#endif
 		c.rgb *= vDiffuse;
 	}
-	#if defined(SKIN_INDIRECT) || defined(GX_SKIN_BATCH)
+	#if defined(GX_SKIN_BATCH)
 	if (c.a <= vSkinAlphaRef) discard;
 	#elif defined(GX_EQUIPMENT_BATCH)
 	if (c.a <= vEquipmentAlpha) discard;

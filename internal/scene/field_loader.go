@@ -230,8 +230,6 @@ func (s *fieldStream) pollAssets(deadline time.Time) {
 						if err != nil && graphics.err == nil {
 							graphics.err = err
 						}
-					} else {
-						tex = render.UploadWorld(result.mipChain)
 					}
 					if d := time.Since(t); d > l.slowestUpload {
 						l.slowestUpload = d

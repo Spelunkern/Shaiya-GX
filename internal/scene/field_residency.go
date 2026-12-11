@@ -10,7 +10,7 @@ func terrainAssetKey(k terrainBatchKey) fieldAssetKey {
 }
 
 // Replanning preserves wanted decode jobs and their dependency textures. GPU
-// residency remains confined to the GL thread and to the new camera region.
+// residency remains confined to the render thread and to the new camera region.
 func (s *fieldStream) replanAssets() {
 	l := s.loader
 	l.generation++

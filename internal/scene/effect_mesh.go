@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 )
 
-// The source frames can be sampled by workers. Only the GL thread writes the
+// The source frames can be sampled by workers. Only the render thread writes the
 // shared draw scratch; motion-path births read one vertex from the source.
 type effectGeometry struct {
 	id         uint64

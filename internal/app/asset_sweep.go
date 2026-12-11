@@ -1,10 +1,6 @@
 package app
 
-import (
-	"runtime"
-
-	"github.com/Spelunkern/Shaiya-GX/internal/scene"
-)
+import "runtime"
 
 // Actor meshes and textures stay cached while any character uses them.
 // Crowds that leave and previous maps release theirs here.
@@ -20,11 +16,7 @@ func (a *App) sweepActorAssets(collect bool) {
 	if collect {
 		runtime.GC()
 	}
-	if a.assets.SweepActorResources() > 0 && a.wv != nil && a.cfg.VulkanFrame == nil {
-		// The packed crowd buffers index meshes by pointer; repack live ones.
-		a.wv.crowdBatch.Delete()
-		a.wv.crowdBatch = scene.CharacterBatch{}
-	}
+	a.assets.SweepActorResources()
 	a.nextActorSweep = a.clock + actorSweepInterval
 }
 
@@ -32,7 +24,7 @@ func (a *App) updateActorSweep() {
 	if a.assets == nil {
 		return
 	}
-	if a.wv == nil || a.cfg.VulkanFrame == nil && (a.scene3d == nil || !a.scene3d.UsesOpenGL33()) {
+	if a.wv == nil || a.cfg.VulkanFrame == nil {
 		if a.clock >= a.nextActorSweep {
 			a.sweepActorAssets(false)
 		}
@@ -42,7 +34,7 @@ func (a *App) updateActorSweep() {
 		a.assets.ScheduleActorSweep()
 		a.nextActorSweep = a.clock + actorSweepInterval
 	}
-	if a.assets.RetireActorResources() && a.cfg.VulkanFrame != nil {
+	if a.assets.RetireActorResources() {
 		a.wv.crowdBatch.TrimVulkanGeometry()
 	}
 }

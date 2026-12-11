@@ -833,7 +833,6 @@ func (a *App) drawPlayerNames(w, h int) {
 		label(slot.Name, pos, white, offset, playerPlate{gm: a.state.Self.IsGM, kills: a.state.Details.Kills, party: a.partyBadgeKind(a.state.SelfID)}, targetMarker(a.state.SelfID), "")
 		label(guildCaption(a.state, a.state.Guild.ID), pos, guildCaptionColor(a.state, a.state.Guild.ID, a.state.SelfID, slot.Name), offset+captionOffset, playerPlate{}, "", "")
 	}
-	slices.SortStableFunc(icons, func(x, y plateIcon) int { return cmp.Compare(x.tex.ID, y.tex.ID) })
 	for _, icon := range icons {
 		a.sprites.NameDepth(icon.depth)
 		a.sprites.Draw(icon.tex, icon.x, icon.y, icon.w, icon.h, icon.u0, icon.v0, icon.u1, icon.v1, white)

@@ -372,38 +372,6 @@ func newCharacter(assets *Assets, appearance Appearance) *Character {
 	return &Character{folder: raceFolders[appearance.Race%4], prefix: appearance.Prefix(), assets: assets, weaponType: appearance.WeaponType}
 }
 
-// NewCharacterPose initializes the animation controller without loading render meshes.
-func NewCharacterPose(assets *Assets, appearance Appearance) (*Character, error) {
-	pose, err := NewCharacterPoseForClip(assets, appearance, "000_normal")
-	if err != nil {
-		return nil, err
-	}
-	return pose, nil
-}
-
-func NewCharacterPoseForClip(assets *Assets, appearance Appearance, clip string) (*Character, error) {
-	c := newCharacter(assets, appearance)
-	c.SetClip(clip)
-	if c.clip == nil {
-		return c, fmt.Errorf("clip %s_%s not found", c.prefix, clip)
-	}
-	if appearance.WeaponType != 0 {
-		_, _, table, record, err := assets.itemRecord(appearance.WeaponType, appearance.WeaponModel)
-		if err == nil {
-			bindings := itemBindings(c.prefix, appearance.WeaponType, false, table, record)
-			if len(bindings) > 0 {
-				c.portableWeapon = &bindings[0]
-			}
-		}
-	}
-	if appearance.CloakType == 24 || appearance.CloakType == 39 {
-		if src, err := assets.CloakSource(appearance); err == nil {
-			c.AttachPortableCloak(src, appearance)
-		}
-	}
-	return c, nil
-}
-
 // BoneMatrices returns the current blended global pose, owned by the controller.
 func (c *Character) BoneMatrices() []render.M4 { return c.finals() }
 
@@ -460,8 +428,6 @@ func (s *Assets) skinFile(file string) (*skinPart, error) {
 		if err != nil {
 			return nil, fmt.Errorf("upload %s: %w", file, err)
 		}
-	} else {
-		p.mesh = render.NewSkinMesh(p.vertices, idx)
 	}
 	s.parts[key] = p
 	return p, nil

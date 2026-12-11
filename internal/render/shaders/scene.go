@@ -1,9 +1,6 @@
 package shaders
 
-import (
-	_ "embed"
-	"strings"
-)
+import _ "embed"
 
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o scene.vert.spv scene.vert
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o scene.frag.spv scene.frag
@@ -97,21 +94,6 @@ var EquipmentBatchClipVertexSPIRV []byte
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -DGX_EQUIPMENT_BATCH -DGX_FRAGMENT_CLIP -o equipment_batch_clip.frag.spv scene.frag
 //go:embed equipment_batch_clip.frag.spv
 var EquipmentBatchClipFragmentSPIRV []byte
-
-//go:embed scene.vert
-var sceneVertex string
-
-//go:embed scene.frag
-var sceneFragment string
-
-//go:embed skin.vert
-var skinVertex string
-
-//go:embed scene_uniforms.glsl
-var sceneUniforms string
-
-//go:embed terrain_layer_blocks.glsl
-var TerrainLayerBlocks string
 
 //go:embed scene.vert.spv
 var SceneVertexSPIRV []byte
@@ -226,15 +208,3 @@ var EffectKeysVertexSPIRV []byte
 
 //go:embed effect_keys_clip.vert.spv
 var EffectKeysClipVertexSPIRV []byte
-
-// OpenGL consumes a single source string. GLSLC handles these includes directly.
-var sceneIncludes = strings.NewReplacer(
-	`#include "scene_uniforms.glsl"`, sceneUniforms,
-	`#include "terrain_layer_blocks.glsl"`, TerrainLayerBlocks,
-)
-
-var (
-	SceneVertex   = sceneIncludes.Replace(sceneVertex)
-	SceneFragment = sceneIncludes.Replace(sceneFragment)
-	SkinVertex    = sceneIncludes.Replace(skinVertex)
-)

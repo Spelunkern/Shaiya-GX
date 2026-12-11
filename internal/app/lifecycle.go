@@ -32,8 +32,6 @@ func (a *App) Close() {
 	if a.hud != nil {
 		a.hud.NumberFont.Delete()
 	}
-	a.performance.meter.Delete()
-	a.performance.meter = nil
 	if a.world != nil && a.state != nil && a.state.Phase == game.PhaseInWorld &&
 		a.wv != nil && a.wv.mapID == a.state.MapID && (a.wv.moving || a.wv.turning) {
 		if err := a.world.Send(a.wv.movePacket(0)); err != nil {
@@ -45,12 +43,6 @@ func (a *App) Close() {
 	a.releaseMenuScenes()
 	a.assets.CloseCharacterResources()
 	a.skinner.Delete()
-	if a.frameTarget != nil {
-		a.frameTarget.Delete()
-	}
-	if a.sceneGlow != nil {
-		a.sceneGlow.Delete()
-	}
 	if a.uploadUI != nil {
 		for _, texture := range a.cache {
 			texture.Delete()
@@ -60,8 +52,6 @@ func (a *App) Close() {
 		}
 		a.white.Delete()
 	}
-	a.msaaTarget.Delete()
-	a.scaledTarget.Delete()
 	a.tipTexture.Delete()
 	a.sprites.Delete()
 	a.scene3d.Delete()

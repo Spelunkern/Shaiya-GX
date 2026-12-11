@@ -7,12 +7,6 @@ import _ "embed"
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o sprite.vert.spv sprite.vert
 //go:generate glslc --target-env=vulkan1.3 --target-spv=spv1.5 -DGX_VULKAN -o sprite.frag.spv sprite.frag
 
-//go:embed sprite.vert
-var SpriteVertex string
-
-//go:embed sprite.frag
-var SpriteFragment string
-
 //go:embed sprite.vert.spv
 var SpriteVertexSPIRV []byte
 

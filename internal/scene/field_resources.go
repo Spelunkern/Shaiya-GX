@@ -23,9 +23,7 @@ func (w *World) loadTerrainLayerBlocks(a *Assets) {
 				pixels[i*4] = bits
 			}
 			w.terrainLayerBlocks = a.uploadTexture(img.Texture{RGBA: &img.RGBA{W: side, H: side, Pix: pixels}}, false)
-		} else if a.vulkan == nil {
-			w.terrainLayerBlocks = render.UploadTerrainLayerBlocks(side, blocks)
-		} else {
+		} else if a.vulkan != nil {
 			texture, err := render.UploadVulkanTerrainLayerBlocks(a.vulkan.device, side, blocks)
 			if err != nil && a.vulkan.err == nil {
 				a.vulkan.err = err
@@ -353,34 +351,6 @@ func (s *fieldStream) planFieldWarmup() {
 				}
 			}
 		}
-	}
-}
-
-func (w *World) warmCoreFieldMeshes(s *render.Scene3D) {
-	stream := w.stream
-	batch := &w.mapBatch
-	if stream.loader == nil || len(batch.Transforms) == 0 {
-		return
-	}
-	batch.BeginCoreMapWarmup()
-	for range 32 {
-		if stream.coreWarmEntry >= len(stream.drawEntries) {
-			break
-		}
-		entry := &stream.drawEntries[stream.coreWarmEntry]
-		if entry.batch != nil && !entry.batch.dynamic && entry.object.detailClass != 1 {
-			parts := entry.batch.model.Parts
-			for stream.coreWarmPart < len(parts) {
-				part := &parts[stream.coreWarmPart]
-				alpha := render.NativeWorldAlphaRef(entry.batch.key.mani)
-				if !batch.WarmCoreMapPlacement(s, part.meshAtLOD(0), part.Tex, entry.placement, alpha) {
-					return
-				}
-				stream.coreWarmPart++
-			}
-		}
-		stream.coreWarmEntry++
-		stream.coreWarmPart = 0
 	}
 }
 

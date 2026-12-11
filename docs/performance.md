@@ -1,5 +1,8 @@
 # On-screen performance metrics
 
+Vulkan is the only renderer. Sections that mention OpenGL record measurements
+and design notes from renderers that were later removed.
+
 The small colored line centered at the top of the client is a development diagnostic. It reports frame timing and resource usage for the running client.
 
 Typical layout:
@@ -94,9 +97,9 @@ See [streaming and LOD](streaming-lod.md) for visibility sectors, asynchronous
 CPU loading, bounded GPU work, conservative object LOD and later measurements.
 Initial compressed-mipmap uploads can still exceed the soft frame budget.
 
-## GPU preference in the OpenGL reference
+## GPU preference
 
-The client requests a dedicated GPU before GLFW creates its OpenGL context.
+The client requests a dedicated GPU before GLFW is initialized.
 Linux discovers accessible PCI render devices through DRM/sysfs, recognizes
 NVIDIA/nouveau and discrete AMDGPU adapters, and uses reported VRAM as a
 secondary preference. AMD's kernel FUSION flag distinguishes an APU from a
@@ -108,7 +111,7 @@ benchmark or a guarantee of the fastest adapter on every multi-GPU machine.
 Mesa selection uses the explicit PCI form of [DRI_PRIME](https://docs.mesa3d.org/envvars.html#dri-prime).
 Proprietary NVIDIA additionally uses its documented [PRIME offload variables](https://download.nvidia.com/XFree86/Linux-x86_64/545.29.06/README/primerenderoffload.html).
 Existing PRIME, GLX/EGL vendor and software-rendering overrides are respected,
-including `DRI_PRIME=0` to retain the system default. The startup OpenGL log
+including `DRI_PRIME=0` to retain the system default. The startup log
 reports the renderer actually selected by the driver.
 
 Windows source exports the high-performance requests documented by
@@ -255,17 +258,9 @@ own a current context on their locked OS thread. Real-asset regressions cover
 hover/click occlusion, standard/reversed depth, map/resize invalidation and
 matching visual heights on dungeon floors and outdoor terrain.
 
-## Reproducible CPU/render baseline
-
-Use the [client measurement harness](client-measurement.md) for repeated real-asset
-scenes, verified visible water, dungeons, 200/400-actor stress and synthetic packet
-pumping. It separates update/draw submission, explicit GPU queue wait and distinct
-GPU timestamp samples, with p50/p95/p99, captures and isolated profiles. Hidden
-throughput is not presented FPS; shared-GPU runs are explicitly classified.
-
 ## Client baseline without a competing game (2026-11-16)
 
-A separate quiet-desktop run of the [measurement harness](client-measurement.md)
+A separate quiet-desktop run of the measurement harness
 used Linux, Ryzen 7 5700G, RTX 3050, NVIDIA 615.78.08 and Go 1.27.4 at 1280×720.
 WoW was closed and absent from the recorded GPU process snapshots. Eleven scenes
 ran three times with 900 frames each (29,700 unprofiled frames); two additional

@@ -10,14 +10,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
-// PrepareCharacterCloth advances visible capes before their draw calls.
-// Characters must be distinct and belong to the current camera pass.
-// Workers touch actor-owned poses and cloth state. The render thread owns GPU
-// uploads and draw submission.
-func PrepareCharacterCloth(characters []*Character) {
-	prepareCharacterCloth(characters, nil)
-}
-
 // PrepareCrowdCloth applies the crowd cape budget in the main and reflected
 // views. Shadow captures retain the ordinary cloth path.
 func PrepareCrowdCloth(characters []*Character, s *render.Scene3D) {
@@ -169,4 +161,12 @@ func (c *Character) prepareCrowdCloak(s *render.Scene3D) {
 	cloak.updateGrid(c.World, c.finals(), budget, reduced)
 	cloak.lod = false
 	cloak.beginLerp(from, c.enchantTime, interval)
+}
+
+// PrepareCharacterCloth advances visible capes before their draw calls.
+// Characters must be distinct and belong to the current camera pass.
+// Workers touch actor-owned poses and cloth state. The render thread owns GPU
+// uploads and draw submission.
+func PrepareCharacterCloth(characters []*Character) {
+	prepareCharacterCloth(characters, nil)
 }

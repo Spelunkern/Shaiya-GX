@@ -45,15 +45,6 @@ type glyph struct {
 	adv        int
 }
 
-// LoadFont loads data/fonts resources beside the game (or SHAIYA_DATA for fixtures).
-func LoadFont(cellHeight int) (*Font, error) {
-	source, err := externalFontSource()
-	if err != nil {
-		return nil, err
-	}
-	return source.Load(cellHeight)
-}
-
 func loadFontData(data []byte, cellHeight int, pixelSize bool, upload func(img.Texture) (*render.Texture, error)) (*Font, error) {
 	ft, err := opentype.Parse(data)
 	if err != nil {

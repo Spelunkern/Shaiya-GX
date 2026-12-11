@@ -60,7 +60,7 @@ flowchart LR
 
 The original SAH is a directory/index and SAF contains file payloads. The importer follows the Parsec-compatible reader in `internal/data/archive`; it does not modify the source archives.
 
-With FFmpeg/libvorbis, optipng, the client build dependencies and a working OpenGL context, run from the GX checkout:
+With FFmpeg/libvorbis, optipng, and the client build dependencies, run from the GX checkout:
 
 ```sh
 go run ./cmd/datamigrate \

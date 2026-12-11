@@ -93,20 +93,9 @@ func (a *App) drawBlobs(casters []shadowCaster) {
 	if b == nil {
 		return
 	}
-	if a.scene3d.UsesVulkan() {
-		a.scene3d.DrawStreamedTinted(b.vertices, b.indices, b.texture, [4]float32{0, 0, 0, 1})
-		return
-	}
-	if b.mesh == nil {
-		b.mesh = render.NewStreamMesh()
-	}
-	if a.scene3d.UsesOpenGL33() {
-		b.mesh.StreamSharedIndices(b.vertices, b.indices)
-	} else {
-		b.mesh.Stream(b.vertices, b.indices)
-	}
-	// Black tinted by the texture alpha, alpha blended without depth writes.
-	a.scene3d.DrawTinted(b.mesh, b.texture, render.Identity(), [4]float32{0, 0, 0, 1}, true, false)
+
+	a.scene3d.DrawStreamedTinted(b.vertices, b.indices, b.texture, [4]float32{0, 0, 0, 1})
+	return
 }
 
 func (a *App) prepareBlobs(casters []shadowCaster) *blobShadows {

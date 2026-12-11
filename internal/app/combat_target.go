@@ -276,7 +276,7 @@ func (a *App) pickMob(in *platform.Input, w, h int) uint32 {
 				}
 				if hit {
 					_, _, depth, projected := projectLabel(origin.Add(direction.Scale(occlusionDistance)), vp, w, h)
-					if projected && (a.sprites == nil || a.pickDepthVisibleAt(in.MouseX, in.MouseY, w, h, depth, true) ||
+					if projected && (a.sprites == nil || a.pickDepthVisibleAt(in.MouseX, in.MouseY, w, h, depth) ||
 						e.Kind == game.KindMob && a.actorInFront(origin, direction, occlusionDistance, false)) && (monster && !bestMob || monster == bestMob && (distance < bestRay || distance == bestRay && (target == 0 || id < target))) {
 						bestRay, target, bestMob = distance, id, monster
 					}
@@ -299,7 +299,7 @@ func (a *App) pickMob(in *platform.Input, w, h int) uint32 {
 			if d > 60*60 {
 				continue
 			}
-			if a.sprites != nil && !a.pickDepthVisibleAt(in.MouseX, in.MouseY, w, h, depth, true) {
+			if a.sprites != nil && !a.pickDepthVisibleAt(in.MouseX, in.MouseY, w, h, depth) {
 				continue
 			}
 		}

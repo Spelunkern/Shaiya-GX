@@ -161,7 +161,7 @@ func (s *Assets) uploadMesh(vertices []render.Vertex, indices []uint32, terrain 
 		return mesh
 	}
 	if s.vulkan == nil {
-		return render.NewMesh(vertices, indices)
+		return &render.Mesh{} // no graphics device
 	}
 	var mesh *render.Mesh
 	var err error
@@ -177,38 +177,6 @@ func (s *Assets) uploadMesh(vertices []render.Vertex, indices []uint32, terrain 
 		s.vulkan.err = err
 	}
 	return &render.Mesh{}
-}
-
-func (s *Assets) newPosedMesh(vertices []render.Vertex, indices []uint32) *render.Mesh {
-	if s.alternate != nil || s.vulkan != nil {
-		return s.newMesh(vertices, indices)
-	}
-	mesh := render.NewAnimatedMesh(len(vertices), indices)
-	mesh.UpdateVertices(vertices)
-	return mesh
-}
-
-func (s *Assets) updatePoseMesh(mesh *render.Mesh, vertices []render.Vertex, indices []uint32) {
-	if s.alternate != nil {
-		replacement, err := s.alternate.mesh(vertices, indices)
-		if err != nil {
-			if s.alternate.err == nil {
-				s.alternate.err = err
-			}
-			return
-		}
-		replacement.CullBack = mesh.CullBack
-		mesh.Delete()
-		*mesh = *replacement
-		return
-	}
-	if s.vulkan == nil {
-		mesh.UpdateVertices(vertices)
-		return
-	}
-	if err := mesh.UpdateVulkanVertices(vertices, indices); err != nil && s.vulkan.err == nil {
-		s.vulkan.err = err
-	}
 }
 
 func (g *assetDevice) prepareWorldTexture(source img.Texture) (img.Texture, error) {
@@ -236,10 +204,7 @@ func (s *Assets) uploadTexture(source img.Texture, world bool) *render.Texture {
 		return d.uploadTexture(source, pixels, world)
 	}
 	if s.vulkan == nil {
-		if world {
-			return render.UploadWorld(source)
-		}
-		return render.Upload(source)
+		return nil // no graphics device
 	}
 	var texture *render.Texture
 	var err error

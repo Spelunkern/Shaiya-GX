@@ -103,7 +103,7 @@ func prepareGPU() {
 			}
 		}
 		if len(vars) > 0 {
-			clientlog.Debugf("GPU preference: dedicated adapter (%s); actual renderer follows in OpenGL log", vars["DRI_PRIME"])
+			clientlog.Debugf("GPU preference: dedicated adapter (%s); actual adapter follows in the log", vars["DRI_PRIME"])
 		}
 	})
 }

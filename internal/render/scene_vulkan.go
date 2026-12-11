@@ -4,7 +4,6 @@ import (
 	"errors"
 	"unsafe"
 
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 	vk "github.com/bbredesen/go-vk"
 )
@@ -384,25 +383,25 @@ func (s *Scene3D) drawVulkanEffect(m *Mesh, t *Texture, world M4, color [4]float
 
 func vulkanBlendFactor(factor uint32) vk.BlendFactor {
 	switch factor {
-	case gl.ONE:
+	case blendOne:
 		return vk.BLEND_FACTOR_ONE
-	case gl.SRC_COLOR:
+	case blendSrcColor:
 		return vk.BLEND_FACTOR_SRC_COLOR
-	case gl.ONE_MINUS_SRC_COLOR:
+	case blendOneMinusSrcColor:
 		return vk.BLEND_FACTOR_ONE_MINUS_SRC_COLOR
-	case gl.SRC_ALPHA:
+	case blendSrcAlpha:
 		return vk.BLEND_FACTOR_SRC_ALPHA
-	case gl.ONE_MINUS_SRC_ALPHA:
+	case blendOneMinusSrcAlpha:
 		return vk.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA
-	case gl.DST_ALPHA:
+	case blendDstAlpha:
 		return vk.BLEND_FACTOR_DST_ALPHA
-	case gl.ONE_MINUS_DST_ALPHA:
+	case blendOneMinusDstAlpha:
 		return vk.BLEND_FACTOR_ONE_MINUS_DST_ALPHA
-	case gl.DST_COLOR:
+	case blendDstColor:
 		return vk.BLEND_FACTOR_DST_COLOR
-	case gl.ONE_MINUS_DST_COLOR:
+	case blendOneMinusDstColor:
 		return vk.BLEND_FACTOR_ONE_MINUS_DST_COLOR
-	case gl.SRC_ALPHA_SATURATE:
+	case blendSrcAlphaSaturate:
 		return vk.BLEND_FACTOR_SRC_ALPHA_SATURATE
 	default:
 		return vk.BLEND_FACTOR_ZERO

@@ -234,14 +234,7 @@ type App struct {
 	loadMap                             func(uint16) (*scene.World, error)
 	portraitCapture                     func(scene.Appearance, render.M4, render.M4) (*render.Texture, error)
 	scene3d                             *render.Scene3D
-	frameTarget                         *render.WaterTarget
-	sceneGlow                           *render.SceneGlow
-	sceneGlowFailed                     bool
-	msaaTarget                          *render.MSAATarget
-	scaledTarget                        *render.ScaledTarget
-	scaledFailed                        bool
 	aaSamples                           []int
-	msaaFailed                          bool
 	menuShadow                          *render.ShadowMap
 	menuShadowAttempted                 bool
 	frameWidth, frameHeight             int
@@ -373,17 +366,6 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		a.assets.SeedPreviewEffects(1)
 	}
 	var err error
-	if cfg.VulkanFrame == nil {
-		if a.scene3d, err = render.NewScene3D(); err != nil {
-			return nil, err
-		}
-		if a.skinner, err = render.NewSkinner(); err != nil {
-			return nil, err
-		}
-		if a.sprites, err = render.NewSprites(8192); err != nil {
-			return nil, err
-		}
-	}
 	fonts, err := ui.LoadFontSource(arc.ReadFile)
 	if err != nil {
 		return nil, err
@@ -458,8 +440,6 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	}
 	if cfg.VulkanFrame != nil {
 		a.aaSamples = cfg.VulkanFrame.SupportedMSAASamples()
-	} else {
-		a.aaSamples = render.SupportedMSAASamples()
 	}
 	if a.relogMessage, err = ui.NewMessage(a); err != nil {
 		return nil, err
@@ -723,10 +703,10 @@ func (a *App) loadInterfaceTexture(name string) (*render.Texture, error) {
 }
 
 func (a *App) uploadInterfaceTexture(texture img.Texture) (*render.Texture, error) {
-	if a.uploadUI != nil {
-		return a.uploadUI(texture)
+	if a.uploadUI == nil {
+		return nil, nil // no graphics device
 	}
-	return render.Upload(texture), nil
+	return a.uploadUI(texture)
 }
 
 // Update runs one frame of logic.
@@ -810,117 +790,49 @@ func (a *App) Draw(w, h int) {
 	if w <= 0 || h <= 0 {
 		return
 	}
-	if frame := a.cfg.VulkanFrame; frame != nil {
-		frame.Reset()
-		frame.SetDepthClear(0)
-		settings := a.clientSettings()
-		glow := settings.Glow
-		if a.loading.active {
-			glow = 0
-		}
-		frame.SetPostProcess(glow, settings.Brightness)
-		strength, phase, seed := a.worldDistortion()
-		frame.SetDistortion(strength, phase, seed)
-		sw, sh := scaledSize(w, h, settings.Details)
-		if err := frame.SetSceneSize(sw, sh); err != nil {
-			frame.RecordError(err)
-			return
-		}
-		samples := 1
-		if settings.AntiAliasing {
-			samples = sceneSampleCount(a.aaSamples)
-		}
-		if err := frame.SetMSAA(samples); err != nil {
-			frame.RecordError(err)
-			return
-		}
-		a.scene3d.SetReverseDepth(true)
-		a.drawFrame(w, h)
-		frame.RecordError(a.assets.RenderError())
+	frame := a.cfg.VulkanFrame
+	if frame == nil {
 		return
 	}
-	if a.frameWidth != w || a.frameHeight != h {
-		if a.frameTarget != nil {
-			a.frameTarget.Delete()
-		}
-		// Keep the direct-render fallback at this size if allocation fails.
-		a.frameWidth, a.frameHeight = w, h
-		var err error
-		a.frameTarget, err = render.NewWaterTarget(w, h)
-		if err != nil {
-			clientlog.Warnf("frame target: %v", err)
-		}
+	frame.Reset()
+	frame.SetDepthClear(0)
+	settings := a.clientSettings()
+	glow := settings.Glow
+	if a.loading.active {
+		glow = 0
 	}
-	if a.frameTarget == nil {
-		a.drawFrame(w, h)
+	frame.SetPostProcess(glow, settings.Brightness)
+	strength, phase, seed := a.worldDistortion()
+	frame.SetDistortion(strength, phase, seed)
+	sw, sh := scaledSize(w, h, settings.Details)
+	if err := frame.SetSceneSize(sw, sh); err != nil {
+		frame.RecordError(err)
 		return
 	}
-	previousDepth := a.scene3d.ReverseDepth
+	samples := 1
+	if settings.AntiAliasing {
+		samples = sceneSampleCount(a.aaSamples)
+	}
+	if err := frame.SetMSAA(samples); err != nil {
+		frame.RecordError(err)
+		return
+	}
 	a.scene3d.SetReverseDepth(true)
-	defer a.scene3d.SetReverseDepth(previousDepth)
-	a.frameTarget.Capture(render.V3{}, func() { a.drawFrame(w, h) })
-	a.frameTarget.PresentBrightness(a.clientSettings().Brightness)
-}
-
-func (a *App) applySceneGlow() {
-	if a.scene3d.ReverseDepth && !a.sceneGlowFailed {
-		if a.sceneGlow == nil {
-			var err error
-			a.sceneGlow, err = render.NewSceneGlow()
-			if err != nil {
-				clientlog.Warnf("default scene glow: %v", err)
-				a.sceneGlowFailed = true
-			}
-		}
-		if a.sceneGlow != nil {
-			a.sceneGlow.Level = a.clientSettings().Glow
-			if err := a.sceneGlow.Apply(); err != nil {
-				clientlog.Warnf("default scene glow: %v", err)
-				a.sceneGlowFailed = true
-			}
-		}
-	}
+	a.drawFrame(w, h)
+	frame.RecordError(a.assets.RenderError())
 }
 
 func (a *App) drawFrame(w, h int) error {
 	a.sprites.InvalidateNameDepth()
-	native := a.scene3d.UsesVulkan()
-	openGL := !native
-	if openGL {
-		restoreAlpha := render.KeepSceneAlphaOpaque()
-		defer restoreAlpha()
-		if a.performance.meter == nil {
-			a.performance.meter = render.NewFrameMeter()
-		}
-		a.performance.meter.Begin()
-	}
-
 	a.performance.sample(a.frameDT)
-
 	render.ResetDrawCalls()
 	started := time.Now()
-	defer func() {
-		if openGL {
-			a.performance.meter.End()
-		}
-		a.performance.drawCPU = time.Since(started)
-	}()
+	defer func() { a.performance.drawCPU = time.Since(started) }()
 	if a.loading.active && !a.loading.started {
 		a.drawMapLoading(w, h)
 		return nil
 	}
-	var msaa *render.MSAATarget
-	var scaled *render.ScaledTarget
-	sw, sh := w, h
-	if native {
-		sw, sh = a.cfg.VulkanFrame.SceneSize()
-	} else if openGL {
-		scaled = a.beginSceneScale(w, h)
-		if scaled != nil {
-			sw, sh = scaledSize(w, h, a.clientSettings().Details)
-		}
-		msaa = a.beginSceneAntialias(sw, sh)
-	}
+	sw, sh := a.cfg.VulkanFrame.SceneSize()
 	if a.screen == screenLogin || a.screen == screenServers {
 		if ls := a.loginBackdrop(); ls != nil {
 			ls.Update(a.frameDT)
@@ -938,19 +850,9 @@ func (a *App) drawFrame(w, h int) error {
 			a.drawWorld(a.selectWorld(fury), selectEye, selectTarget, sw, sh)
 		}
 	}
-	// Resolve before the loading screen so it never draws into the MSAA target.
-	if openGL {
-		a.endSceneAntialias(msaa)
-		if scaled != nil {
-			scaled.Resolve()
-		}
-	}
 	if a.loading.active {
 		a.drawMapLoading(w, h)
 		return nil
-	}
-	if openGL {
-		a.applySceneGlow()
 	}
 	if a.editorPreview {
 		render.SetUIScale(1)

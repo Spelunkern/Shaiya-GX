@@ -2,8 +2,6 @@ package render
 
 import (
 	"math"
-
-	"github.com/Spelunkern/Shaiya-GX/internal/render/gl"
 )
 
 // DrawCircle clips one minimap texture to a screen-space circle, like the
@@ -18,11 +16,9 @@ func (s *Sprites) DrawCircle(t *Texture, x, y, diameter, u0, v0, u1, v1 float32,
 }
 
 func (s *Sprites) setCircle(x, y, radius float32) {
-	if s.vulkanFrame != nil {
-		s.vulkanOptions.Circle = [3]float32{x, y, radius}
-		return
-	}
-	gl.Uniform3f(s.uCircle, x, y, radius)
+
+	s.vulkanOptions.Circle = [3]float32{x, y, radius}
+	return
 }
 
 // DrawRotated rotates an ordinary atlas quad clockwise around its screen centre.

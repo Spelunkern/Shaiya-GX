@@ -18,7 +18,7 @@ func TestMouseLookCaptureAndFocus(t *testing.T) {
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	win, err := Open(Config{Title: "mouse capture probe", Width: 640, Height: 480})
+	win, err := OpenVulkanWindow(Config{Title: "mouse capture probe", Width: 640, Height: 480})
 	if err != nil {
 		t.Fatal(err)
 	}
