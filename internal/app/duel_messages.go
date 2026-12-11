@@ -6,6 +6,7 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
 // duelWarnRange is the distance from the center past which Game.exe warns
@@ -117,4 +118,24 @@ func (a *App) tickDuelMessages() {
 		a.duelSay(7, 5309, nil)
 	}
 	v.warned = far
+}
+
+// startDuelEffect is 0x422870: the file's last sequence on the ground at the
+// duel center, from the start of the countdown.
+func (a *App) startDuelEffect(file string, x, z float32) {
+	if a.wv == nil || a.wv.world == nil || a.assets == nil {
+		return
+	}
+	fx := a.loadSkillEffect(file, 0) // each file holds one sequence
+	if fx == nil {
+		return
+	}
+	y := a.wv.world.Height(x, z)
+	if math.Abs(float64(y-a.state.Self.Y)) > 10 { // inside a dungeon the terrain is elsewhere
+		y = a.state.Self.Y
+	}
+	m := render.Identity()
+	m[12], m[13], m[14] = x, y, z
+	fx.SetTransform(m)
+	a.wv.impacts = append(a.wv.impacts, skillImpact{instance: fx, fixedWorld: &m, authoredLifetime: true})
 }

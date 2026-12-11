@@ -40,6 +40,7 @@ func (a *App) confirmedDuel(p []byte) {
 		}
 	case proto.DuelCountdown:
 		v.countdownUntil, v.countdownSaid = a.clock+5, 0
+		a.startDuelEffect("Effect/duel.EFT", d.CenterX, d.CenterZ)
 		v.quantity = nil
 		v.moneyOpen = false
 		v.mutation = 0
