@@ -56,8 +56,19 @@ func (a *App) confirmedPlayerFeedback(p []byte, previousLevel uint16) {
 
 // Flush after the destination scene and actor positions are ready.
 func (a *App) updatePlayerFeedback() {
+	// The loading screen covers the world while it streams: hold every cue so
+	// the effect plays in view instead of finishing behind the picture.
+	if a.loading.active {
+		return
+	}
+	kept := a.playerFeedback[:0]
 	for _, cue := range a.playerFeedback {
 		if cue.mapID != a.wv.mapID {
+			// Destination scene not built yet: keep the cue for it. Cues for
+			// a map we have already left are stale.
+			if cue.mapID == a.state.MapID {
+				kept = append(kept, cue)
+			}
 			continue
 		}
 		pos, ok := a.effectPosition(cue.id)
@@ -101,5 +112,5 @@ func (a *App) updatePlayerFeedback() {
 			a.wv.impacts = append(a.wv.impacts, impact)
 		}
 	}
-	a.playerFeedback = a.playerFeedback[:0]
+	a.playerFeedback = kept
 }
