@@ -394,6 +394,6 @@ func MapCoordinates(view UV, fx, fy, mapSize float32) (x, z float32, ok bool) {
 }
 
 // CharacterCoordinates always describes the actor, never the map cursor.
-func CharacterCoordinates(x, y, z float32) string {
-	return fmt.Sprintf("X: %.0f  Y: %.2f  Z: %.0f", x, y, z)
+func CharacterCoordinates(x, y, z float32, mapID uint16) string {
+	return fmt.Sprintf("X: %.0f  Y: %.2f  Z: %.0f  MapID: %d", x, y, z, mapID)
 }
