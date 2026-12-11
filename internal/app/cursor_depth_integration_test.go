@@ -104,6 +104,7 @@ func TestCursorHoverDoesNotUseSynchronousClickDepthGL(t *testing.T) {
 	}
 	gl.Finish()
 	capture(0)
+	a.clock++ // outlast the hold that keeps a cursor from blinking
 	if got := a.CursorIndex(width, height); got != 0 {
 		t.Fatal("new wall did not hide attack cursor", got)
 	}

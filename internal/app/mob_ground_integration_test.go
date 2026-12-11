@@ -65,12 +65,8 @@ func TestMobGroundCachePreservesDungeonHeight(t *testing.T) {
 		{render.V3{136.28, 20, 235.59166}, true, 1, nil},
 	}
 	for _, c := range cases {
-		want := c.p
-		if c.known {
-			want = c.world.MobGroundPosition(c.p)
-		} else if c.world != nil && c.world.HasTerrain() {
-			want[1] = c.world.Height(c.p[0], c.p[2])
-		}
+		// Native ground applies whether or not the server height is known.
+		want := c.world.MobGroundPosition(c.p)
 		for range 60 {
 			if got := cache.resolve(c.world, c.p, c.known, c.reset); got != want {
 				t.Fatalf("%+v: got %v, want %v", c, got, want)
@@ -152,7 +148,7 @@ func TestMovingMobIgnoresPlacedCollisionWhenRendered(t *testing.T) {
 		if w.MobGroundPosition(mid) == mid {
 			t.Fatal("fixture does not distinguish full collision snapping")
 		}
-		testVisualMobSegment(t, w, p, q, func(mid render.V3) render.V3 { return mid })
+		testVisualMobSegment(t, w, p, q, w.MobGroundPosition) // native dungeon ground
 	})
 }
 

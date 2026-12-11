@@ -91,6 +91,7 @@ func TestNPCNameplateOriginalAssetsGL(t *testing.T) {
 		t.Fatal("ordinary NPC lost server height")
 	}
 	entity.Summoned = true
+	actor.position = remotePosition{} // a summon is flagged from its spawn
 	a.prepareNPCs()
 	if actor.position.pos[1] != pos[1] || entity.Y != pos[1]+100 {
 		t.Fatal("summoned NPC did not follow terrain")
