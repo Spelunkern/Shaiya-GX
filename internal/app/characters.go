@@ -335,6 +335,9 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 		if over := a.partyMessage != nil && a.partyMessage.Contains(in.MouseX, in.MouseY, w, h); a.shop.quantity == nil && a.updatePartyInvite(a.promptInput(in), w, h) {
 			in = a.promptPassThrough(in, a.partyMessage, over)
 		}
+		if over := a.sellConfirm != nil && a.sellConfirm.Contains(in.MouseX, in.MouseY, w, h); a.shop.quantity == nil && a.updateSaleConfirm(a.promptInput(in), w, h) {
+			in = a.promptPassThrough(in, a.sellConfirm, over)
+		}
 		if a.menuOpen && (a.menuPending || a.menuConfirm != nil && a.menuConfirm.Visible || a.gameMenu.DisplayPopupOpen() || a.gameMenu.BindingCapture()) {
 			controls := a.worldControls(in, w, h)
 			if a.wv != nil && a.world != nil && a.state != nil {

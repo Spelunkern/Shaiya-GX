@@ -107,9 +107,6 @@ func (a *App) worldControls(in *platform.Input, w, h int) platform.Input {
 		a.updateExchangeModal(in)
 		return platform.Input{MouseX: in.MouseX, MouseY: in.MouseY}
 	}
-	if a.updateSaleConfirm(in, w, h) {
-		return platform.Input{MouseX: in.MouseX, MouseY: in.MouseY}
-	}
 	if a.shop.quantity != nil {
 		if in.Pressed {
 			v.uiLeft = 5
