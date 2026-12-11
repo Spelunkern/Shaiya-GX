@@ -506,6 +506,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if a.duelUI, err = ui.NewDuelPanel(a); err != nil {
 		return nil, err
 	}
+	if a.duelUI.TitleFont, err = fonts.LoadWithUpload(18, a.uploadInterfaceTexture); err != nil {
+		return nil, err
+	}
 	if a.duelMessage, err = ui.NewMessage(a); err != nil {
 		return nil, err
 	}

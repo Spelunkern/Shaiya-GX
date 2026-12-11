@@ -508,4 +508,4 @@
 12407		"Total (<v>): <b>"
 12409		"Trade cannot be confirmed until the secure offer is synchronized. Update both clients and the server."
 12410		"The trade offer changed. Review it and confirm again."
-12411		"1:1 Battle"
+12411		"Duel"

@@ -15,6 +15,8 @@ type ExchangePanel struct {
 	confirm, otherConfirm, decision, otherDecision, close Button
 	duel                                                  bool
 	versus                                                *render.Texture
+	// TitleFont draws the duel title at the size of the frame's own one.
+	TitleFont *Font
 }
 
 func NewExchangePanel(t Textures) (*ExchangePanel, error) {
@@ -92,10 +94,17 @@ func (p *ExchangePanel) Draw(s render.QuadDrawer, f *Font, w, h int, name, ownNa
 	s.Draw(p.frame, float32(x), float32(y), ExchangeWidth, ExchangeHeight, 0, 0, 200.0/256, 489.0/512, white)
 	if p.duel {
 		p.drawVersus(s, x, y)
-		title := Tr(12411)
-		// Paint over the frame's own title with a plain stretch of its bar.
-		s.Draw(p.frame, float32(x+55), float32(y+3), 100, 21, 56.0/256, 3.0/512, 58.0/256, 24.0/512, white)
-		f.Draw(s, title, x+105-f.Width(title)/2, y+9, white, 100)
+		title, tf := Tr(12411), f
+		if p.TitleFont != nil {
+			tf = p.TitleFont
+		}
+		// Replace the frame's "Trade" with a plain stretch of its own bar.
+		for px := 80; px < 128; px += 12 {
+			s.Draw(p.frame, float32(x+px), float32(y+8), 12, 17, 64.0/256, 8.0/512, 76.0/256, 25.0/512, white)
+		}
+		tx, ty := x+104-tf.Width(title)/2, y+7
+		tf.DrawOutlined(s, title, tx, ty, white)
+		tf.Draw(s, title, tx+1, ty, white, 0)
 	}
 	f.Draw(s, name, x+100-f.Width(name)/2, y+62, white, 160)
 	f.Draw(s, ownName, x+100-f.Width(ownName)/2, y+299, white, 160)
@@ -121,14 +130,14 @@ func (p *ExchangePanel) Draw(s render.QuadDrawer, f *Font, w, h int, name, ownNa
 }
 
 // drawVersus cuts the round VS badge out of the former duel frame, one row at
-// a time, and sets it between the two halves.
+// a time, and sets it in the frame's round icon at the top left.
 func (p *ExchangePanel) drawVersus(s render.QuadDrawer, x, y int) {
-	const srcX, srcY, srcR, r = 101.5, 252.0, 32.0, 28
+	const srcX, srcY, srcR, cx, cy, r = 101.5, 252.0, 32.0, 29, 30, 22
 	for row := -r; row < r; row++ {
 		dy := float64(row) + .5
 		half := float32(math.Sqrt(float64(r*r) - dy*dy))
-		scale := float32(srcR / r)
-		s.Draw(p.versus, float32(x+100)-half, float32(y+265+row), 2*half, 1,
+		scale := float32(srcR) / float32(r)
+		s.Draw(p.versus, float32(x+cx)-half, float32(y+cy+row), 2*half, 1,
 			(srcX-half*scale)/256, (srcY+float32(row)*scale)/512,
 			(srcX+half*scale)/256, (srcY+float32(row+1)*scale)/512, white)
 	}
