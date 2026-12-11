@@ -270,7 +270,7 @@ persists them. Opening Options remains nonmodal.
 Other Shadows uses the batched ground blob for visible remote players,
 NPCs and monsters. Own Shadows controls the local silhouette. Remote
 player capes stop rendering and simulating beyond 30 camera units.
-The world camera shows remote combat visuals within 45 units. This covers
+The world camera shows remote combat visuals within 35 units. This covers
 casts, impacts, trails, projectile models and remote weapon visuals, with no
 limit on their number. Own visuals follow their existing settings and bypass
 the distance limit. Map effects and quest

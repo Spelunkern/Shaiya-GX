@@ -9,7 +9,7 @@ import (
 
 const (
 	remoteCloakRange  = 30
-	remoteEffectRange = 45
+	remoteEffectRange = 35
 )
 
 func presentationInRange(eye, position render.V3, distance float32) bool {
