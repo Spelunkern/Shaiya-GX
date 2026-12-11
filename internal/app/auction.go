@@ -450,7 +450,8 @@ func (a *App) applyAuctionPrice(unit uint64) {
 	case v.priceField == 2 && total > auctionMaxBuyout:
 		refusal = 7113
 	case v.priceField == 2 && total < auctionMinBuyout(start):
-		suggest(auctionMinBuyout(start) / count)
+		// Round up so the suggested unit price covers the whole stack's minimum.
+		suggest((auctionMinBuyout(start) + count - 1) / count)
 		refusal = 7114
 	}
 	if refusal != 0 {
