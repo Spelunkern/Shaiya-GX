@@ -170,7 +170,6 @@ func TestAuctionDockedDragKeepsBothWindowsVisible(t *testing.T) {
 	check(1280, 800, 1280-ui.InventoryWidth-auctionDialogBox("setup", 1280, 800).width)
 }
 
-// Every control of every tab sits where Game.exe puts it and fits the window.
 func TestAuctionPriceEnterDoesNotOpenChat(t *testing.T) {
 	const w, h = 1024, 768
 	a := inputApp()
@@ -234,6 +233,7 @@ func TestAuctionSearchHandsKeyboardBackToChat(t *testing.T) {
 	}
 }
 
+// Every control of every tab sits where Game.exe puts it and fits the window.
 func TestAuctionNativeControlsMatchOriginalGeometry(t *testing.T) {
 	a := inputApp()
 	a.auction = auctionView{npc: 42, selected: -1, focus: -1}
