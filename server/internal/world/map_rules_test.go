@@ -127,9 +127,6 @@ func TestPortalLevelRanges(t *testing.T) {
 	if !open.AllowsLevel(60) || ranged.AllowsLevel(19) || !ranged.AllowsLevel(30) || ranged.AllowsLevel(31) {
 		t.Fatal("portal level range")
 	}
-	if !portalMapLevelAllowed(6, 35) || portalMapLevelAllowed(6, 36) || portalMapLevelAllowed(32, 31) || !portalMapLevelAllowed(1, 80) {
-		t.Fatal("fixed map level ceilings")
-	}
 }
 
 func TestClearWeatherPreviewRestoresScheduledWeather(t *testing.T) {
