@@ -13,10 +13,10 @@ func mapLevelAllowed(mapID, level uint16, gm bool) bool {
 }
 
 // portalLevelAllowed combines the map rule (Map.ini) with the range each
-// portal carries in the .svmap.
+// portal carries in the .svmap. GMs skip the map rule, never the portal range.
 func (s *Session) portalLevelAllowed(p *MapPortal, level uint16) bool {
 	return s.canEnterMap(p.TargetMapID, level) &&
-		(s.isAdmin || p.AllowsLevel(level))
+		p.AllowsLevel(level)
 }
 
 func birthPosition(ch *db.Character) MapPos {

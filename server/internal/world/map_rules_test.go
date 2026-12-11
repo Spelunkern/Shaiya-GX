@@ -117,7 +117,13 @@ func TestMapLevelDeniesPortalsAndRecordedPoints(t *testing.T) {
 	}
 	s.isAdmin = true
 	if _, ok := s.usablePortal(0, 0, 0, &index); !ok || !s.teleportStoneMapAllowed(18) {
-		t.Fatal("GM did not bypass the level check")
+		t.Fatal("GM did not bypass the map level check")
+	}
+	sh.mu.Lock()
+	sh.entities.Portals[0].MaxLevel = 15
+	sh.mu.Unlock()
+	if _, ok := s.usablePortal(0, 0, 0, &index); ok {
+		t.Fatal("GM bypassed the portal's own range")
 	}
 }
 
