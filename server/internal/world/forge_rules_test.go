@@ -35,6 +35,13 @@ func forgeRuleSession(t *testing.T) (*Session, func(db.Item) db.Item) {
 		pool.Exec("DELETE FROM PS_GameData_Chars WHERE CharID=?", id)
 	})
 	s, _ := gmWireSession(t, db.Character{ID: id, Level: 1, Money: 20000000, MapID: 60091, CurrentHP: 100}, false)
+	if len(npcDefs[0]) == 0 {
+		npcDefs[0] = []npcDef{{Type: npcTypeShop, TypeID: 1, ShopType: 1}}
+	}
+	forgeNPC := uint32(970991)
+	AddEntities(60091, MapEntities{NPCs: []MapNpc{{ID: forgeNPC, Type: 3, TypeID: 1, PosX: s.char.PosX + 2, PosZ: s.char.PosZ}}})
+	s.usingNpc = forgeNPC
+	t.Cleanup(func() { AddEntities(60091, MapEntities{}) })
 	if err := db.SaveCharacter(s.char); err != nil {
 		t.Fatal(err)
 	}
@@ -301,5 +308,21 @@ func TestDropEquippedItemRejected(t *testing.T) {
 	}
 	if ground := itemsOnMap(s.char.MapID); len(ground) != 0 {
 		t.Fatalf("equipped item was dropped onto the map: %+v", ground)
+	}
+}
+
+func TestForgeRequiresNearbyBlacksmith(t *testing.T) {
+	s, _ := forgeRuleSession(t)
+	if !s.atForge() {
+		t.Fatal("nearby blacksmith refused")
+	}
+	s.char.PosX += merchantRange + 3
+	if s.atForge() {
+		t.Fatal("distant blacksmith accepted")
+	}
+	s.char.PosX -= merchantRange + 3
+	s.usingNpc = 0
+	if s.atForge() {
+		t.Fatal("missing NPC accepted")
 	}
 }

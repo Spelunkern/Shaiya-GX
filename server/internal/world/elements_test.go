@@ -189,6 +189,7 @@ func TestElementalLapisCanLinkAndNextSocketActivatesAfterExtraction(t *testing.T
 	for _, intrinsic := range []uint8{0, 3} {
 		t.Run(fmt.Sprint(intrinsic), func(t *testing.T) {
 			s, add := forgeRuleSession(t)
+			besideForge(t, s)
 			defs := db.MustDefs()
 			defs.Item(1, 1).Attrib = intrinsic
 			defs.Item(30, 1).Attrib = 1

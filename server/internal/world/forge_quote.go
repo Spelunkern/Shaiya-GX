@@ -41,7 +41,7 @@ func enchantRate(item db.Item, lap *db.ItemDef) (uint32, bool) {
 }
 func (s *Session) forgeQuote(q proto.ForgeQuoteRequest) proto.ForgeQuote {
 	out := proto.ForgeQuote{Serial: q.Serial, Kind: q.Kind}
-	if s.char == nil {
+	if !s.atForge() {
 		return out
 	}
 	defs := db.MustDefs()

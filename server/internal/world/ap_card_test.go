@@ -11,6 +11,12 @@ import (
 func besideMerchant(t *testing.T, s *Session) {
 	t.Helper()
 	sh := shard(s.char.MapID)
+	oldDefs := npcDefs
+	if len(npcDefs[0]) == 0 {
+		npcDefs[0] = make([]npcDef, 1)
+	}
+	npcDefs[0][0] = npcDef{Type: npcTypeShop, TypeID: 1, ShopType: 1}
+	t.Cleanup(func() { npcDefs = oldDefs })
 	sh.mu.Lock()
 	id := uint32(970000 + len(sh.entities.NPCs))
 	sh.entities.NPCs = append(sh.entities.NPCs, MapNpc{ID: id, Type: npcTypeShop, TypeID: 1, PosX: s.char.PosX + 2, PosZ: s.char.PosZ})
@@ -105,6 +111,26 @@ func TestAPCardSaleRefusals(t *testing.T) {
 		}
 		if points, _ := db.Points(s.accountID); points != db.MaxPoints-5 {
 			t.Fatal("balance changed", points)
+		}
+	})
+}
+
+func besideForge(t *testing.T, s *Session) {
+	t.Helper()
+	sh := shard(s.char.MapID)
+	sh.mu.Lock()
+	id := uint32(1970000 + len(sh.entities.NPCs))
+	sh.entities.NPCs = append(sh.entities.NPCs, MapNpc{ID: id, Type: 3, TypeID: 1, PosX: s.char.PosX + 2, PosZ: s.char.PosZ})
+	sh.mu.Unlock()
+	s.usingNpc = id
+	t.Cleanup(func() {
+		sh.mu.Lock()
+		defer sh.mu.Unlock()
+		for i, n := range sh.entities.NPCs {
+			if n.ID == id {
+				sh.entities.NPCs = append(sh.entities.NPCs[:i], sh.entities.NPCs[i+1:]...)
+				break
+			}
 		}
 	})
 }

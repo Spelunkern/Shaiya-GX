@@ -11,7 +11,9 @@ import (
 func TestForgeQuoteMatchesExecutionAndDoesNotMutate(t *testing.T) {
 	old := db.MustDefs()
 	rates := enchantConfig
-	t.Cleanup(func() { db.SetDefsForTest(old); enchantConfig = rates })
+	oldNPCs := npcDefs
+	t.Cleanup(func() { db.SetDefsForTest(old); enchantConfig = rates; npcDefs = oldNPCs })
+	npcDefs[0] = []npcDef{{Type: npcTypeShop, TypeID: 1, ShopType: 1}}
 	db.SetDefsForTest(&db.Defs{Items: map[db.ItemKey]*db.ItemDef{
 		{Type: 1, TypeID: 1}:   {Type: 1, TypeID: 1, Slot: 6, Server: 1, ReqLuc: 94001},
 		{Type: 30, TypeID: 1}:  {Type: 30, TypeID: 1, Slot: 1, ReqLevel: 1, ReqIg: 40},
@@ -21,7 +23,9 @@ func TestForgeQuoteMatchesExecutionAndDoesNotMutate(t *testing.T) {
 		{Type: 94, TypeID: 1}:  {Type: 94, TypeID: 1},
 	}})
 	enchantConfig.WeaponRate[0] = 800000
-	s, wire := gmWireSession(t, db.Character{ID: 999900, Level: 1, Money: 9000000}, false)
+	s, wire := gmWireSession(t, db.Character{ID: 999900, Level: 1, Money: 9000000, CurrentHP: 100}, false)
+	s.char.MapID, s.char.PosX, s.char.PosZ = 60123, 10, 10
+	besideForge(t, s)
 	s.items = []db.Item{{UID: 1, Bag: 1, Slot: 0, Type: 1, TypeID: 1, Count: 1}, {UID: 2, Bag: 1, Slot: 1, Type: 30, TypeID: 1, Count: 2}, {UID: 3, Bag: 1, Slot: 2, Type: 100, TypeID: 1, Count: 1}, {UID: 4, Bag: 1, Slot: 3, Type: 95, TypeID: 1, Count: 1}}
 	request := proto.ForgeQuoteRequest{Serial: 42, Kind: proto.ForgeQuoteLink, Item: [2]uint8{1, 0}, Lapis: [2]uint8{1, 1}, Hammer: [2]uint8{1, 2}, Material: [2]uint8{255, 255}, Count: 1}
 	before := append([]db.Item(nil), s.items...)

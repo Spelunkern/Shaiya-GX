@@ -41,6 +41,8 @@ func TestGuildShopPurchaseAllowsAccountReconnect(t *testing.T) {
 	mapConfig.Zones[zone] = ZoneConfig{CreateType: guildHouseCreateType}
 	npcDefs[0] = []npcDef{{Type: npcTypeShop, TypeID: 1, ShopType: 4, ShopItems: [][2]uint8{{25, 43}}}}
 	AddEntities(zone, MapEntities{NPCs: []MapNpc{{ID: 998001, Type: npcTypeShop, TypeID: 1}}})
+	s.char.PosX, s.char.PosZ = 0, 0
+	s.useNpc(998001)
 	s.player = RegisterPlayer(*s.char, s.items, false, FactionLight, s.out, s.logger, s)
 	s.player.guild.guild = &guild{Rank: 1}
 

@@ -76,6 +76,9 @@ func lapisiaFits(lap *db.ItemDef, rt uint8) bool {
 // the lapisia and the material count are used up; equipment is preserved.
 func (s *Session) handleEnchantAdd(p []byte) { s.inventoryOperation(func() { s.planEnchantAdd(p) }) }
 func (s *Session) planEnchantAdd(p []byte) {
+	if !s.atForge() {
+		return
+	}
 	if len(p) < 9 || s.char == nil {
 		return
 	}
@@ -248,6 +251,9 @@ const (
 // legacy ReqVg destruction flags and Lucky Charms do not affect linking.
 func (s *Session) handleGemAdd(p []byte) { s.inventoryOperation(func() { s.planGemAdd(p) }) }
 func (s *Session) planGemAdd(p []byte) {
+	if !s.atForge() {
+		return
+	}
 	if len(p) < 6 || s.char == nil {
 		return
 	}
@@ -348,6 +354,9 @@ func (s *Session) planGemAdd(p []byte) {
 // Obsolete requests without a hammer are rejected without consuming anything.
 func (s *Session) handleGemRemove(p []byte) { s.inventoryOperation(func() { s.planGemRemove(p) }) }
 func (s *Session) planGemRemove(p []byte) {
+	if !s.atForge() {
+		return
+	}
 	if len(p) < 4 || s.char == nil {
 		return
 	}

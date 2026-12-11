@@ -54,6 +54,7 @@ func TestTargetedRecreationRejectsInvalidPoolAndFullBudget(t *testing.T) {
 
 func TestTargetedRuneConsumptionPersistenceAndRejectedAttempt(t *testing.T) {
 	s, add := forgeRuleSession(t)
+	besideForge(t, s)
 	defs := db.MustDefs()
 	defs.Items[db.ItemKey{Type: 101, TypeID: 10}] = &db.ItemDef{Type: 101, TypeID: 10, Special: 62, ReqVg: 201, Count: 255}
 	defs.Items[db.ItemKey{Type: 101, TypeID: 16}] = &db.ItemDef{Type: 101, TypeID: 16, Special: 62, ReqVg: 207, Count: 255}
@@ -77,6 +78,7 @@ func TestTargetedRuneConsumptionPersistenceAndRejectedAttempt(t *testing.T) {
 
 func TestEnchantConsumesOneMaterialEvenForLegacyCount(t *testing.T) {
 	s, add := forgeRuleSession(t)
+	besideForge(t, s)
 	add(db.Item{Bag: 1, Slot: 0, Type: 1, TypeID: 1, Count: 1})
 	add(db.Item{Bag: 1, Slot: 1, Type: 95, TypeID: 1, Count: 255})
 	mat := add(db.Item{Bag: 1, Slot: 2, Type: 25, TypeID: 43, Count: 255})
@@ -88,6 +90,7 @@ func TestEnchantConsumesOneMaterialEvenForLegacyCount(t *testing.T) {
 
 func TestEnchantQuoteShowsChanceBeforeConsumablesArePlaced(t *testing.T) {
 	s, add := forgeRuleSession(t)
+	besideForge(t, s)
 	add(db.Item{Bag: 1, Slot: 0, Type: 1, TypeID: 1, Count: 1})
 	q := s.forgeQuote(proto.ForgeQuoteRequest{Kind: proto.ForgeQuoteEnchant, Item: [2]uint8{1, 0}, Lapis: [2]uint8{255, 255}, Material: [2]uint8{255, 255}, Hammer: [2]uint8{255, 255}, Count: 1})
 	if q.Valid || q.Rate != enchantConfig.WeaponRate[0] || q.Material != 25043 {

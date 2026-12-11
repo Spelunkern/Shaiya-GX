@@ -152,7 +152,7 @@ func (s *Session) planShopBuy(p []byte) {
 		return
 	}
 	npc, ok := npcOnMap(ch.MapID, npcID)
-	if !ok || npc.Type != npcTypeShop {
+	if !ok || npc.Type != npcTypeShop || npcID != s.usingNpc || DistanceXZ(ch.PosX, ch.PosZ, npc.PosX, npc.PosZ) > merchantRange {
 		return
 	}
 	def := findNpcDef(npc.Type, npc.TypeID)
@@ -297,6 +297,10 @@ var (
 func (s *Session) useNpc(id uint32) {
 	if s.char != nil && id != 0 {
 		if _, ok := npcOnMap(s.char.MapID, id); !ok {
+			return
+		}
+		npc, _ := npcOnMap(s.char.MapID, id)
+		if DistanceXZ(s.char.PosX, s.char.PosZ, npc.PosX, npc.PosZ) > merchantRange && id != s.usingNpc {
 			return
 		}
 	}

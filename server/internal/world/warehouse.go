@@ -365,6 +365,20 @@ func (s *Session) atMerchant() bool {
 	return ok && npc.Type == npcTypeShop && DistanceXZ(s.char.PosX, s.char.PosZ, npc.PosX, npc.PosZ) <= merchantRange
 }
 
+// atForge requires an active conversation with an NPC that offers forging.
+// The current map position is checked on every request so walking away from
+// an open window does not leave the service usable remotely.
+func (s *Session) atForge() bool {
+	if s.usingNpc == 0 || s.char == nil || s.dead || s.char.CurrentHP == 0 {
+		return false
+	}
+	npc, ok := npcOnMap(s.char.MapID, s.usingNpc)
+	if !ok || DistanceXZ(s.char.PosX, s.char.PosZ, npc.PosX, npc.PosZ) > merchantRange {
+		return false
+	}
+	return npc.Type == 3
+}
+
 // apCardValue is the points one AP card credits: 10^ReqVg for ReqVg 1..4.
 func apCardValue(def *db.ItemDef) (uint32, bool) {
 	if def == nil || def.Special != specialAPCard || def.ReqVg < 1 || def.ReqVg > 4 {

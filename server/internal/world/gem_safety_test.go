@@ -11,11 +11,12 @@ func TestRiskyLapisNeverDestroysEquipment(t *testing.T) {
 	t.Cleanup(func() { db.SetDefsForTest(old) })
 	db.SetDefsForTest(&db.Defs{Items: map[db.ItemKey]*db.ItemDef{
 		{Type: 1, TypeID: 1}:   {Type: 1, TypeID: 1, Slot: 6},
-		{Type: 30, TypeID: 1}:  {Type: 30, TypeID: 1, Slot: 1, ReqLevel: 1, ReqIg: 255, ReqVg: 1},
+		{Type: 30, TypeID: 1}:  {Type: 30, TypeID: 1, Slot: 1, ReqLevel: 1, ReqIg: 255, ReqVg: 255},
 		{Type: 100, TypeID: 2}: {Type: 100, TypeID: 2, Special: specialGemExtract, ReqVg: 0},
 		{Type: 100, TypeID: 1}: {Type: 100, TypeID: 1, Special: specialGemProtect},
 	}})
-	s, _ := gmWireSession(t, db.Character{ID: 999999, Level: 1, Money: 4000000000}, false)
+	s, _ := gmWireSession(t, db.Character{ID: 999999, Level: 1, Money: 4000000000, CurrentHP: 100}, false)
+	besideForge(t, s)
 	for _, extraction := range []bool{false, true} {
 		failures := 0
 		for range 100 {
