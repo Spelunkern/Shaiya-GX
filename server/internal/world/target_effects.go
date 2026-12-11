@@ -104,8 +104,8 @@ func (s *Session) tickTargetHealth() {
 		return
 	}
 	p := FindPlayerByID(s.effectWatchID)
-	if p != nil && p.MapID() == s.char.MapID && p.IsAlive() && s.player.canSee(p) && (p == s.player || s.player.knows(viewUser, p.CharacterID)) {
-		s.sendTargetHealth(p)
+	if p != nil && p.MapID() == s.char.MapID && s.player.canSee(p) && (p == s.player || s.player.knows(viewUser, p.CharacterID)) {
+		s.sendTargetHealth(p) // the dead too: their bar must reach 0
 	}
 }
 
@@ -113,6 +113,9 @@ func (s *Session) tickTargetHealth() {
 func (s *Session) sendTargetHealth(p *ConnectedPlayer) {
 	v := p.seenVitals()
 	now := [3]uint32{p.CharacterID, v.hp, v.maxHP}
+	if !p.IsAlive() {
+		now[1] = 0
+	}
 	if now == s.targetHealthSent {
 		return
 	}

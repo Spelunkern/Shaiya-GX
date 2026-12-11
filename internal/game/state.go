@@ -1147,6 +1147,16 @@ func (s *State) Apply(p []byte) (result Event, applyErr error) {
 			e.HP = 0
 			e.HealthKnown = true
 		}
+		if op == proto.CharacterDeath {
+			// The other bars of a player read these, not the entity.
+			if h, ok := s.UserHealth[id]; ok {
+				h.HP = 0
+				s.UserHealth[id] = h
+			}
+			if m := s.Party.Member(id); m != nil {
+				m.HP = 0
+			}
+		}
 		// The selection outlives the packet: see App.releaseDeadTarget.
 	case proto.AccountFaction:
 		f, err := proto.DecodeFaction(p)
