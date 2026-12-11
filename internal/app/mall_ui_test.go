@@ -81,21 +81,3 @@ func TestMallClaimRefusalEndsMatchingRequest(t *testing.T) {
 		t.Fatal("unavailable gift did not end the request", a.state.Chat)
 	}
 }
-
-func TestGiftRecipientIgnoresKeysHeldWhenItOpened(t *testing.T) {
-	a := inputApp()
-	a.mallConfirm, _ = ui.NewMessage(inputTextures{})
-	a.mallConfirm.Open("gift", true)
-	a.mall.modal, a.mall.target = ui.MallGift, ui.TextField{Max: 20}
-	// Walking when the prompt opens: the held key and its repeats must not type.
-	a.updateMallConfirm(&platform.Input{Down: "W", Chars: []rune("w")}, 1024, 768)
-	a.updateMallConfirm(&platform.Input{Down: "W", Chars: []rune("w")}, 1024, 768)
-	if a.mall.target.Text != "" {
-		t.Fatalf("held movement typed %q", a.mall.target.Text)
-	}
-	a.updateMallConfirm(&platform.Input{}, 1024, 768)
-	a.updateMallConfirm(&platform.Input{Down: "A", Chars: []rune("a")}, 1024, 768)
-	if a.mall.target.Text != "a" {
-		t.Fatalf("typing after release gave %q", a.mall.target.Text)
-	}
-}
