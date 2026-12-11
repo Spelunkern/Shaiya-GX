@@ -11,11 +11,9 @@ import (
 func TestRendererStartupSelection(t *testing.T) {
 	startupFailure := errors.New("renderer unavailable")
 	sessionFailure := errors.New("session interrupted")
-	auto, vk, dx, gl := platform.RendererAuto, platform.RendererVulkan, platform.RendererDX11, platform.RendererOpenGL
+	auto, vk, gl := platform.RendererAuto, platform.RendererVulkan, platform.RendererOpenGL
 	fallback := []platform.RendererPreference{vk}
-	if platform.DX11Supported {
-		fallback = append(fallback, dx)
-	}
+
 	fallback = append(fallback, gl)
 	type startupTest struct {
 		name       string
@@ -26,19 +24,13 @@ func TestRendererStartupSelection(t *testing.T) {
 	}
 	tests := []startupTest{
 		{name: "default prefers Vulkan", preference: auto, want: []platform.RendererPreference{vk}},
-		{"OpenGL is the last fallback", auto, map[platform.RendererPreference]error{vk: graphicsStartupError{startupFailure}, dx: graphicsStartupError{startupFailure}}, fallback, nil},
+		{"OpenGL is the last fallback", auto, map[platform.RendererPreference]error{vk: graphicsStartupError{startupFailure}}, fallback, nil},
 		{"session errors stay visible", auto, map[platform.RendererPreference]error{vk: sessionFailure}, []platform.RendererPreference{vk}, []error{sessionFailure}},
 		{"Vulkan override does not fall back", vk, map[platform.RendererPreference]error{vk: graphicsStartupError{startupFailure}}, []platform.RendererPreference{vk}, []error{startupFailure}},
 		{name: "OpenGL override skips other renderers", preference: gl, want: []platform.RendererPreference{gl}},
-		{"all errors are retained", auto, map[platform.RendererPreference]error{vk: graphicsStartupError{startupFailure}, dx: graphicsStartupError{startupFailure}, gl: graphicsStartupError{sessionFailure}}, fallback, []error{startupFailure, sessionFailure}},
+		{"all errors are retained", auto, map[platform.RendererPreference]error{vk: graphicsStartupError{startupFailure}, gl: graphicsStartupError{sessionFailure}}, fallback, []error{startupFailure, sessionFailure}},
 	}
-	if platform.DX11Supported {
-		tests = append(tests, startupTest{
-			name: "DX11 remains the first Windows fallback", preference: auto,
-			failures: map[platform.RendererPreference]error{vk: graphicsStartupError{startupFailure}},
-			want:     []platform.RendererPreference{vk, dx},
-		})
-	}
+
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var attempts []platform.RendererPreference

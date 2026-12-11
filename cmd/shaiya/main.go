@@ -49,9 +49,7 @@ func clientMain() (code int) {
 	verbose := flag.Bool("verbose", false, "include detailed client diagnostics")
 	vkCheck := flag.Bool("vk-check", false, "check Vulkan 1.3 device and sprite drawing without game data and exit")
 	rendererChoices := "auto, vulkan"
-	if platform.DX11Supported {
-		rendererChoices += ", dx11"
-	}
+
 	rendererChoices += ", opengl"
 	rendererOption := flag.String("renderer", "", "graphics API for this launch ("+rendererChoices+")")
 	vkValidation := flag.Bool("vk-validation", false, "enable the Vulkan validation layer")
@@ -177,8 +175,6 @@ func run(dataDir string, cfg app.Config, w, h int, api platform.RendererPreferen
 	switch api {
 	case platform.RendererOpenGL:
 		win, graphics, err = openGLClient(windowConfig, &cfg)
-	case platform.RendererDX11:
-		win, graphics, err = openDX11Client(windowConfig, &cfg)
 	default:
 		win, graphics, err = openVulkanClient(windowConfig, &cfg, validation)
 	}
@@ -210,9 +206,7 @@ func run(dataDir string, cfg app.Config, w, h int, api platform.RendererPreferen
 	queue := win.InstallInput()
 	queue.SetSwapMouse(a.MouseButtonsSwapped())
 	gpu := ""
-	if cfg.DX11 != nil {
-		gpu = cfg.DX11.Adapter
-	} else if cfg.VulkanFrame != nil {
+	if cfg.VulkanFrame != nil {
 		gpu = cfg.VulkanFrame.Device().Name()
 	} else if api == platform.RendererOpenGL {
 		gpu, _ = render.GPUName()

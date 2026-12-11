@@ -170,7 +170,7 @@ func TestSoundOptionCheckboxes(t *testing.T) {
 
 func TestGraphicsHasNoRendererSelector(t *testing.T) {
 	menu, _ := NewGameMenu(marketTextures{})
-	menu.Settings.Renderer = platform.RendererDX11
+	menu.Settings.Renderer = platform.RendererOpenGL
 	menu.Open(MenuGraphics)
 	x, y := menu.Origin(1024, 768)
 	click := func(dx, dy int) int {
@@ -181,7 +181,7 @@ func TestGraphicsHasNoRendererSelector(t *testing.T) {
 	if menu.DisplayPopupOpen() {
 		t.Fatal("the renderer selector is still reachable")
 	}
-	if click(menu.reset.OffX+5, menu.reset.OffY+5) != MenuChanged || menu.Settings.Renderer != platform.RendererDX11 {
+	if click(menu.reset.OffX+5, menu.reset.OffY+5) != MenuChanged || menu.Settings.Renderer != platform.RendererOpenGL {
 		t.Fatal("Reset changed the configured renderer")
 	}
 }

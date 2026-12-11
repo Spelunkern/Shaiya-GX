@@ -84,12 +84,11 @@ func TestStartupRendererReadsOnlyGraphicsPreference(t *testing.T) {
 	if renderer, err := StartupRenderer(); renderer != platform.RendererAuto || err != nil {
 		t.Fatalf("missing CONFIG.INI: renderer=%v error=%v", renderer, err)
 	}
-	dx11, dx11OK := platform.ParseRenderer("DX11")
 	for _, tc := range []struct {
 		ini     string
 		want    platform.RendererPreference
 		wantErr bool
-	}{{"dx11", dx11, !dx11OK}, {"opengl", platform.RendererOpenGL, false}, {"vulkan", platform.RendererVulkan, false}} {
+	}{{"dx11", platform.RendererAuto, true}, {"opengl", platform.RendererOpenGL, false}, {"vulkan", platform.RendererVulkan, false}} {
 		raw := []byte("[VIDEO]\nSIZE_X=invalid\n[gx]\nrenderer=" + tc.ini + "\n")
 		if err := os.WriteFile(filepath.Join(dir, "CONFIG.INI"), raw, 0600); err != nil {
 			t.Fatal(err)
