@@ -104,9 +104,7 @@ func (a *App) pickNPC(in *platform.Input, w, h int) uint32 {
 				}
 			case game.KindUser:
 				if p := a.wv.actors[key]; p != nil && p.entity == e && p.character != nil {
-					if lo, hi, valid := p.character.WorldBounds(); valid {
-						distance, hit = rayBox(origin, direction, lo, hi)
-					}
+					distance, hit = billboardRayHit(a.visualEntityPosition(e), origin, direction, centre, playerPickHalf, playerPickHeight)
 				}
 			}
 			if hit && distance < bestDistance {
@@ -187,18 +185,10 @@ func rayBox(origin, direction, lo, hi render.V3) (float32, bool) {
 	return near, true
 }
 
-func characterRayHit(c *scene.Character, origin, direction render.V3) (float32, bool) {
-	if lo, hi, valid := c.CoarseBodyBounds(); valid {
-		if _, hit := rayBox(origin, direction, lo, hi); !hit {
-			return 0, false
-		}
-	}
-	lo, hi, valid := c.WorldBounds()
-	if !valid {
-		return 0, false
-	}
-	return rayBox(origin, direction, lo, hi)
-}
+// EP5.4's other-player picker (0x43b420) is a fixed camera-facing rectangle,
+// 0.6 wide and from 0.9 below to 0.9 above the player's centre, whatever the
+// race, equipment or animation.
+const playerPickHalf, playerPickHeight = float32(.3), float32(1.8)
 
 // Grave accent cycles hostile targets in increasing distance, wrapping to the nearest.
 // Pointer selection uses the camera from the last rendered frame.
@@ -211,7 +201,7 @@ func (a *App) pickMob(in *platform.Input, w, h int) uint32 {
 		currentDistance = dx*dx + dz*dz
 	}
 	var vp render.M4
-	var origin, direction render.V3
+	var origin, direction, centre render.V3
 	var rayOK bool
 	bestRay := float32(math.MaxFloat32)
 	bestMob := false
@@ -221,6 +211,7 @@ func (a *App) pickMob(in *platform.Input, w, h int) uint32 {
 		}
 		vp = a.scene3d.View.Mul(a.scene3d.Proj)
 		origin, direction, rayOK = clickRay(in.MouseX, in.MouseY, w, h, vp)
+		_, centre, _ = clickRay(w/2, h/2, w, h, vp)
 	}
 	for id, e := range a.state.Entities {
 		player := e.Kind == game.KindUser && e.Shape != nil && (in.Clicked || !e.Dead && !e.Concealed && !a.followOnly(e))
@@ -263,9 +254,17 @@ func (a *App) pickMob(in *platform.Input, w, h int) uint32 {
 						}
 					}
 				} else if p := a.wv.actors[id]; p != nil && p.character != nil {
-					distance, hit = characterRayHit(p.character, origin, direction)
-					tested = hit
+					distance, hit = billboardRayHit(a.visualEntityPosition(e), origin, direction, centre, playerPickHalf, playerPickHeight)
+					tested = true
 					occlusionDistance = distance
+					// As for monsters, the actor's own front is not an occluder.
+					if hit {
+						if lo, hi, valid := p.character.WorldBounds(); valid {
+							if front, ok := rayBox(origin, direction, lo, hi); ok {
+								occlusionDistance = min(front, distance)
+							}
+						}
+					}
 				}
 				if hit {
 					_, _, depth, projected := projectLabel(origin.Add(direction.Scale(occlusionDistance)), vp, w, h)
@@ -316,6 +315,10 @@ func (a *App) npcBillboardHit(e *game.Entity, actor *scene.CreatureActor, origin
 	if a.npcDefs[sdata.NPCKey{Type: e.NpcType, ID: e.TypeID}].Model == 55 {
 		half, height = 1, 3.5
 	}
+	return billboardRayHit(a.visualEntityPosition(e), origin, direction, heading, half, height)
+}
+
+func billboardRayHit(feet, origin, direction, heading render.V3, half, height float32) (float32, bool) {
 	forward := heading
 	forward[1] = 0
 	if forward.Len() < 1e-4 {
@@ -326,7 +329,6 @@ func (a *App) npcBillboardHit(e *game.Entity, actor *scene.CreatureActor, origin
 	if math.Abs(float64(denominator)) < 1e-6 {
 		return 0, false
 	}
-	feet := a.visualEntityPosition(e)
 	t := ((feet[0]-origin[0])*forward[0] + (feet[2]-origin[2])*forward[2]) / denominator
 	if t <= 0 {
 		return 0, false

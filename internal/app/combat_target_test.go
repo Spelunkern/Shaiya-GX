@@ -454,3 +454,16 @@ func TestNPCHidesTargetFrameAndPointerArea(t *testing.T) {
 		t.Fatal("selecting a monster did not restore the target frame")
 	}
 }
+
+func TestPlayerPickUsesTheNativeRectangle(t *testing.T) {
+	heading := render.V3{0, 0, 1}
+	for _, c := range []struct {
+		x, y float32
+		hit  bool
+	}{{0, 1, true}, {.29, 1.79, true}, {.31, 1, false}, {-.31, 1, false}, {0, 1.81, false}, {0, -.01, false}} {
+		_, hit := billboardRayHit(render.V3{}, render.V3{c.x, c.y, -5}, heading, heading, playerPickHalf, playerPickHeight)
+		if hit != c.hit {
+			t.Errorf("ray at %v,%v: hit=%v", c.x, c.y, hit)
+		}
+	}
+}
