@@ -1,8 +1,6 @@
 package mapgeometry
 
 import (
-	_ "embed"
-	"encoding/json"
 	"fmt"
 	"math"
 	"path"
@@ -34,18 +32,6 @@ type Ladder struct {
 	Normal      Position
 	Width       float32
 }
-
-//go:embed native_ladders.json
-var ladderCatalog []byte
-var nativeLadders = func() map[uint16][]Ladder {
-	var v map[uint16][]Ladder
-	if err := json.Unmarshal(ladderCatalog, &v); err != nil {
-		panic(err)
-	}
-	return v
-}()
-
-func NativeLadders(id uint16) []Ladder { return append([]Ladder(nil), nativeLadders[id]...) }
 
 // BuildLadders reads the original WLD Ladder/Object section and display extents.
 // Collision triangles remain unchanged: ladder meshes are climb guides, not walls.

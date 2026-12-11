@@ -77,24 +77,6 @@ func TestLadderRejectsRemoteFacingWallAndCeiling(t *testing.T) {
 		t.Fatal("climbed through ceiling", p)
 	}
 }
-func TestNativeLadderCatalog(t *testing.T) {
-	count := 0
-	for _, ladders := range nativeLadders {
-		if err := ValidateLadders(ladders); err != nil {
-			t.Fatal(err)
-		}
-		count += len(ladders)
-	}
-	if count != 71 {
-		t.Fatal("native placement catalog incomplete", count)
-	}
-	ladders := NativeLadders(1)
-	ladders[0].Bottom[1] = -999
-	if NativeLadders(1)[0].Bottom[1] == -999 {
-		t.Fatal("caller modified shared catalog")
-	}
-}
-
 func TestLadderDescendsFromUpperLanding(t *testing.T) {
 	g := ladderFixture()
 	m, p, ok := g.AttachLadder(Position{5, 5.045, 4.45}, Position{0, 0, 1}, 0, LadderDown)

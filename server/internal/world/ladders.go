@@ -89,12 +89,6 @@ func (s *Session) handleLadder(p []byte) {
 		return
 	}
 	if !m.ladder.Active || m.ladder.Index != index {
-		// Original maps also know the guide's facing; other maps keep the
-		// facing the client reported.
-		if ladders := mapgeometry.NativeLadders(realMap(s.char.MapID)); index < len(ladders) {
-			normal := ladders[index].Normal
-			m.direction = uint16(int(math.Atan2(-float64(normal[0]), -float64(normal[2])) * 65536 / (2 * math.Pi)))
-		}
 		m.jumping, m.falling = false, false
 		s.cancelMove()
 		s.autoAttack = false
@@ -128,9 +122,11 @@ func mapLadders(mapID uint16) [][3]float32 {
 	return realm.ladders[mapID]
 }
 
-// Guides of the original maps are at most 25 units tall; the server bounds
-// the climb by speed, so the base point alone says where a ladder stands.
+// The server bounds the climb by speed, so the .svmap point alone says where a
+// ladder stands. Original guides are at most 25 units tall, but the second
+// point of map 18 sits 24 units below its object, so the reach above a point
+// covers that too.
 const (
 	ladderReach  = 3.5
-	ladderHeight = 27
+	ladderHeight = 50
 )

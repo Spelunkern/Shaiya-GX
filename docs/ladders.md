@@ -50,23 +50,18 @@ The server knows ladders from the map's `.svmap`: its ladder list holds one poin
 per climbable WLD object, at the object's base and in the same order as the
 client's guides (checked on all 12 original maps that have ladders). A climb is
 accepted while the character is within 3.5 units of that point horizontally and
-between 1.5 below and 27 above it (the tallest original guide is 25); vertical
+between 1.5 below and 50 above it (the tallest original guide is 25, and one
+original point sits 24 below its object); vertical
 speed is bounded by the server separately. A map with new ladders therefore needs
 a matching `.svmap` point for each ladder object, in object order.
 
-The small embedded `internal/mapgeometry/native_ladders.json` contains 71 derived
-placement facts across the 12 original maps. The server now reads only the
-facing of a guide from it, when the map has one; the client derives its guides
-from its own loose WLD/Object assets, and an integration check compares them with
-this catalog.
-Regenerate the catalog after an authorized map/asset change:
-
-```sh
-go run ./cmd/laddercatalog -data /path/to/client/data
-SHAIYA_DATA=/path/to/client/data go test -tags integration ./internal/mapgeometry -run OriginalLadder
-```
+The client derives its guides from the map's own loose WLD/Object assets. The
+server has no WLD, so the `.svmap` list is the only ladder source it uses; GX
+Studio keeps that list in step with the WLD whenever a ladder object is placed,
+moved, rotated or deleted. The server does not know a guide's facing: the
+climber keeps the facing the client reported.
 
 Unit checks cover ascent/descent, holding, upper and lower landings, facing,
 ceilings, remote/invalid requests, packet floods and attack pauses. The disposable
 N2 suite includes a client/server climb, hold, descent and upper landing with the
-original map-1 guide and assets.
+original map-1 guide and assets. A server test covers the `.svmap` reach rules.

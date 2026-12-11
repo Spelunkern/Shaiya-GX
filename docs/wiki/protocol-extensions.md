@@ -1619,9 +1619,6 @@ func (s *Session) handleLadder(p []byte) {
 		return
 	}
 	if !m.ladder.Active || m.ladder.Index != index {
-		ladders := mapgeometry.NativeLadders(realMap(s.char.MapID))
-		normal := ladders[index].Normal
-		m.direction = uint16(int(math.Atan2(-float64(normal[0]), -float64(normal[2])) * 65536 / (2 * math.Pi)))
 		m.jumping, m.falling = false, false
 		s.cancelMove()
 		s.autoAttack = false

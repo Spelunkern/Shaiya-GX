@@ -19,7 +19,7 @@ func TestLaddersComeFromTheSvmapPoints(t *testing.T) {
 		{"second point", 1, 300, 55, 401, true},
 		{"too far sideways", 0, 110, 12, 200, false},
 		{"below the base", 0, 100, 5, 200, false},
-		{"above any guide", 0, 100, 60, 200, false},
+		{"above any guide", 0, 100, 70, 200, false},
 		{"no such guide", 2, 100, 10, 200, false},
 		{"wrong guide", 1, 100, 10, 200, false},
 	} {
