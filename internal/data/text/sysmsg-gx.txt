@@ -534,6 +534,5 @@
 7137		"No items for auction start.Please register the item on auction list first."
 7138		"Quantity of item is wrong.Please input quantity again."
 7139		"Start bidding price can not be over than 3,800,000,000."
-817		"Do you want to sell cash item?"
 860		"Are you sure? do you sell item?"
 10088		"do you want to sell quest item?"

@@ -7,14 +7,12 @@ import (
 )
 
 // saleConfirmText is the confirmation the original asks before selling a
-// single item (Game.exe 0x5082d0): types 100-103 (cash items) use SysMsg 817 (0x331),
-// types 27-29 and 99 (quest items) use 10088 (0x2768), and any other item whose name grade
+// single item (Game.exe 0x5082d0): types 27-29 and 99 (quest items) use SysMsg
+// 10088 (0x2768) and any other item whose name grade
 // (runtime byte 0x18) is 2 or more uses 860 (0x35c). Plain items sell at once.
 // Stacks go through the quantity window and are never confirmed.
 func (a *App) saleConfirmText(it proto.InventoryItem) (int, bool) {
 	switch it.Type {
-	case 100, 101, 102, 103:
-		return 817, true
 	case 27, 28, 29, 99:
 		return 10088, true
 	}
