@@ -131,6 +131,44 @@ func TestAuctionListingFormMatchesOriginal(t *testing.T) {
 	}
 }
 
+func TestAuctionDockedDragKeepsBothWindowsVisible(t *testing.T) {
+	a := inputApp()
+	a.auction = auctionView{npc: 42, selected: -1, focus: -1}
+	a.auctionAction("setup")
+
+	check := func(w, h, left int) {
+		t.Helper()
+		inventoryX, inventoryY := a.inventoryUI.Origin(w, h)
+		form := a.auctionDialog(w, h)
+		if form.x != left || form.x+form.width != inventoryX ||
+			form.y != inventoryY || inventoryX+ui.InventoryWidth > w {
+			t.Fatalf("form %+v and inventory (%d, %d) do not fit docked in %dx%d at x=%d",
+				form, inventoryX, inventoryY, w, h, left)
+		}
+	}
+	drag := func(w, h, toX int) {
+		t.Helper()
+		x, y := a.inventoryUI.Origin(w, h)
+		a.worldControls(&platform.Input{MouseX: x + 50, MouseY: y + 15, Pressed: true, MouseDown: true}, w, h)
+		if a.windowDrag.position != &a.inventory.servicePosition {
+			t.Fatal("the inventory did not start a docked drag")
+		}
+		a.worldControls(&platform.Input{MouseX: toX, MouseY: y + 15, MouseDown: true}, w, h)
+		a.worldControls(&platform.Input{MouseX: toX, MouseY: y + 15, Clicked: true}, w, h)
+		if a.windowDrag.position != nil || a.auction.modal != "setup" {
+			t.Fatal("the drag did not finish with the listing form open")
+		}
+	}
+
+	const width, height = 1024, 768
+	check(width, height, auctionDialogBox("setup", width, height).x)
+	drag(width, height, 20)
+	check(width, height, 0)
+	check(1280, 800, 0)
+	drag(1280, 800, 1279)
+	check(1280, 800, 1280-ui.InventoryWidth-auctionDialogBox("setup", 1280, 800).width)
+}
+
 // Every control of every tab sits where Game.exe puts it and fits the window.
 func TestAuctionNativeControlsMatchOriginalGeometry(t *testing.T) {
 	a := inputApp()
