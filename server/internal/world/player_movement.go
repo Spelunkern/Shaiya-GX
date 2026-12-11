@@ -55,6 +55,8 @@ const (
 	// A descent steeper than this ratio over horizontal travel counts as
 	// falling for fall damage; walking down slopes does not.
 	fallSlope = float32(1.2)
+	// After a teleport or entry the first landing within this window is free.
+	fallSettleWindow = 5 * time.Second
 )
 
 func underwater(y float32) bool { return y < underwaterY }
@@ -167,7 +169,7 @@ const heightRecovery = "height recovery"
 
 // trackFall measures a fall on accepted positions: the peak while airborne
 // and the landing height when the descent stops.
-func (s *Session) trackFall(old, next mapgeometry.Position, horizontal float64) {
+func (s *Session) trackFall(old, next mapgeometry.Position, horizontal float64, now time.Time) {
 	m := &s.movement
 	if m.ladder.Active || underwater(next[1]) || next[1] <= waterSurfaceSwim {
 		m.falling, m.fallPeak = false, next[1]
@@ -184,7 +186,13 @@ func (s *Session) trackFall(old, next mapgeometry.Position, horizontal float64) 
 	}
 	if m.falling {
 		m.falling = false
-		s.applyFallDamage(m.fallPeak - next[1])
+		// Arrival at a destination can sit above the floor; settling onto it is
+		// not a fall. The first landing inside the window is free.
+		if now.Before(s.fallGrace) {
+			s.fallGrace = time.Time{}
+		} else {
+			s.applyFallDamage(m.fallPeak - next[1])
+		}
 	}
 	m.fallPeak = next[1]
 }
@@ -297,7 +305,7 @@ func (s *Session) validatePlayerMovement(x, y, z float32, motion uint8, directio
 	if s.recoverPlayerHeight() {
 		return true, heightRecovery
 	}
-	s.trackFall(old, next, travel)
+	s.trackFall(old, next, travel, now)
 	if attackPaused {
 		motion = 0
 		if m.jumping {

@@ -11,7 +11,7 @@ func TestFallDamageCurve(t *testing.T) {
 	for _, tc := range []struct {
 		drop float32
 		want uint32
-	}{{0, 0}, {6, 0}, {12, 50}, {18, 200}, {24, 450}, {30, 800}, {42, 1600}, {80, 1600}, {float32(math.NaN()), 0}, {float32(math.Inf(1)), 0}} {
+	}{{0, 0}, {6, 0}, {8, 0}, {12, 18}, {20, 160}, {32, 640}, {50, 1600}, {80, 1600}, {float32(math.NaN()), 0}, {float32(math.Inf(1)), 0}} {
 		if got := fallDamage(tc.drop, 1600); got != tc.want {
 			t.Fatal(tc, got)
 		}
@@ -27,6 +27,7 @@ func fallSession(t *testing.T, height float32) (*Session, time.Time) {
 	s.char.MapID, s.char.PosX, s.char.PosY, s.char.PosZ = 60045, 8, height+.05, 5
 	s.char.CurrentHP = s.stats().MaxHP
 	s.movement = playerMovement{}
+	s.fallGrace = time.Time{}
 	now := time.Now()
 	if err := s.initPlayerMovement(now); err != nil {
 		t.Fatal(err)
@@ -45,7 +46,7 @@ func finishTestFall(s *Session, now time.Time) {
 	s.validatePlayerMovement(s.char.PosX, y, s.char.PosZ, 0, 0, now.Add(5*time.Second))
 }
 func TestAuthoritativeLandingDamagesOnceAndCanKill(t *testing.T) {
-	for _, height := range []float32{4, 12, 42} {
+	for _, height := range []float32{4, 12, 50} {
 		t.Run(string(rune('A'+int(height))), func(t *testing.T) {
 			s, now := fallSession(t, height)
 			before := s.char.CurrentHP
@@ -60,7 +61,7 @@ func TestAuthoritativeLandingDamagesOnceAndCanKill(t *testing.T) {
 			if s.char.CurrentHP != remaining {
 				t.Fatal("landing applied twice")
 			}
-			if height >= 40 && (!s.dead || s.deathLoss != -1 || len(s.damageLedger) != 0) {
+			if height >= 46 && (!s.dead || s.deathLoss != -1 || len(s.damageLedger) != 0) {
 				t.Fatal("environmental lethal fall not handled safely")
 			}
 		})
@@ -149,7 +150,7 @@ func TestGMTurboFallKeepsGravityAndHealth(t *testing.T) {
 		{"ordinary player", false, true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			s, now := fallSession(t, 42)
+			s, now := fallSession(t, 50)
 			before := s.char.CurrentHP
 			s.isAdmin, s.gmTurbo = tc.admin, tc.turbo
 			finishTestFall(s, now)
@@ -164,5 +165,26 @@ func TestGMTurboFallKeepsGravityAndHealth(t *testing.T) {
 				t.Fatal("normal lethal fall was ignored")
 			}
 		})
+	}
+}
+
+// A destination above the floor (a portal volume, /cmove) is settled for free
+// once; a later real fall still hurts.
+func TestArrivalSettlingLandingIsFree(t *testing.T) {
+	s, now := fallSession(t, 20)
+	before := s.char.CurrentHP
+	s.fallGrace = now.Add(fallSettleWindow)
+	finishTestFall(s, now.Add(-time.Second))
+	if s.char.CurrentHP != before || !s.fallGrace.IsZero() {
+		t.Fatalf("arrival settling hurt: HP %d want %d grace %v", s.char.CurrentHP, before, s.fallGrace)
+	}
+	s.char.PosY = 20
+	s.movement = playerMovement{}
+	if err := s.initPlayerMovement(now); err != nil {
+		t.Fatal(err)
+	}
+	finishTestFall(s, now)
+	if s.char.CurrentHP >= before {
+		t.Fatal("a later real fall caused no damage")
 	}
 }

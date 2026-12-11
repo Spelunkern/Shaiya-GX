@@ -7,13 +7,18 @@ import (
 	"math"
 )
 
-// GX rule: six safe units; half the previous quadratic damage, capped at max HP.
+// GX rule: eight safe units; 40% of the quadratic curve over 24 units, capped at max HP.
+const (
+	fallSafeDrop = 8
+	fallScale    = .4
+)
+
 func fallDamage(drop float32, maxHP uint32) uint32 {
-	if drop <= 6 || math.IsNaN(float64(drop)) || math.IsInf(float64(drop), 0) {
+	if drop <= fallSafeDrop || math.IsNaN(float64(drop)) || math.IsInf(float64(drop), 0) {
 		return 0
 	}
-	fraction := float64(drop-6) / 24
-	return uint32(math.Ceil(float64(maxHP) * min(.5*fraction*fraction, 1)))
+	fraction := float64(drop-fallSafeDrop) / 24
+	return uint32(math.Ceil(float64(maxHP) * min(fallScale*fraction*fraction, 1)))
 }
 func (s *Session) applyFallDamage(drop float32) {
 	// Only GM turbo cancels fall damage; "attack on" does not protect from it.

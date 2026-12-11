@@ -115,6 +115,7 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 	s.clearView(!changedMap)
 	ch.MapID, ch.PosX, ch.PosY, ch.PosZ = mapID, x, y, z
 	s.movement = playerMovement{mapID: mapID, ladder: s.movement.ladder}
+	s.fallGrace = time.Now().Add(fallSettleWindow)
 	if err := s.initPlayerMovement(time.Now()); err != nil {
 		return false
 	}

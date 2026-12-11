@@ -45,6 +45,7 @@ type Session struct {
 	awaitingMapLoad   bool
 	loadingUntil      time.Time // the client's loading screen is up
 	gmMapLanding      gmMapLanding
+	fallGrace         time.Time // arrival settling: the first landing before this is free
 	gmPortalBlocked   bool
 	inputReads        *netx.RateLimiter
 	lastInputTick     time.Time
@@ -910,6 +911,7 @@ func (s *Session) selectCharacter(id uint32) {
 	}
 	s.speedKnown = false
 	s.movement = playerMovement{}
+	s.fallGrace = time.Now().Add(fallSettleWindow)
 	s.oxygen = oxygenState{}
 	s.elements = elementRuntime{}
 	// GMs start transparent and unattackable (the original admin switches).

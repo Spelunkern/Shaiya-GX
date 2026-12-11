@@ -9,16 +9,18 @@ Fall damage is a GX rule, chosen independently of native EP5 damage formulas.
 The world server tracks the highest point of an airborne interval and evaluates
 its vertical drop once a solid supported landing is reached.
 
-- Drops up to six world units cause no damage; normal jumps remain harmless.
-- Above six units, damage is `ceil(maxHP * min(0.5 * ((drop - 6) / 24)^2, 1))`.
-- A 12-unit drop takes about 3.125% of maximum HP; 18 takes 12.5%; 24 takes 28.125%.
-- At thirty units damage is 50% of maximum HP; around forty units it reaches
-  maximum HP and can kill. This halves the previous uncapped damage curve.
+- Drops up to eight world units cause no damage; normal jumps remain harmless.
+- Above eight units, damage is `ceil(maxHP * min(0.4 * ((drop - 8) / 24)^2, 1))`.
+- A 12-unit drop takes about 1.1% of maximum HP; 20 takes 10%; 32 takes 40%.
+- At forty units damage is about 72% of maximum HP; around forty-six units it
+  reaches maximum HP and can kill.
 - Damage is capped to current HP. Actual damage uses current server stats,
   ends stealth and cancels preparation. Existing GM immunity remains effective.
 
 Entry/teleport initialization does not carry an earlier fall into the new
-position. Falls are armed only after server-observed support; a character
+position. The first landing within five seconds of a teleport (portal, `/cmove`,
+GM map click) or of entering the world is free: a destination can sit above the
+floor, and settling onto it is not a fall. Falls are armed only after server-observed support; a character
 initially loading above ground does not receive spawn-settling damage. Entering
 deep water clears the tracked drop instead of treating swimming as a hard
 landing. Landings clear their interval before applying damage, so repeated

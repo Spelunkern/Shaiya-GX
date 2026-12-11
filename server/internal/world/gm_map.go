@@ -49,6 +49,7 @@ func (s *Session) confirmGMMapLanding(at proto.MapPosition, now time.Time) {
 	s.gmMapLanding = gmMapLanding{}
 	s.char.PosY = at.Y
 	s.movement = playerMovement{}
+	s.fallGrace = now.Add(fallSettleWindow)
 	_ = s.initPlayerMovement(now)
 	s.syncPlayer()
 	s.savePosition()

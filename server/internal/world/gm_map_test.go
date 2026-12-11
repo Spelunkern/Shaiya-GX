@@ -42,6 +42,7 @@ func TestGMMapClickLandingResetsFallBaseline(t *testing.T) {
 	// Fall damage after a new real drop still applies to this GM.
 	s.char.PosY = 45
 	s.movement = playerMovement{}
+	s.fallGrace = time.Time{}
 	finishTestFall(s, now.Add(2*time.Second))
 	if s.char.CurrentHP >= before {
 		t.Fatal("landing granted lasting fall immunity")
