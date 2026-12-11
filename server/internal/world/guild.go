@@ -458,6 +458,7 @@ func (g *guild) fire(log *logx.Logger, alreadyDeleted ...bool) {
 		}
 	}
 
+	guildDuelDisbandLocked(g)
 	g.send(guildStatus(guildStatusDisband, 0), "0x0D0C guild disbanded", nil)
 	for id, m := range g.members {
 		if m.player != nil {

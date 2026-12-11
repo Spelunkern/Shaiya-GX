@@ -81,7 +81,7 @@ func (s *State) applyGuildDuel(p []byte) error {
 			if leave.Result == 3 && d.Active && !s.Self.Dead {
 				d.deathLeavePending = true
 			}
-			d.Active = false
+			d.Active, d.Phase = false, DuelNone // out of it; 0x2505 still follows
 		}
 	}
 	return nil

@@ -169,6 +169,19 @@ func (a *App) mixRiskMusic(targets []audio.LoopTarget, active bool) []audio.Loop
 	return append(targets, audio.LoopTarget{File: m.riskTrack, Gain: .72, Music: true})
 }
 
+// mixDuelMusic replaces the map and risk music for the length of a duel.
+func (a *App) mixDuelMusic(targets []audio.LoopTarget) []audio.LoopTarget {
+	if a.arc == nil || !a.duelMusicActive() {
+		return targets
+	}
+	file := a.audioPath("bgm_vs.ogg", true)
+	if _, ok := a.arc.Lookup(file); !ok {
+		return targets
+	}
+	targets = slices.DeleteFunc(slices.Clone(targets), func(t audio.LoopTarget) bool { return t.Music })
+	return append(targets, audio.LoopTarget{File: file, Gain: .72, Music: true})
+}
+
 func (a *App) updateMapAudio() {
 	m := &a.mapAudio
 	var w *world.WLD
@@ -198,6 +211,9 @@ func (a *App) updateMapAudio() {
 		}
 	}
 	targets := m.targets
+	if w != nil {
+		targets = a.mixDuelMusic(targets)
+	}
 	if w != nil && a.weatherForView() == proto.WeatherRain {
 		targets = append(targets, audio.LoopTarget{File: a.audioPath("Rain.wav", false), Gain: .6})
 	}

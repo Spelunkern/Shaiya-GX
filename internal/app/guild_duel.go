@@ -1,8 +1,6 @@
 package app
 
 import (
-	"fmt"
-	"math"
 	"strings"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
@@ -12,8 +10,8 @@ import (
 )
 
 type guildDuelView struct {
-	requestSerial               uint64
-	inviteUntil, countdownUntil float64
+	requestSerial uint64
+	inviteUntil   float64
 }
 
 func (a *App) confirmedGuildDuel(p []byte) {
@@ -21,35 +19,64 @@ func (a *App) confirmedGuildDuel(p []byte) {
 		return
 	}
 	d, v := &a.state.GuildDuel, &a.guildDuel
-	switch proto.Op(p) {
-	case proto.GuildDuelRequest:
-		if d.Phase == game.DuelIncoming {
-			v.inviteUntil = a.clock + 10
-		}
-	case proto.GuildDuelAnswer:
-		if d.Response.Result != 1 {
-			if a.guildDuelMessage != nil {
-				a.guildDuelMessage.Visible = false
-			}
-			a.questMessageID(12120)
-		}
-	case proto.GuildDuelCountdown:
-		v.countdownUntil = a.clock + 5
-		a.duel.guildEffect = a.startDuelEffect("Effect/Guild.EFT", a.state.GuildDuel.CenterX, a.state.GuildDuel.CenterZ)
+	hide := func() {
 		if a.guildDuelMessage != nil {
 			a.guildDuelMessage.Visible = false
 		}
-	case proto.GuildDuelStart:
-		a.questMessageID(12121)
-	case proto.GuildDuelLeave:
-		if d.LastLeave.Player == a.state.SelfID {
-			a.questMessageID(12122)
+	}
+	player := func(id uint32) map[string]string { return map[string]string{"p": a.duelPlayerName(id)} }
+	switch proto.Op(p) {
+	case proto.GuildDuelRequest: // 0x562d00
+		if d.Phase == game.DuelIncoming {
+			v.inviteUntil = a.clock + 10
+		} else {
+			a.duelSay(7, 5340, map[string]string{"p": a.duelPlayerName(a.state.SelfID), "t": a.duelPlayerName(d.Opponent)})
 		}
-	case proto.GuildDuelResult:
-		if d.Outcome == 1 {
-			a.questMessageID(12123)
-		} else if d.Outcome == 2 {
-			a.questMessageID(12124)
+	case proto.GuildDuelAnswer: // 0x562dd0
+		id := d.Response.Player
+		_, seen := a.state.Entities[id]
+		switch {
+		case d.Response.Result == 0 && seen:
+			a.duelSay(7, 5341, player(id))
+		case d.Response.Result == 0:
+			a.duelSay(7, 5342, nil)
+		case d.Response.Result == 2 && seen:
+			a.duelSay(7, 5343, player(id))
+		case d.Response.Result == 2:
+			a.duelSay(7, 5344, nil)
+		case d.Response.Result == 3 && id != a.state.SelfID:
+			a.duelSay(7, 5345, nil)
+		default:
+			return
+		}
+		hide()
+		a.playUISound("ui_error001.ogg")
+	case proto.GuildDuelCountdown:
+		a.duel.countdownUntil, a.duel.countdownSaid = a.clock+5, 0
+		a.duel.guildEffect = a.startDuelEffect("Effect/Guild.EFT", d.CenterX, d.CenterZ)
+		hide()
+	case proto.GuildDuelStart:
+		a.duelSay(0, 5316, nil)
+	case proto.GuildDuelLeave: // 0x421e00 and, for deaths, 0x42278d
+		id, self := d.LastLeave.Player, d.LastLeave.Player == a.state.SelfID
+		own, other := 5332, 5333
+		if d.LastLeave.Result == 3 {
+			own, other = 5337, 5338
+		}
+		if self {
+			a.duelSay(7, own, nil)
+		} else {
+			a.duelSay(7, other, player(id))
+		}
+	case proto.GuildDuelResult: // 0x421f90
+		name := a.state.Guild.Name
+		if d.Outcome == 2 {
+			name = a.state.Guild.Directory[d.OpponentGuild].Name
+		}
+		if d.Outcome == 1 || d.Outcome == 2 {
+			a.duelSay(7, 5317, map[string]string{"b": name})
+		} else {
+			a.duelSay(7, 5312, nil)
 		}
 	}
 }
@@ -62,12 +89,12 @@ func (a *App) updateGuildDuelInvite(in *platform.Input, w, h int) bool {
 	if d.RequestSerial != v.requestSerial {
 		v.requestSerial = d.RequestSerial
 		if d.Phase == game.DuelIncoming {
-			name := a.msg.Format(12296, map[string]string{"v": fmt.Sprint(d.Opponent)})
-			if e := a.state.Entities[d.Opponent]; e != nil && e.Shape != nil && e.Shape.Name != "" {
-				name = e.Shape.Name
-			}
 			a.playUISound("ui_party001.ogg") // native 0x572e92 and friends: an incoming request
-			a.guildDuelMessage.Open(name+" challenges your guild. Accept?", true)
+			id := 5340
+			if a.msg.Lookup(id) == "" {
+				id = duelRows[id]
+			}
+			a.guildDuelMessage.Open(a.msg.Format(id, map[string]string{"p": a.duelPlayerName(d.Opponent), "t": a.duelPlayerName(a.state.SelfID)}), true)
 			if v.inviteUntil == 0 {
 				v.inviteUntil = a.clock + 10
 			}
@@ -121,12 +148,4 @@ func (a *App) guildDuelCommand(text string) bool {
 		a.backToLoginID(12119)
 	}
 	return true
-}
-
-func (a *App) drawGuildDuel(w, h int) {
-	if a.state == nil || a.state.GuildDuel.Phase != game.DuelCounting || !a.state.GuildDuel.Active {
-		return
-	}
-	seconds := max(0, int(math.Ceil(a.guildDuel.countdownUntil-a.clock)))
-	a.font.Draw(a.sprites, a.msg.Format(12301, map[string]string{"v": fmt.Sprint(seconds)}), w/2-75, 120, white, 200)
 }

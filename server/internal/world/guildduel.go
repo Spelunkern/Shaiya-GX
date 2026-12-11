@@ -32,7 +32,7 @@ import (
 //     cancel with 0x2502 3.
 //
 // CGuild::GuildPvPWin / GuildPvPLoss (guild points) have no caller in
-// EP4.5 and are not modeled. A disband during a guild duel is not handled.
+// EP4.5 and are not modeled. GX also ends the duel of a disbanded guild.
 
 const (
 	gduelNone      = 0
@@ -203,21 +203,39 @@ func (s *Session) guildDuelAnswer(accept bool) {
 	mine, theirs := guildPlayers(g), guildPlayers(rg)
 	duelMu.Lock()
 	defer duelMu.Unlock()
+	// GX: when both leaders are GMs, GMs join despite /char off or /attack off,
+	// and are not invulnerable for its length.
+	gmPair := me.IsAdmin && r.IsAdmin
 	enroll := func(x *guild, players []*ConnectedPlayer) {
 		x.gd.count = 0
 		for _, p := range players {
 			px, pz := p.PositionXZ()
-			if p.immune.Load() || p.hidden.Load() || p.MapID() != x.gd.mapID || DistanceXZ(px, pz, center[0], center[1]) >= duelRange {
+			gm := gmPair && p.IsAdmin
+			if !gm && (p.immune.Load() || p.hidden.Load()) || p.MapID() != x.gd.mapID || DistanceXZ(px, pz, center[0], center[1]) >= duelRange {
 				p.duel.gOpp, p.duel.gJoined, p.duel.gActive = 0, false, false
 				continue
 			}
 			p.duel.gOpp, p.duel.gCenter, p.duel.gJoined, p.duel.gActive = x.gd.oppGuild, center, true, true
+			p.gmDuel.Store(gm)
 			p.queueDuelEnd(pendingDuelEnd{ledger: true})
 			x.gd.count++
 		}
 	}
 	enroll(g, mine)
 	enroll(rg, theirs)
+	// A side with nobody inside the circle could never lose: EP4.5 leaves both
+	// guilds stuck, GX cancels.
+	if g.gd.count == 0 || rg.gd.count == 0 {
+		frame := duelResult(0x2502, 3, 0)
+		for _, p := range append(append([]*ConnectedPlayer{}, mine...), theirs...) {
+			if p.duel.gJoined || p == me || p == r {
+				p.Send(frame, "0x2502 guild duel cancelled")
+				leaveGuildDuelLocked(p)
+			}
+		}
+		g.gd, rg.gd = guildDuel{}, guildDuel{}
+		return
+	}
 	r.Send(duelResult(0x2502, 1, me.CharacterID), "0x2502 guild duel accepted")
 	start := func(opp uint32) []byte {
 		return duelPacket(0x2503, func(w *packet.Writer) { w.F32(center[0]); w.F32(center[1]); w.U32(opp) })
@@ -331,24 +349,64 @@ func pvpUserLeave(g, og *guild, p *ConnectedPlayer, reason uint8) {
 	sendPvPLocked(mine, note, "0x2506 guild duel member out", false)
 	if g.gd.count > 0 && !leaderLeft {
 		p.duel.gOpp, p.duel.gActive = 0, false
+		p.gmDuel.Store(false)
 		p.queueDuelEnd(pendingDuelEnd{ledger: true, debuffs: true, stopAttack: true})
 		return
 	}
-	clear := func(players []*ConnectedPlayer, result uint8) {
-		frame := duelByte(0x2505, result)
-		for _, x := range players {
-			if x.duel.gJoined {
-				x.Send(frame, "0x2505 guild duel result")
-			}
-			if x.duel.gJoined || x.duel.gOpp != 0 {
-				x.duel.gOpp, x.duel.gJoined, x.duel.gActive = 0, false, false
-				x.queueDuelEnd(pendingDuelEnd{ledger: true, debuffs: true, stopAttack: true})
-			}
+	finishGuildDuelLocked(theirs, 1)
+	finishGuildDuelLocked(mine, 2)
+	leaveGuildDuelLocked(p)
+	g.gd, og.gd = guildDuel{}, guildDuel{}
+}
+
+func leaveGuildDuelLocked(p *ConnectedPlayer) {
+	p.duel.gOpp, p.duel.gJoined, p.duel.gActive = 0, false, false
+	p.gmDuel.Store(false)
+}
+
+// finishGuildDuelLocked sends one side its result and releases its members.
+func finishGuildDuelLocked(players []*ConnectedPlayer, result uint8) {
+	frame := duelByte(0x2505, result)
+	for _, x := range players {
+		if x.duel.gJoined {
+			x.Send(frame, "0x2505 guild duel result")
+		}
+		if x.duel.gJoined || x.duel.gOpp != 0 {
+			leaveGuildDuelLocked(x)
+			x.queueDuelEnd(pendingDuelEnd{ledger: true, debuffs: true, stopAttack: true})
 		}
 	}
-	clear(theirs, 1)
-	clear(mine, 2)
-	p.duel.gOpp, p.duel.gJoined, p.duel.gActive = 0, false, false
+}
+
+// guildDuelDisbandLocked ends the duel of a guild about to disappear (guildMu
+// held): a pending request is cancelled, a running duel goes to the other side.
+func guildDuelDisbandLocked(g *guild) {
+	duelMu.Lock()
+	defer duelMu.Unlock()
+	og := guildsByID[g.gd.oppGuild]
+	if g.gd.state == gduelNone || og == nil {
+		return
+	}
+	members := func(x *guild) (out []*ConnectedPlayer) {
+		for _, m := range x.members {
+			if m.player != nil {
+				out = append(out, m.player)
+			}
+		}
+		return out
+	}
+	if g.gd.state == gduelAsking || g.gd.state == gduelAsked {
+		frame := duelResult(0x2502, 3, 0)
+		for _, p := range append(members(g), members(og)...) {
+			if p.duel.gOpp != 0 {
+				p.Send(frame, "0x2502 guild duel cancelled")
+				leaveGuildDuelLocked(p)
+			}
+		}
+	} else {
+		finishGuildDuelLocked(members(og), 1)
+		finishGuildDuelLocked(members(g), 2)
+	}
 	g.gd, og.gd = guildDuel{}, guildDuel{}
 }
 

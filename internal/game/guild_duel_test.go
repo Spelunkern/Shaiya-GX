@@ -40,7 +40,7 @@ func TestGuildDuelPhasesAndParticipantLeave(t *testing.T) {
 	w = proto.NewWriter(proto.GuildDuelLeave)
 	w.U8(3)
 	w.U32(10)
-	if _, err := s.Apply(w.Bytes()); err != nil || s.GuildDuel.Active || s.GuildDuel.Phase != DuelFighting {
+	if _, err := s.Apply(w.Bytes()); err != nil || s.GuildDuel.Active || s.GuildDuel.Phase != DuelNone {
 		t.Fatal("participant leave", err)
 	}
 	w = proto.NewWriter(proto.GuildDuelResult)
