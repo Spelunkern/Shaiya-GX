@@ -2,9 +2,24 @@
 
 This log records delivered changes and data-package updates. Client data is hosted separately on Drive; changing it does not automatically produce a new executable release.
 
-## Unreleased
+## gx-v0.1.33
 
 - Vulkan 1.3 is now the only renderer. The OpenGL 3.3 and Direct3D 11 renderers and the renderer option were removed; revision `5852969` is the last one that includes them.
+- The auction listing form matches the original: docked inventory, unit amount window, three-day default and native notices. The duration list opens from its whole field and follows the pointer.
+- Duels use the trade window layout with the original messages, effects, music and cleanup. Mounted players cannot challenge, and a wagered item that moves or changes leaves the offer. Guild duels follow the original too.
+- Trade has separate ready and confirmation buttons, resets consent when an offer changes, opens beside the inventory and requires the original range.
+- Account-bound and character-bound items are enforced on drops, trades, duels, markets, auctions and storage.
+- Portals follow the level range of the map data, for GMs too, and report a refusal.
+- Clicking picks loot, then NPCs, monsters and players, using the original player click area. Selecting a dead player works by clicking the spirit.
+- Shop and forge operations require being near the NPC. Opening a player market requires its left-click menu.
+- Skills are learned one level at a time. Action cadence recovers when a skill request is rejected.
+- Warehouse Call reopens without spending another item, and the warehouse opens on the first bag.
+- Effects: NPC bodies no longer cover them, world effects draw over blended grass, and level ups keep their sound and effect during large area kills.
+- Other players' HP bars show their buffed values, and a killed player's bar reaches zero. Corpses show as dead to players who arrive later.
+- Mount, NPC dialogue, quest and button sounds match the original. The mounted name plate and the seated name height are corrected.
+- The map ID appears next to the map coordinates.
+- Smaller fixes: memo icons and boxes, deleted friends, chat prefix channel, request prompts that froze input, target key during attacks, options window movement, bag items held by a window and loading screen entry.
+- Thanks to [Peaceofmind61](https://github.com/Peaceofmind61) for PRs [#85](https://github.com/Spelunkern/Shaiya-GX/pull/85) to [#93](https://github.com/Spelunkern/Shaiya-GX/pull/93).
 
 ## gx-v0.1.32
 

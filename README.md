@@ -22,7 +22,8 @@ The [gx-v0.1.32 complete portable build](https://drive.google.com/file/d/1DzgA49
 bundles the Windows and Linux clients, GX Server, game data, a development
 database for local play, and tools including GX Studio. Everything is ready
 to use after extraction. You can get started without building from source
-or setting up a separate database. The latest GitHub packages include the current client binaries and the
+or setting up a separate database. This download is gx-v0.1.32; apply the
+latest GitHub release over it to get the current client and server. The latest GitHub packages include the current client binaries and the
 distributable GX Server, development database and server maps.
 
 1. Extract the entire package to a writable folder. Keep `Client/` and
@@ -97,7 +98,7 @@ folder. Allow about 2 GB for the client and standard game data. The complete
 portable package also includes the server and tools and requires additional space.
 Memory and frame rate vary with resolution, graphics settings and crowd size.
 
-Releases up to gx-v0.1.32 also offered OpenGL 3.3 and Direct3D 11 renderers.
+Since gx-v0.1.33 Vulkan is the only renderer. Releases up to gx-v0.1.32 also offered OpenGL 3.3 and Direct3D 11 renderers.
 Their code remains in the history: revision `5852969` is the last one with all
 three, for anyone who wants to continue them.
 
