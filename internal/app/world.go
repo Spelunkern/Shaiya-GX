@@ -61,6 +61,7 @@ type worldView struct {
 	uiRightWindow               bool // the owned right press landed on a window, so holding it orbits the camera
 	npcs                        map[uint32]*npcActor
 	npcDrawEffects              []*scene.Effect
+	effectsLast                 bool // draw them after the blended grass
 	mapID                       uint16
 	gmPortalBlocked             bool
 	portalAt                    int // 1-based index of the portal already requested; 0 for none
@@ -1048,6 +1049,9 @@ func (a *App) drawWorldView(w, h int) {
 		v.world.PrepareMapEffects(s, eye)
 	}
 	v.draws.Reflected = render.DrawCalls() - beforeReflection
+	// The blended grass writes over effects drawn before it, which keep no
+	// depth. Without water in view the effects can simply follow it.
+	v.effectsLast = !surfaceVisible
 	a.drawWorldContents(eye, underwater)
 	if s.WaterReflection != nil && !s.WaterBelow && v.world.HasWaterNormals() {
 		// Refraction has a shorter displacement than reflection and can use
@@ -1062,6 +1066,12 @@ func (a *App) drawWorldView(w, h int) {
 	v.world.DrawTranslucentVANI(s)
 	v.draws.MapTranslucent = render.DrawCalls() - beforeVANI
 	v.draws.WorldGeometry += v.draws.MapTranslucent
+	if v.effectsLast {
+		v.effectsLast = false
+		if !a.editorPreview {
+			a.drawWorldEffects()
+		}
+	}
 	for _, e := range v.waterPresentation.effects {
 		e.Draw(s)
 	}
@@ -1109,7 +1119,6 @@ func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 		return
 	}
 	a.beginRemoteEffects()
-	defer func() { v.remoteEffects.active = false }()
 	a.drawGroundItems()
 	// Own and Other Enchant Effects: the flag is read when each actor is
 	// drawn or queued, so set it before each group.
@@ -1121,6 +1130,15 @@ func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 	a.drawMonsters()
 	a.drawTransforms()
 	a.drawNPCs()
+	if !v.effectsLast {
+		a.drawWorldEffects()
+	}
+}
+
+// drawWorldEffects is the effect pass of the frame begun by drawWorldContents.
+func (a *App) drawWorldEffects() {
+	v, s := a.wv, a.scene3d
+	defer func() { v.remoteEffects.active = false }()
 	a.drawRunEffects()
 	a.drawCastEffects()
 	a.drawResolvedEffects()
