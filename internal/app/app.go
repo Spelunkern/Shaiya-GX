@@ -333,9 +333,10 @@ type App struct {
 	world *session.World
 	state *game.State
 
-	clock    float64
-	oxygenAt float64
-	frameDT  float64
+	clock     float64
+	uiClickAt float64
+	oxygenAt  float64
+	frameDT   float64
 
 	connection *connectionAttempt
 	Quit       bool
@@ -741,6 +742,7 @@ func (a *App) uploadInterfaceTexture(texture img.Texture) (*render.Texture, erro
 func (a *App) Update(in *platform.Input, w, h int, dt float64) {
 	input := *in
 	input.WindowClosed = a.playWindowSound
+	input.ButtonClicked = a.playUI
 	in = &input
 	started := time.Now()
 	defer func() { a.performance.updateCPU = time.Since(started) }()

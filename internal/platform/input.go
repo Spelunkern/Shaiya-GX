@@ -82,6 +82,7 @@ type Input struct {
 	ReadClipboard    func() string
 	WriteClipboard   func(string)
 	WindowClosed     func() // presentation callback for native close controls
+	ButtonClicked    func() // presentation callback for every other button
 	Shift            bool
 	MiddlePressed    bool    // middle button pressed this frame
 	Released         string  // released A..Z, for native double-tap controls
@@ -108,6 +109,12 @@ func (in *Input) HasKey(k Key) bool {
 func (in *Input) NotifyWindowClosed() {
 	if in.WindowClosed != nil {
 		in.WindowClosed()
+	}
+}
+
+func (in *Input) NotifyButtonClicked() {
+	if in.ButtonClicked != nil {
+		in.ButtonClicked()
 	}
 }
 

@@ -239,8 +239,11 @@ func (a *App) playUISound(name string) {
 	a.audioError(file, a.sound.Play(file, .6))
 }
 
+// playUI is the button click, once per frame even when a handler asks again
+// for what the button itself already announced.
 func (a *App) playUI() {
-	if a.sound != nil {
+	if a.sound != nil && (a.clock == 0 || a.uiClickAt != a.clock) {
+		a.uiClickAt = a.clock
 		a.audioError("Sound/ui_button001.ogg", a.sound.Play("Sound/ui_button001.ogg", 0.4))
 	}
 }

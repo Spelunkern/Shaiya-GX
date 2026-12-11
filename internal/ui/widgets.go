@@ -81,6 +81,8 @@ func (b *Button) Update(in *platform.Input) bool {
 		}
 		if b.closesWindow {
 			in.NotifyWindowClosed()
+		} else {
+			in.NotifyButtonClicked() // ui_button001, native sound 0x1e
 		}
 	}
 	return clicked
