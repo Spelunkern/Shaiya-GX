@@ -165,6 +165,13 @@ func (s *Session) handleGuildBankMove(srcBag, srcSlot, destBag, destSlot uint8) 
 
 }
 
+// guildBankAccepts: known items only, no quest items (real type 27) and no
+// ReqOg (bound) items.
+func guildBankAccepts(it db.Item) bool {
+	d := db.MustDefs().Item(it.Type, it.TypeID)
+	return d != nil && realType(d.Type) != 27 && d.ReqOg == 0
+}
+
 // guildBankDeposit is ItemBagToGuildBank: not from the equipment, no quest
 // items (real type 27) nor ReqOg items; a taken slot only for admins (swap).
 func (s *Session) guildBankDeposit(g *guild, rank, bag, slot, dest uint8) {
@@ -176,8 +183,7 @@ func (s *Session) guildBankDeposit(g *guild, rank, bag, slot, dest uint8) {
 	if i < 0 {
 		return
 	}
-	d := db.MustDefs().Item(s.items[i].Type, s.items[i].TypeID)
-	if d == nil || realType(d.Type) == 27 || d.ReqOg != 0 {
+	if !guildBankAccepts(s.items[i]) {
 		return
 	}
 	if !s.guildBankCheck(g, rank, dest, false) {
@@ -224,8 +230,8 @@ func (s *Session) guildBankWithdraw(g *guild, rank, src, bag, slot uint8) {
 	if ch.Money < fee {
 		return
 	}
-	// The swap would deposit the bag item.
-	if j := findItem(s.items, bag, slot); j >= 0 && (realType(s.items[j].Type) == 27 || itemBound(s.items[j]) != 0) {
+	// The swap deposits the bag item, so it passes the deposit's rules.
+	if j := findItem(s.items, bag, slot); j >= 0 && !guildBankAccepts(s.items[j]) {
 		return
 	}
 	taken := *it
