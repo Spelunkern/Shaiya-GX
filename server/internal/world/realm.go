@@ -16,6 +16,7 @@ type realmState struct {
 	shards               map[uint16]*mapShard
 	gridsMu              sync.RWMutex
 	grids                map[uint16]mapGrid
+	ladders              map[uint16][][3]float32 // svmap ladder bases by real map, guarded by gridsMu
 	nextNpcID, nextMobID atomic.Uint32
 	nextMapItem          atomic.Uint32
 	registryMu           sync.RWMutex

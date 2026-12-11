@@ -90,6 +90,7 @@ type svmapLoad struct {
 	mapSize  uint32
 	cellSize uint32
 	mask     []byte
+	ladders  [][3]float32
 	entities MapEntities
 }
 
@@ -137,6 +138,7 @@ func LoadSvmaps(log *logx.Logger) error {
 			continue
 		}
 		RegisterMapGrid(uint16(id), load.mapSize, load.mask)
+		registerMapLadders(uint16(id), load.ladders)
 		valid := load.entities.Mobs[:0]
 		skipped := 0
 		for i := range load.entities.Mobs {
@@ -195,8 +197,17 @@ func loadSvmapFile(mapID uint16, path string, defs *db.Defs) (svmapLoad, error) 
 	if err != nil {
 		return load, err
 	}
-	if _, err := r.take(ladders * 12); err != nil {
+	raw, err := r.take(ladders * 12)
+	if err != nil {
 		return load, err
+	}
+	// One point per climbable object, at its base, in the client's guide order.
+	for i := range ladders {
+		var p [3]float32
+		for axis := range p {
+			p[axis] = math.Float32frombits(binary.LittleEndian.Uint32(raw[i*12+axis*4:]))
+		}
+		load.ladders = append(load.ladders, p)
 	}
 	if load.entities.Mobs, err = readMonsterAreas(r, load.mapSize, load.mask, defs); err != nil {
 		return load, err

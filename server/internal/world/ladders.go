@@ -47,16 +47,15 @@ func (s *Session) notifyLadder() {
 
 // nearLadder bounds a climbing position by the native ladder placement.
 func (s *Session) nearLadder(index int, x, y, z float32) bool {
-	ladders := mapgeometry.NativeLadders(realMap(s.char.MapID))
-	if index < 0 || index >= len(ladders) {
+	points := mapLadders(realMap(s.char.MapID))
+	if index < 0 || index >= len(points) {
 		return false
 	}
-	l := ladders[index]
-	low, high := min(l.Bottom[1], l.Top[1])-1.5, max(l.Bottom[1], l.Top[1])+2.5
-	if y < low || y > high {
+	p := points[index]
+	if y < p[1]-1.5 || y > p[1]+ladderHeight {
 		return false
 	}
-	return segmentDistance(l.Bottom, l.Top, x, z) <= float64(l.Width)/2+1.5
+	return math.Hypot(float64(x-p[0]), float64(z-p[2])) <= ladderReach
 }
 
 func (s *Session) handleLadder(p []byte) {
@@ -90,9 +89,12 @@ func (s *Session) handleLadder(p []byte) {
 		return
 	}
 	if !m.ladder.Active || m.ladder.Index != index {
-		ladders := mapgeometry.NativeLadders(realMap(s.char.MapID))
-		normal := ladders[index].Normal
-		m.direction = uint16(int(math.Atan2(-float64(normal[0]), -float64(normal[2])) * 65536 / (2 * math.Pi)))
+		// Original maps also know the guide's facing; other maps keep the
+		// facing the client reported.
+		if ladders := mapgeometry.NativeLadders(realMap(s.char.MapID)); index < len(ladders) {
+			normal := ladders[index].Normal
+			m.direction = uint16(int(math.Atan2(-float64(normal[0]), -float64(normal[2])) * 65536 / (2 * math.Pi)))
+		}
 		m.jumping, m.falling = false, false
 		s.cancelMove()
 		s.autoAttack = false
@@ -110,3 +112,25 @@ func (s *Session) handleLadder(p []byte) {
 	}
 	s.notifyLadder()
 }
+
+func registerMapLadders(mapID uint16, points [][3]float32) {
+	realm.gridsMu.Lock()
+	if realm.ladders == nil {
+		realm.ladders = map[uint16][][3]float32{}
+	}
+	realm.ladders[mapID] = points
+	realm.gridsMu.Unlock()
+}
+
+func mapLadders(mapID uint16) [][3]float32 {
+	realm.gridsMu.RLock()
+	defer realm.gridsMu.RUnlock()
+	return realm.ladders[mapID]
+}
+
+// Guides of the original maps are at most 25 units tall; the server bounds
+// the climb by speed, so the base point alone says where a ladder stands.
+const (
+	ladderReach  = 3.5
+	ladderHeight = 27
+)

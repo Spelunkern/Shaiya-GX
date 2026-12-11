@@ -46,11 +46,19 @@ heartbeats expire after one second; teleport, map entry and death reset climbing
 - Existing native movement opcodes, coordinates and flag meanings are unchanged.
   Client and server must be updated together.
 
-The small embedded `internal/mapgeometry/native_ladders.json` contains only 71
-derived placement facts across 12 original maps, not models or textures. It lets
-the server validate the same guides without requiring client assets or rebuilding
-the large navigation resources. The client derives guides from its own loose
-WLD/Object assets; an integration check compares them with the server catalog.
+The server knows ladders from the map's `.svmap`: its ladder list holds one point
+per climbable WLD object, at the object's base and in the same order as the
+client's guides (checked on all 12 original maps that have ladders). A climb is
+accepted while the character is within 3.5 units of that point horizontally and
+between 1.5 below and 27 above it (the tallest original guide is 25); vertical
+speed is bounded by the server separately. A map with new ladders therefore needs
+a matching `.svmap` point for each ladder object, in object order.
+
+The small embedded `internal/mapgeometry/native_ladders.json` contains 71 derived
+placement facts across the 12 original maps. The server now reads only the
+facing of a guide from it, when the map has one; the client derives its guides
+from its own loose WLD/Object assets, and an integration check compares them with
+this catalog.
 Regenerate the catalog after an authorized map/asset change:
 
 ```sh
