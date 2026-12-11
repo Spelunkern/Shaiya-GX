@@ -60,6 +60,9 @@ var classProgressionMigration string
 //go:embed retire_cosmetic_items.sql
 var retireCosmeticItemsMigration string
 
+//go:embed starter_items.sql
+var starterItemsMigration string
+
 //go:embed battlefield_rune.sql
 var battlefieldRuneMigration string
 
@@ -278,6 +281,7 @@ var migrations = []migration{
 		WHERE MobID IN (1716,1816) AND AI=36
 		  AND AttackType1=175 AND AttackType2=257 AND AttackType3=173;
 	`},
+	{52, "starter_items_identity", starterItemsMigration},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.

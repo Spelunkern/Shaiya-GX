@@ -279,3 +279,38 @@ func TestCrypticAttackSlotMigrationIsScoped(t *testing.T) {
 		}
 	}
 }
+
+func TestStarterItemsMigrationKeepsRowsAndDropsDurability(t *testing.T) {
+	pool, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	_, err = pool.Exec(`
+		CREATE TABLE "PS_GameDefs_BaseItemsDefs" ("RowID" INTEGER NOT NULL DEFAULT 0,"Family" INTEGER NOT NULL,"Job" INTEGER NOT NULL,"ItemID" INTEGER NOT NULL,"Type" INTEGER NOT NULL,"TypeID" INTEGER NOT NULL,"Count" INTEGER NOT NULL,"Slot" INTEGER NOT NULL,"Quality" INTEGER NOT NULL);
+		INSERT INTO PS_GameDefs_BaseItemsDefs VALUES (1,0,0,5001,5,1,1,1,0),(2,0,0,25001,25,1,10,2,7);
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	step := migrations[51]
+	step.Version = 1
+	if err := migrate(t.Context(), pool, []migration{step}); err != nil {
+		t.Fatal(err)
+	}
+	var rows, quality int
+	if err := pool.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('PS_GameDefs_BaseItemsDefs') WHERE name='Quality'`).Scan(&quality); err != nil || quality != 0 {
+		t.Fatal("durability column survived", quality, err)
+	}
+	var gem int
+	if err := pool.QueryRow(`SELECT COUNT(*), MAX(Gem6) FROM PS_GameDefs_BaseItemsDefs WHERE Bag IS NULL AND Slot IS NULL`).Scan(&rows, &gem); err != nil || rows != 2 || gem != 0 {
+		t.Fatal("rows changed", rows, gem, err)
+	}
+	if _, err := pool.Exec(`INSERT INTO PS_GameDefs_BaseItemsDefs(Family,Job,ItemID,Type,TypeID,Count) VALUES (1,2,9001,9,1,1)`); err != nil {
+		t.Fatal(err)
+	}
+	var id int
+	if err := pool.QueryRow(`SELECT RowID FROM PS_GameDefs_BaseItemsDefs WHERE Family=1`).Scan(&id); err != nil || id != 3 {
+		t.Fatal("identity trigger lost", id, err)
+	}
+}

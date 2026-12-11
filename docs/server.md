@@ -91,6 +91,31 @@ character balances above that amount when the server opens the runtime.
 
 Rapture's source is now `server/` in the GX module. Commands and binaries use `gx_*`, and the advertised server name is GX Server. The legacy `Rapture_LoginLog` table and `rapture.sqlite` filenames intentionally remain, preserving compatibility. Existing clients still use the same login/world endpoints.
 
+## Starter items
+
+`PS_GameDefs_BaseItemsDefs` lists what each race and class receives when a
+character is created (edit it in GX Studio, *Starter Items*). Columns:
+
+| Column | Meaning |
+|---|---|
+| `Family`, `Job` | Race (0-3) and class. |
+| `Type`, `TypeID`, `Count` | The item and its stack size. |
+| `Bag`, `Slot` | Optional position. `Bag` 0 equips the item in equipment slot `Slot` (0-13: any slot the item's kind fits, including mount and rings); bags 1-5 carry it at `Slot` 0-23. Both empty keeps the original placement: the first item of type 1-19 becomes the weapon and the rest fill bag 1. |
+| `Gem1`-`Gem6` | Linked lapis (item IDs of type 30), 0 for none. |
+| `Craftname` | The 20-digit recreation and enchant string, empty for none. |
+
+There is no durability column. The grant does not check level, race or class,
+and whether the item can later be traded is the item's own property.
+
+A row that does not fit its position (taken, beyond range, or an item that
+does not belong in that equipment slot) is carried in the first free bag slot
+and logged. Identity is validated per part, and an invalid part is simply
+inactive (0): a lapis the item cannot take, or beyond its sockets or already
+linked; a recreation value above the item's maximum, on a stat its kind cannot
+roll, or beyond its number of distinct attributes; an enchant above the
+configured weapon or armor cap. An item that takes no recreation ignores
+`Craftname`, and stacks (`Count` above 1) carry no identity.
+
 ## Equipment condition
 
 GX equipment has no durability: attacks never wear items, legacy stored quality

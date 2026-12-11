@@ -76,30 +76,6 @@ func newCharacterPools(family, job uint8, rec, dex, wis uint16) (hp, mp, sp uint
 		uint16(min(math.MaxInt16, s+fs+uint32(dex)*5))
 }
 
-// starterItems places BaseItemsDefs as CGameData::LoadBaseItem (0x004bf800)
-// does: the configured Slot and Quality are ignored, the first item of
-// type 1..19 is equipped as the weapon (slot 5) and the rest fill bag 1.
-func starterItems(family, job uint8) []db.Item {
-	defs := db.MustDefs()
-	var out []db.Item
-	weapon, next := false, uint8(0)
-	for _, b := range defs.BaseItems[db.BaseItemKey{Family: family, Job: job}] {
-		def := defs.Item(b.Type, b.TypeID)
-		if b.Type == 0 || def == nil {
-			continue
-		}
-		it := db.Item{Type: b.Type, TypeID: b.TypeID, Quality: def.Quality, Count: max(b.Count, 1)}
-		if !weapon && b.Type <= 19 {
-			it.Bag, it.Slot, weapon = 0, weaponSlot, true
-		} else {
-			it.Bag, it.Slot = 1, next
-			next++
-		}
-		out = append(out, it)
-	}
-	return out
-}
-
 func addLevelPoints(current, perLevel uint16, levels uint32) uint16 {
 	return uint16(min(math.MaxInt16, uint32(current)+uint32(perLevel)*levels))
 }
@@ -180,13 +156,9 @@ func canEquip(ch *db.Character, def *db.ItemDef, slot uint8, items []db.Item) bo
 	return equipFailure(ch, def, slot, items) == ""
 }
 
-func equipFailure(ch *db.Character, def *db.ItemDef, slot uint8, items []db.Item) string {
-	if def == nil {
-		return "Item definition is unavailable."
-	}
-	if ch.Level < def.ReqLevel {
-		return fmt.Sprintf("Requires level %d.", def.ReqLevel)
-	}
+// slotFailure is the slot part of CUser::EnableEquipment: the item's real type
+// against the slot, and two-handed weapons against shields.
+func slotFailure(def *db.ItemDef, slot uint8, items []db.Item) string {
 	rt := realType(def.Type)
 	equippedReal := func(s uint8) (uint8, bool) {
 		if it := equippedItem(items, s); it != nil {
@@ -217,6 +189,19 @@ func equipFailure(ch *db.Character, def *db.ItemDef, slot uint8, items []db.Item
 		}
 	case ok && int(rt) != want:
 		return "This item cannot be equipped in that slot or with the other equipped items."
+	}
+	return ""
+}
+
+func equipFailure(ch *db.Character, def *db.ItemDef, slot uint8, items []db.Item) string {
+	if def == nil {
+		return "Item definition is unavailable."
+	}
+	if ch.Level < def.ReqLevel {
+		return fmt.Sprintf("Requires level %d.", def.ReqLevel)
+	}
+	if why := slotFailure(def, slot, items); why != "" {
+		return why
 	}
 	race := ch.Race
 	switch def.Country {

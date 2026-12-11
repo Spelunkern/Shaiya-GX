@@ -188,12 +188,17 @@ type StatusKey struct {
 // Status is a StatusDefs row: base max HP/SP/MP for a level and job.
 type Status struct{ HP, SP, MP uint32 }
 
-// BaseItem is a BaseItemsDefs row: an item a new character of that
-// family and job starts with, in inventory bag 1 at Slot.
+// BaseItem is a BaseItemsDefs row: an item a new character of that family and
+// job starts with. Placed rows carry their own Bag (0 equipped, 1-5 carried)
+// and Slot; the others follow the native placement. Gems and CraftName are
+// stored as written and checked against the item when the character is made.
 type BaseItem struct {
-	Type, TypeID, Slot uint8
-	Count              uint16
-	Quality            uint16
+	Type, TypeID uint8
+	Count        uint16
+	Placed       bool
+	Bag, Slot    uint8
+	Gems         [6]uint8
+	CraftName    string
 }
 
 // BaseItemKey indexes BaseItemsDefs by family (race) and job.
@@ -523,7 +528,8 @@ func loadDefs() (*Defs, error) {
 	}
 	rows.Close()
 
-	rows, err = pool.QueryContext(c, `SELECT Family, Job, Type, TypeID, Count, Slot, COALESCE(Quality,0)
+	rows, err = pool.QueryContext(c, `SELECT Family, Job, Type, TypeID, Count, Bag, Slot,
+		Gem1, Gem2, Gem3, Gem4, Gem5, Gem6, COALESCE(Craftname,'')
 		FROM PS_GameDefs_BaseItemsDefs ORDER BY RowID`)
 	if err != nil {
 		return nil, fmt.Errorf("load BaseItemsDefs: %w", err)
@@ -531,12 +537,19 @@ func loadDefs() (*Defs, error) {
 	for rows.Next() {
 		var family, job uint8
 		var b BaseItem
-		var quality int64
-		if err := rows.Scan(&family, &job, &b.Type, &b.TypeID, &b.Count, &b.Slot, &quality); err != nil {
+		var bag, slot sql.NullInt64
+		var gems [6]int64
+		if err := rows.Scan(&family, &job, &b.Type, &b.TypeID, &b.Count, &bag, &slot,
+			&gems[0], &gems[1], &gems[2], &gems[3], &gems[4], &gems[5], &b.CraftName); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("scan BaseItemsDefs: %w", err)
 		}
-		b.Quality = clampU16(quality)
+		if bag.Valid && slot.Valid && bag.Int64 >= 0 && bag.Int64 <= 5 && slot.Int64 >= 0 && slot.Int64 < 24 {
+			b.Placed, b.Bag, b.Slot = true, uint8(bag.Int64), uint8(slot.Int64)
+		}
+		for i, g := range gems {
+			b.Gems[i] = uint8(max(0, min(g, 255)))
+		}
 		k := BaseItemKey{family, job}
 		d.BaseItems[k] = append(d.BaseItems[k], b)
 	}
