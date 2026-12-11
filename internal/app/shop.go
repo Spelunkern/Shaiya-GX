@@ -165,6 +165,7 @@ func (a *App) openNPC(id uint32) {
 		return
 	}
 	a.shop.npcID, a.shop.page, a.shop.questMode, a.shop.talk = id, 0, false, false
+	a.bank.page = 0 // every visit to a banker starts on the first bag
 	if a.auctionBoard(id) {
 		a.beginAuction(id)
 		return
