@@ -33,7 +33,7 @@ func TestGroundDropSound(t *testing.T) {
 	}
 }
 
-func TestEquipmentMoveSoundType(t *testing.T) {
+func TestItemMoveSoundType(t *testing.T) {
 	weapon := proto.InventoryItem{Bag: 1, Slot: 2, Type: 1, TypeID: 7, Count: 1}
 	equipped := weapon
 	equipped.Bag, equipped.Slot = 0, 5
@@ -55,7 +55,7 @@ func TestEquipmentMoveSoundType(t *testing.T) {
 		{"replace", []proto.InventoryItem{weapon, replacement}, weapon, equipped, weapon.Type},
 		{"rejected equip", []proto.InventoryItem{weapon, replacement}, weapon, replacement, 0},
 		{"rejected unequip", []proto.InventoryItem{shield}, shield, emptyBag, 0},
-		{"bag rearrangement", []proto.InventoryItem{weapon}, emptyBag, otherBag, 0},
+		{"bag rearrangement", []proto.InventoryItem{weapon}, emptyBag, otherBag, weapon.Type},
 		{"same slot refresh", []proto.InventoryItem{replacement}, equipped, equipped, 0},
 		{"duplicate equip reply", []proto.InventoryItem{equipped}, emptyBag, equipped, 0},
 	} {
@@ -72,8 +72,8 @@ func TestEquipmentMoveSoundType(t *testing.T) {
 				w.Raw(item.Gems[:])
 				w.Fixed(item.Craft, 21, true)
 			}
-			if got := a.equipmentMoveSoundType(w.Bytes()); got != tc.want {
-				t.Fatalf("equipment sound type = %d, want %d", got, tc.want)
+			if got := a.itemMoveSoundType(w.Bytes()); got != tc.want {
+				t.Fatalf("move sound type = %d, want %d", got, tc.want)
 			}
 		})
 	}

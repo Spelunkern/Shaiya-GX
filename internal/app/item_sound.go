@@ -7,7 +7,7 @@ import (
 )
 
 // itemSoundTable is Game.exe 0x4c9140: the ui_armorNNN cue of every item type
-// (1..97). GX plays it when a confirmed move changes equipment.
+// (1..97). GX plays it on every confirmed item move.
 var itemSoundTable = [98]uint8{0, 14, 15, 12, 13, 6, 8, 10, 11, 16, 16, 8, 7, 17, 18, 9, 2, 0, 1, 5, 3, 4, 19, 20, 22, 23, 24, 23, 23, 23, 23, 2, 0, 1, 5, 3, 4, 19, 23, 22, 21, 23, 23, 23, 23, 14, 15, 12, 13, 6, 6, 8, 8, 10, 10, 11, 11, 16, 16, 8, 7, 7, 17, 17, 18, 9, 2, 0, 1, 5, 3, 4, 2, 0, 1, 5, 3, 4, 23, 23, 23, 2, 0, 1, 5, 3, 4, 2, 0, 1, 5, 3, 4, 23, 19, 23, 20, 21}
 
 func itemSoundName(itemType uint8) string {
@@ -17,24 +17,39 @@ func itemSoundName(itemType uint8) string {
 	return fmt.Sprintf("ui_armor%03d.ogg", itemSoundTable[itemType])
 }
 
-// Compare the confirmed slots with inventory before applying the packet.
-// World also echoes both slots unchanged when it refuses a move.
-func (a *App) equipmentMoveSoundType(p []byte) uint8 {
+// storedItem is what the client holds at a slot of a bag, the warehouse or the
+// guild bank before a packet is applied.
+func (a *App) storedItem(it proto.InventoryItem) proto.InventoryItem {
+	switch it.Bag {
+	case proto.WarehouseBag:
+		return a.state.Warehouse[it.Slot]
+	case proto.GuildBankBag:
+		return a.state.Guild.Bank[it.Slot]
+	}
+	return a.state.Inventory[[2]uint8{it.Bag, it.Slot}]
+}
+
+// itemMoveSoundType is Game.exe 0x56ad80, the confirmed-move handler: every move
+// plays the cue of the item now in the second slot, or of the first when that
+// slot is empty. Equipment, bags and the warehouse all use it. World also echoes
+// both slots unchanged when it refuses a move; that stays silent.
+func (a *App) itemMoveSoundType(p []byte) uint8 {
 	moved, err := proto.DecodeItemMove(p)
 	if err != nil || moved[0].Bag == moved[1].Bag && moved[0].Slot == moved[1].Slot {
 		return 0
 	}
-	// Prefer the destination equipment slot when a move changes both.
-	for _, after := range [2]proto.InventoryItem{moved[1], moved[0]} {
-		if after.Bag != 0 {
-			continue
-		}
-		before := a.state.Inventory[[2]uint8{after.Bag, after.Slot}]
+	unchanged := func(after proto.InventoryItem) bool {
+		before := a.storedItem(after)
 		if after.Type == 0 || after.Count == 0 {
-			if before.Type != 0 {
-				return before.Type
-			}
-		} else if after != before {
+			return before.Type == 0 || before.Count == 0
+		}
+		return after == before
+	}
+	if unchanged(moved[0]) && unchanged(moved[1]) {
+		return 0
+	}
+	for _, after := range [2]proto.InventoryItem{moved[1], moved[0]} {
+		if after.Type != 0 && after.Count != 0 {
 			return after.Type
 		}
 	}
