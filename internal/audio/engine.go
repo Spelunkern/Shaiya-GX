@@ -137,7 +137,13 @@ func (e *Engine) rememberPCM(key string, pcm []byte) {
 	e.cache[key] = entry{pcm: pcm, used: e.clock}
 	e.cacheBytes += len(pcm)
 }
-func (e *Engine) Play(file string, gain float64) error {
+func (e *Engine) Play(file string, gain float64) error { return e.play(file, gain, false) }
+
+// PlayCue is for a one-off the player must hear, such as a level up: with
+// every voice busy it takes the oldest one instead of being dropped.
+func (e *Engine) PlayCue(file string, gain float64) error { return e.play(file, gain, true) }
+
+func (e *Engine) play(file string, gain float64, cue bool) error {
 	if !e.readyNow() || e.volume == 0 || e.effectsMix == 0 {
 		return nil
 	}
@@ -147,7 +153,7 @@ func (e *Engine) Play(file string, gain float64) error {
 	if err := e.Update(); err != nil {
 		return err
 	}
-	if len(e.voices) >= 24 {
+	if len(e.voices) >= 24 && !cue {
 		return nil
 	}
 	pcm, err := e.pcm(file)
@@ -161,6 +167,10 @@ func (e *Engine) Play(file string, gain float64) error {
 	p := e.context.NewPlayer(bytes.NewReader(pcm))
 	p.SetVolume(e.volume * e.effectsMix * gain)
 	p.Play()
+	if len(e.voices) >= 24 {
+		e.voices[0].player.Pause()
+		e.voices = e.voices[1:]
+	}
 	e.voices = append(e.voices, voice{p, gain})
 	return nil
 }

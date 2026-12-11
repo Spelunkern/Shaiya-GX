@@ -81,8 +81,11 @@ func (a *App) updatePlayerFeedback() {
 				continue
 			}
 		}
-		a.playSoundWithin(sound, pos[0], pos[2], 10)
-		if len(a.wv.impacts) >= 32 {
+		// A level up often arrives with an area kill's worth of sounds and
+		// effects (Wind Spin), so it does not give way to them.
+		level := cue.kind == proto.PlayerLevelFeedback
+		a.playSoundAt(sound, pos[0], pos[2], 10, level)
+		if !level && len(a.wv.impacts) >= 32 {
 			continue
 		}
 		if effect := a.loadSkillEffect(file, sequence); effect != nil {

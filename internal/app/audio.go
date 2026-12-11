@@ -24,6 +24,11 @@ func (a *App) playSound(name string, x, z float32) {
 }
 
 func (a *App) playSoundWithin(name string, x, z float32, radius float64) {
+	a.playSoundAt(name, x, z, radius, false)
+}
+
+// playSoundAt with cue set is not dropped when every voice is busy.
+func (a *App) playSoundAt(name string, x, z float32, radius float64, cue bool) {
 	if a.sound == nil || name == "" || strings.EqualFold(name, "LOAD") {
 		return
 	}
@@ -36,7 +41,11 @@ func (a *App) playSoundWithin(name string, x, z float32, radius float64) {
 		return
 	}
 	file := a.audioPath(name, false)
-	a.audioError(file, a.sound.Play(file, gain))
+	play := a.sound.Play
+	if cue {
+		play = a.sound.PlayCue
+	}
+	a.audioError(file, play(file, gain))
 }
 func mapMusic(w *world.WLD, x, z float32) string {
 	if w == nil {
