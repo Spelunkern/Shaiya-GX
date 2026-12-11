@@ -12,6 +12,25 @@ func mapLevelAllowed(mapID, level uint16, gm bool) bool {
 		(zone.MaxLevel == 0 || level <= zone.MaxLevel)
 }
 
+// portalMapLevelAllowed is ps_game's ChkMoveMap (0x4650c0), the fixed level
+// ceilings checked on top of the portal's own range.
+func portalMapLevelAllowed(mapID, level uint16) bool {
+	switch realMap(mapID) {
+	case 6, 8:
+		return level <= 35
+	case 18:
+		return level <= 15
+	case 30, 31, 32:
+		return level <= 30
+	}
+	return true
+}
+
+func (s *Session) portalLevelAllowed(p *MapPortal, level uint16) bool {
+	return s.canEnterMap(p.TargetMapID, level) &&
+		(s.isAdmin || p.AllowsLevel(level) && portalMapLevelAllowed(p.TargetMapID, level))
+}
+
 func birthPosition(ch *db.Character) MapPos {
 	return mapConfig.Start[min(int(ch.Race), len(mapConfig.Start)-1)]
 }

@@ -30,7 +30,7 @@ func (s *Session) usablePortal(x, y, z float32, index *uint8) (MapPortal, bool) 
 		s.log.Printf("GX Server World rejected closed portal index=%d map=%d", portal.Index, ch.MapID)
 	case realMap(ch.MapID) != 27 && !portal.AllowsFaction(s.faction):
 		s.log.Printf("GX Server World rejected portal faction index=%d map=%d faction=%d", portal.Index, ch.MapID, s.faction)
-	case !s.canEnterMap(portal.TargetMapID, ch.Level) || (!s.isAdmin && !portal.AllowsLevel(ch.Level)):
+	case !s.portalLevelAllowed(&portal, ch.Level):
 		s.log.Printf("GX Server World rejected portal level index=%d map=%d level=%d", portal.Index, ch.MapID, ch.Level)
 	default:
 		return portal, true
@@ -264,6 +264,11 @@ func (s *Session) handleEnteredPortal(index uint8) {
 		return
 	}
 	if s.char == nil || s.blocksGMMapPortal() {
+		return
+	}
+	if p, ok := FindPortalByIndex(s.char.MapID, index); ok && p.IsOpen() && p.Contains(s.char.PosX, s.char.PosY, s.char.PosZ) &&
+		(realMap(s.char.MapID) == 27 || p.AllowsFaction(s.faction)) && !s.portalLevelAllowed(&p, s.char.Level) {
+		s.send(buildPortalResult(index, portalLevel), "0x020A portal refused by level")
 		return
 	}
 	if portal, ok := s.usablePortal(s.char.PosX, s.char.PosY, s.char.PosZ, &index); ok {

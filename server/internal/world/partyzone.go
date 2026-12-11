@@ -26,6 +26,7 @@ const (
 	portalNoParty     = 4
 	portalPartySmall  = 10
 	portalPartyFull   = 11
+	portalLevel       = 13 // GX: the original ignores a level refusal silently
 	partyCreateType   = "P"
 	houseCreateType   = "H"
 	instanceSweepTick = time.Second

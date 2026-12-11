@@ -147,7 +147,11 @@ func (p *MapPortal) AllowsFaction(f uint8) bool {
 	}
 	return true
 }
-func (p *MapPortal) AllowsLevel(level uint16) bool { return level >= p.MinLevel && level <= p.MaxLevel }
+
+// AllowsLevel: a portal with no levels at all is unrestricted (ps_game 0x468ba8).
+func (p *MapPortal) AllowsLevel(level uint16) bool {
+	return p.MinLevel == 0 && p.MaxLevel == 0 || level >= p.MinLevel && level <= p.MaxLevel
+}
 
 // MapSpawnArea is one stMapBind of the svmap: a rebirth group of boxes.
 // Faction is its type: 1 light, 2 fury, 0 and 3 both.

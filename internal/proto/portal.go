@@ -29,8 +29,9 @@ func DecodePortalResult(p []byte) (PortalResult, error) {
 
 // PortalMessageID is the SysMsg Game.exe shows for a refusal code (jump table
 // 0x569750); 0 is no message (code 5 opens the ranking-battle confirmation).
+// Code 13 is GX's level refusal, with the native "Unavailable level" row.
 func PortalMessageID(code uint8) int {
-	ids := [...]int{8038, 8039, 8040, 8041, 8042, 0, 8044, 8047, 8045, 6600, 6601, 6602, 6603}
+	ids := [...]int{8038, 8039, 8040, 8041, 8042, 0, 8044, 8047, 8045, 6600, 6601, 6602, 6603, 311}
 	if int(code) < len(ids) {
 		return ids[code]
 	}
