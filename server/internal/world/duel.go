@@ -496,9 +496,10 @@ func (s *Session) duelMoney(m uint32) {
 	duelMu.Lock()
 	defer duelMu.Unlock()
 	o := s.windowPeerLocked()
-	if o == nil || m > s.char.Money {
+	if o == nil {
 		return
 	}
+	m = min(m, s.char.Money) // as an exchange offer
 	cancelReadyLocked(me, o)
 	me.duel.money = m
 	s.send(duelPacket(0x240C, func(w *packet.Writer) { w.U8(1); w.U32(m) }), "0x240C duel wager gold")

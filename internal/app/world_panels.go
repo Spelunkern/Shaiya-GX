@@ -189,8 +189,8 @@ func (a *App) stackedFrames(w, h int) [stackedWindows]personalFrame {
 	if a.state == nil || a.wv == nil || a.worldUIHidden() {
 		return frames
 	}
-	if a.exchangeUI != nil && a.state.Exchange.Active {
-		frames[personalExchange] = personalFrame{&a.exchangeUI.Position, a.exchangeUI.Origin, ui.ExchangeWidth, ui.ExchangeHeight}
+	if panel := a.offerPanel(); panel != nil {
+		frames[personalExchange] = personalFrame{&panel.Position, panel.Origin, ui.ExchangeWidth, ui.ExchangeHeight}
 	}
 	if a.partyUI != nil {
 		if p := &a.state.Party; p.Raid {
@@ -416,7 +416,11 @@ func (a *App) drawStacked(w, h int) {
 		case personalParty, personalRaidGrid, personalUnion:
 			a.drawPartyPart(window, w, h)
 		case personalExchange:
-			a.drawExchange(w, h)
+			if a.state.Exchange.Active {
+				a.drawExchange(w, h)
+			} else {
+				a.drawDuel(w, h)
+			}
 		case layerHUD:
 			if a.hud != nil {
 				a.hud.DrawPlayer(a.sprites, a.font, a.hudView)

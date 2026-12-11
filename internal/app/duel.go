@@ -203,8 +203,7 @@ func (a *App) updateDuelDrag(in *platform.Input, w, h int) bool {
 	if a.duelUI == nil || a.state == nil || a.state.Duel.Phase != game.DuelWager || !a.inventory.dragging || !in.Clicked {
 		return false
 	}
-	// Wager and trade are drawn below the stack.
-	if a.fullMapAt(in.MouseX, in.MouseY, w, h) || a.topPersonalAt(in.MouseX, in.MouseY, w, h) >= 0 {
+	if top := a.topPersonalAt(in.MouseX, in.MouseY, w, h); a.fullMapAt(in.MouseX, in.MouseY, w, h) || top >= 0 && top != personalExchange {
 		return false
 	}
 	x, y := a.duelUI.Origin(w, h)
@@ -334,18 +333,18 @@ func (a *App) updateDuel(in *platform.Input, w, h int) bool {
 	}
 	return panelPointer(in, x, y, ui.ExchangeWidth, ui.ExchangeHeight)
 }
-func (a *App) drawDuel(w, h int) {
-	if a.duelUI == nil || a.state == nil {
-		return
-	}
-	d := &a.state.Duel
-	if d.Phase == game.DuelCounting {
+func (a *App) drawDuelCountdown(w int) {
+	if a.state != nil && a.state.Duel.Phase == game.DuelCounting {
 		seconds := max(0, int(math.Ceil(a.duel.countdownUntil-a.clock)))
 		a.font.Draw(a.sprites, a.msg.Format(12298, map[string]string{"v": fmt.Sprint(seconds)}), w/2-60, 100, white, 160)
 	}
-	if d.Phase != game.DuelWager {
+}
+
+func (a *App) drawDuel(w, h int) {
+	if a.duelUI == nil || a.state == nil || a.state.Duel.Phase != game.DuelWager {
 		return
 	}
+	d := &a.state.Duel
 	name := a.msg.Format(12296, map[string]string{"v": fmt.Sprint(d.Opponent)})
 	if e := a.state.Entities[d.Opponent]; e != nil && e.Shape != nil && e.Shape.Name != "" {
 		name = e.Shape.Name
@@ -356,6 +355,11 @@ func (a *App) drawDuel(w, h int) {
 	}
 	a.duelUI.Draw(a.sprites, a.font, w, h, name, ownName, d.OwnMoney, d.OtherMoney, d.OwnReady, d.OtherReady, false, false)
 	x, y := a.duelUI.Origin(w, h)
+	a.clearTooltipUnderPanel(x, y, ui.ExchangeWidth, ui.ExchangeHeight)
+	hoverAllowed := !a.inventory.dragging && a.duel.quantity == nil && !a.duel.moneyOpen
+	if top := a.topPersonalAt(a.lastMouseX, a.lastMouseY, w, h); top >= 0 && top != personalExchange {
+		hoverAllowed = false
+	}
 	for side := 0; side < 2; side++ {
 		for i := 0; i < proto.ExchangeSlots; i++ {
 			it := d.Other[i]
@@ -367,7 +371,11 @@ func (a *App) drawDuel(w, h int) {
 			}
 			cx, cy, _ := ui.TradeCell(side, i)
 			if def := a.itemsItem(it.Type, it.TypeID); def != nil {
-				a.drawItemIcon(def, x+cx, y+cy, 32, white, &proto.InventoryItem{Type: it.Type, TypeID: it.TypeID, Gems: it.Gems})
+				instance := exchangeItemInstance(it)
+				a.drawItemIcon(def, x+cx, y+cy, 32, white, &instance)
+				if hoverAllowed && a.lastMouseX >= x+cx && a.lastMouseX < x+cx+32 && a.lastMouseY >= y+cy && a.lastMouseY < y+cy+32 {
+					a.drawItemDetails(def, &instance, it.Count, x+cx, y+cy, w, h, "")
+				}
 			}
 			if a.itemCount(it.Type, it.TypeID, it.Count) > 0 {
 				text := fmt.Sprint(it.Count)

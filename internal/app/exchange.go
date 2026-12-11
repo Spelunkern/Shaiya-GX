@@ -214,11 +214,25 @@ func (a *App) updateExchange(in *platform.Input, w, h int) bool {
 	return panelPointer(in, x0, y0, ui.ExchangeWidth, ui.ExchangeHeight)
 }
 
+// offerPanel is the open offer window: a trade, or a duel's wager, which
+// behaves as one. Nil when neither is open.
+func (a *App) offerPanel() *ui.ExchangePanel {
+	switch {
+	case a.state == nil:
+		return nil
+	case a.state.Exchange.Active:
+		return a.exchangeUI
+	case a.state.Duel.Phase == game.DuelWager:
+		return a.duelUI
+	}
+	return nil
+}
+
 func (a *App) syncExchangePlacement(w, h int) {
-	if a.state == nil || a.exchangeUI == nil || a.inventoryUI == nil {
+	if a.state == nil || a.inventoryUI == nil {
 		return
 	}
-	if !a.state.Exchange.Active {
+	if a.offerPanel() == nil {
 		a.exchange.active = false
 		return
 	}
@@ -286,7 +300,11 @@ func exchangeItemInstance(it proto.ExchangeItem) proto.InventoryItem {
 // trade window at its left, or at its right when there is no room, at the
 // inventory's height (0x491506..0x491563).
 func (a *App) placeExchangeBesideInventory(w, h int) {
-	if a.inventoryUI == nil || a.exchangeUI == nil {
+	panel := a.offerPanel()
+	if panel == nil {
+		panel = a.exchangeUI
+	}
+	if a.inventoryUI == nil || panel == nil {
 		return
 	}
 	if !a.inventory.open {
@@ -300,5 +318,5 @@ func (a *App) placeExchangeBesideInventory(w, h int) {
 	if x < 0 && w-(ix+ui.InventoryWidth) > ix {
 		x = ix + ui.InventoryWidth
 	}
-	a.exchangeUI.Position.Move(x, iy, w, h, ui.ExchangeWidth, ui.ExchangeHeight)
+	panel.Position.Move(x, iy, w, h, ui.ExchangeWidth, ui.ExchangeHeight)
 }

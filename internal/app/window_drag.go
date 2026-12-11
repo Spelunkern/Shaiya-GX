@@ -204,11 +204,12 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 			return pointInside(in, x, y, ui.SkillBookWidth, ui.SkillBookHeight), false
 		},
 		personalExchange: func() (bool, bool) {
-			if a.exchangeUI == nil || !a.state.Exchange.Active {
+			panel := a.offerPanel()
+			if panel == nil {
 				return false, false
 			}
-			x, y := a.exchangeUI.Origin(w, h)
-			if startFrame(&a.exchangeUI.Position, x, y, ui.ExchangeWidth, ui.ExchangeHeight, frameFree(a.exchangeUI, x, y, func(rx, ry int) bool { _, ok := ui.TradeHit(rx, ry); return ok }, [4]int{55, 412, 127, 22})) {
+			x, y := panel.Origin(w, h)
+			if startFrame(&panel.Position, x, y, ui.ExchangeWidth, ui.ExchangeHeight, frameFree(panel, x, y, func(rx, ry int) bool { _, ok := ui.TradeHit(rx, ry); return ok }, [4]int{55, 412, 127, 22})) {
 				return true, true
 			}
 			return pointInside(in, x, y, ui.ExchangeWidth, ui.ExchangeHeight), false
