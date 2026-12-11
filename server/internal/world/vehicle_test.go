@@ -107,6 +107,31 @@ func TestVehicleInvitationRechecksRangeAndDeparture(t *testing.T) {
 	}
 }
 
+func TestInvisibleDriversCarryNoPassenger(t *testing.T) {
+	driver := vehicleFixture(t, 990084, 0)
+	rider := vehicleFixture(t, 990085, 2)
+	vehicleMu.Lock()
+	driver.player.ride.state = proto.VehicleState{ID: driver.char.ID, State: proto.VehicleDriver, Driver: driver.char.ID, Seats: 2, Speed: 5}
+	vehicleMu.Unlock()
+	invite := func() {
+		driver.handleVehicleInvite(proto.VehicleInvitePacket(rider.char.ID))
+		rider.handleVehicleAnswer(proto.VehicleAnswerPacket(true))
+	}
+	invite()
+	if rider.player.vehicleState().State != proto.VehiclePassenger {
+		t.Fatal("visible driver could not carry")
+	}
+	driver.player.hidden.Store(true)
+	rider.tickVehicle(time.Now())
+	if rider.player.vehicleState().State != proto.VehicleOff || driver.player.vehicleState().Passenger != 0 {
+		t.Fatal("rider stayed with an invisible driver")
+	}
+	invite()
+	if rider.player.vehicleState().State != proto.VehicleOff {
+		t.Fatal("invisible driver took a passenger")
+	}
+}
+
 func TestMountMetadataDoesNotIncreaseFootStats(t *testing.T) {
 	var stats EquipmentStats
 	stats.addItemDef(42, &db.ItemDef{Speed: 5, AttackTime: 2})

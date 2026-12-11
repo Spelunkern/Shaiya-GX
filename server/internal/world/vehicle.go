@@ -231,7 +231,8 @@ func (s *Session) tickVehicle(now time.Time) {
 	}
 	if v.State == proto.VehiclePassenger {
 		driver := FindPlayerByID(v.Driver)
-		if driver == nil || driver.MapID() != s.char.MapID || !driver.IsAlive() {
+		// An invisible driver carries nobody: a rider would give them away.
+		if driver == nil || driver.MapID() != s.char.MapID || !driver.IsAlive() || driver.hidden.Load() {
 			s.dismount()
 			return
 		}
@@ -297,7 +298,7 @@ func (s *Session) handleVehicleInvite(packetData []byte) {
 		passenger = a
 	}
 	now := time.Now()
-	valid := driver.ride.state.State == proto.VehicleDriver && driver.ride.state.Seats == 2 && driver.ride.state.Passenger == 0 && passenger.ride.state.State == proto.VehicleOff && passenger.formLook.Load() == nil && !(a.ride.inviteTo != 0 && now.Before(a.ride.inviteEnd)) && !(b.ride.inviteFrom != 0 && now.Before(b.ride.inviteEnd))
+	valid := !driver.hidden.Load() && driver.ride.state.State == proto.VehicleDriver && driver.ride.state.Seats == 2 && driver.ride.state.Passenger == 0 && passenger.ride.state.State == proto.VehicleOff && passenger.formLook.Load() == nil && !(a.ride.inviteTo != 0 && now.Before(a.ride.inviteEnd)) && !(b.ride.inviteFrom != 0 && now.Before(b.ride.inviteEnd))
 	if valid {
 		a.ride.inviteTo = b.CharacterID
 		a.ride.inviteEnd = now.Add(30 * time.Second)
@@ -347,7 +348,7 @@ func (s *Session) handleVehicleAnswer(data []byte) {
 	}
 	vehicleMu.Lock()
 	dv := driver.ride.state
-	valid := dv.State == proto.VehicleDriver && dv.Seats == 2 && dv.Passenger == 0 && passenger.ride.state.State == proto.VehicleOff
+	valid := !driver.hidden.Load() && dv.State == proto.VehicleDriver && dv.Seats == 2 && dv.Passenger == 0 && passenger.ride.state.State == proto.VehicleOff
 	if valid {
 		driver.ride.state.Passenger = passenger.CharacterID
 		dv.ID = passenger.CharacterID

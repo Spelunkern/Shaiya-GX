@@ -58,6 +58,8 @@ the passenger must be on foot. Invitations expire after 30 seconds. The server
 checks the same map, faction, life state and a 10-unit three-dimensional range
 both when requesting and accepting. Acceptance cannot move a distant passenger
 to the mount. Driver departure detaches both.
+An invisible driver (stealth or a concealed GM) cannot take a passenger, and
+becoming invisible drops the one already riding.
 Jump makes the driver and mount jump together; it still detaches the passenger.
 The server owns their relationship and gameplay position; only the driver
 controls movement.

@@ -91,6 +91,11 @@ func (a *App) confirmedVehicle(p []byte) {
 			if v.State == proto.VehicleOff && previous.State >= proto.VehicleDriver {
 				a.startMountAppearance(previous, false)
 			}
+			// Boarding as a passenger sounds like leaving (0x5626c0). A rider
+			// that only now comes into view has no actor yet and stays quiet.
+			if v.State == proto.VehiclePassenger && previous.State != v.State && (v.ID == a.state.SelfID || a.wv.actors[v.ID] != nil) {
+				a.startMountAppearance(v, false)
+			}
 		}
 		if v.ID != a.state.SelfID {
 			return
@@ -202,6 +207,7 @@ func (a *App) updateVehicleInvite(in *platform.Input, w, h int) bool {
 		a.vehicle.expires = a.clock + 30
 		a.vehicle.peerName = a.chatEntityName(a.state.VehicleInviteID)
 		a.vehicleMessage.Open(a.chatEntityName(a.state.VehicleInviteID)+" "+a.msg.Get(5367), true)
+		a.playUISound("ui_party001.ogg") // an incoming request, as for party and trade
 	}
 	if a.vehicle.replySerial != a.state.VehicleReplySerial {
 		a.vehicle.replySerial = a.state.VehicleReplySerial
