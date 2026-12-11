@@ -234,7 +234,7 @@ each recipient's own effect still follows that recipient.
 Spell impact audio uses separate target and area selectors. The primary area
 announcement places the cue at the caster or target center. Secondary player
 results can display recipient effects without replaying the release or area
-sound. Visual effect limits do not discard the spell cue.
+sound. Visual effect distance does not discard the spell cue.
 
 Monsters use Monster.SData normal/chase timing and attack animation fields.
 Movement and confirmed attacks interrupt idle variations. If a hit draws aggro,

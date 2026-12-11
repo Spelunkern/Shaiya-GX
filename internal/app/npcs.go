@@ -73,12 +73,6 @@ func (a *App) prepareNPCs() {
 			delete(v.npcs, id)
 		}
 	}
-	questMarkers := 0
-	for _, n := range v.npcs {
-		if n.questEffect != nil {
-			questMarkers++
-		}
-	}
 	for id, e := range a.state.Entities {
 		if e.Kind != game.KindNpc {
 			continue
@@ -140,15 +134,7 @@ func (a *App) prepareNPCs() {
 			a.assets.Missing[err.Error()] = true
 		}
 		cached.actor.Update(float32(a.frameDT))
-		hadQuestEffect := cached.questEffect != nil
-		if hadQuestEffect || questMarkers < 16 {
-			a.prepareNPCQuestEffect(cached, e, pos, &questBudget)
-			if !hadQuestEffect && cached.questEffect != nil {
-				questMarkers++
-			} else if hadQuestEffect && cached.questEffect == nil {
-				questMarkers--
-			}
-		}
+		a.prepareNPCQuestEffect(cached, e, pos, &questBudget)
 	}
 }
 

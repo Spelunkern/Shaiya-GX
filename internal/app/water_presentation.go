@@ -36,7 +36,7 @@ func (a *App) updateWaterPresentation(dt float32, moving, swimming bool) {
 	delta[1] = 0
 	if touching && (!p.touching || floating && !p.floating || moving && delta.Len() >= .56) {
 		p.lastMark = v.pos
-		if len(p.effects) < 8 && !p.failed {
+		if !p.failed {
 			e, err := scene.LoadEffect(a.assets, "Effect/Cwater.EFT", 0)
 			if err != nil {
 				log.Printf("water contact: %v", err)

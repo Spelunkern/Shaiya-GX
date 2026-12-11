@@ -51,7 +51,7 @@ retaining the water surface.
 | `dungeon` | Original map 15 at the existing movement/visible-marker integration position |
 | `crowd-200` | 100 users, 60 monsters and 40 NPCs, including distant/off-screen actors |
 | `crowd-400` | 200 users, 120 monsters and 80 NPCs |
-| `crowd-effects` | 200 actors plus repeated real EFT impacts, using the normal 32-impact cap |
+| `crowd-effects` | 200 actors plus repeated real EFT impacts |
 | `crowd-network` | 200 actors plus predecoded movement batches through the real packet pump |
 
 Crowd users vary race, sex, valid class/body variants and sword equipment.

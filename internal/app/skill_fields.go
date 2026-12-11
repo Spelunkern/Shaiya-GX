@@ -15,9 +15,6 @@ func (a *App) placeField(f proto.Field) {
 		return
 	}
 	a.playSound(effect.AreaSound(f.Skill), f.X, f.Z)
-	if len(a.wv.impacts) >= 32 {
-		return
-	}
 	file := effect.AreaLibrary(f.Skill)
 	if file == "" {
 		return

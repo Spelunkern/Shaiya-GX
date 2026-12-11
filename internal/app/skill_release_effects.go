@@ -40,7 +40,7 @@ type skillRelease struct {
 
 func (a *App) startSkillReleaseEffect(r proto.SkillResult, d sdata.Skill) {
 	file, sequence := skillReleaseLibrary(r, d, a.playerWeapon(r.Source))
-	if file == "" || len(a.wv.releaseEffects) >= 32 {
+	if file == "" {
 		return
 	}
 	matrix, ok := a.skillReleaseMatrix(r)

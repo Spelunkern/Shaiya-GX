@@ -48,7 +48,7 @@ func physicalReleaseTime(weapon, index uint8) float32 {
 }
 func (a *App) startPhysicalProjectile(r proto.AttackResult, weapon uint8, actor *scene.Character) bool {
 	kind := rangedFamily(weapon)
-	if kind == 0 || a.assets == nil || len(a.wv.physicalProjectiles) >= 128 || r.Result > 1 && r.Result != 3 {
+	if kind == 0 || a.assets == nil || r.Result > 1 && r.Result != 3 {
 		return false
 	}
 	destination, ok := a.effectPosition(r.Target)

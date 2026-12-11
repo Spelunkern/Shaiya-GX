@@ -227,7 +227,7 @@ each recipient's own effect still follows that recipient.
 Spell impact audio uses separate target and area selectors. The primary area
 announcement places the cue at the caster or target center. Secondary player
 results can display recipient effects without replaying the release or area
-sound. Visual effect limits do not discard the spell cue.
+sound. Visual effect distance does not discard the spell cue.
 
 Monsters use Monster.SData normal/chase timing and attack animation fields.
 Movement and confirmed attacks interrupt idle variations. If a hit draws aggro,
@@ -270,10 +270,10 @@ persists them. Opening Options remains nonmodal.
 Other Shadows uses the batched ground blob for visible remote players,
 NPCs and monsters. Own Shadows controls the local silhouette. Remote
 player capes stop rendering and simulating beyond 30 camera units.
-The world camera selects up to 64 remote combat visuals within 45 units,
-nearest first. Casts, impacts, trails, projectile models and remote weapon
-visuals share that budget. Own visuals follow their existing settings and
-bypass the remote distance and count limits. Map effects and quest
+The world camera shows remote combat visuals within 45 units. This covers
+casts, impacts, trails, projectile models and remote weapon visuals, with no
+limit on their number. Own visuals follow their existing settings and bypass
+the distance limit. Map effects and quest
 indicators keep their own options.
 
 Guild's side navigation now reaches the original Buddy, Block and Search Party

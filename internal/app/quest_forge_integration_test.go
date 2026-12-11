@@ -120,8 +120,8 @@ func TestQuestIndicatorsAndNativeForgeModesGL(t *testing.T) {
 			indicators++
 		}
 	}
-	if indicators != 16 {
-		t.Fatalf("nearby quest effect cap: got %d, want 16", indicators)
+	if indicators != 25 {
+		t.Fatalf("nearby quest effects: got %d, want 25", indicators)
 	}
 	marks := a.questMapMarkers(float32(a.wv.world.WLD.MapSize), nil)
 	if len(marks) == 0 {
