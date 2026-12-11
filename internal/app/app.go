@@ -503,6 +503,7 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 			return nil, err
 		}
 	}
+	ui.TipBox = a.assets.Texture("interface/tipbox.png")
 	if a.duelUI, err = ui.NewDuelPanel(a); err != nil {
 		return nil, err
 	}

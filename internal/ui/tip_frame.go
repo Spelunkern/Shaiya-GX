@@ -11,9 +11,16 @@ var (
 	TipBorderActive = [4]float32{1, 220.0 / 255, 100.0 / 255, 1}
 )
 
-// DrawTipFrame draws the item tooltip panel: a translucent dark fill with a
-// one-pixel border inset by one pixel. scale shrinks tooltips on small views.
+// TipBox is the client's TipBox texture, set once its data is open.
+var TipBox *render.Texture
+
+// DrawTipFrame draws a small panel (menus and drop-down lists) as the original
+// tooltip box. Without its texture it falls back to a flat bordered fill.
 func DrawTipFrame(s render.QuadDrawer, solid *render.Texture, x, y, w, h, scale float32, fill, border [4]float32) {
+	if TipBox != nil {
+		DrawTipBox(s, TipBox, solid, x, y, w, h, scale)
+		return
+	}
 	rect := func(dx, dy, rw, rh float32, c [4]float32) {
 		s.Draw(solid, x+dx*scale, y+dy*scale, rw*scale, rh*scale, 0, 0, 1, 1, c)
 	}

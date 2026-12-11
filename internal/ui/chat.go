@@ -544,7 +544,7 @@ func (c *ChatPanel) DrawOverlay(s render.QuadDrawer, f *Font, blank *render.Text
 	}
 	channels := c.channelList()
 	top := chatInputY(h) - len(channels)*chatModePitch
-	s.Draw(blank, 0, float32(top), 120, float32(len(channels)*chatModePitch), 0, 0, 1, 1, [4]float32{.114, .122, .141, .97})
+	DrawTipFrame(s, blank, 0, float32(top), 120, float32(len(channels)*chatModePitch), 1, TipFill, TipBorder)
 	for i, channel := range channels {
 		tint := white
 		if channel == c.Channel {

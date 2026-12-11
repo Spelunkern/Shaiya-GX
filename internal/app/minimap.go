@@ -376,7 +376,7 @@ func (a *App) drawMinimap(w, h int, full bool) {
 			label := fmt.Sprintf("X: %.0f  Z: %.0f", px, pz)
 			width := a.font.Width(label) + 8
 			left, top := min(a.lastMouseX+16, w-width), min(a.lastMouseY+20, h-a.font.Height-8)
-			a.sprites.Draw(a.white, float32(left), float32(top), float32(width), float32(a.font.Height+6), 0, 0, 1, 1, [4]float32{0, 0, 0, .8})
+			a.drawTipBox(left, top, width, a.font.Height+6, 1)
 			a.font.Draw(a.sprites, label, left+4, top+3, white, 0)
 		}
 		return
