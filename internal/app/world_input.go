@@ -50,6 +50,7 @@ func (a *App) checkPendingActions() bool {
 func (a *App) worldControls(in *platform.Input, w, h int) platform.Input {
 	a.validateInspect()
 	a.syncExchangePlacement(w, h)
+	a.tickDuelMessages()
 	vInventory := &a.inventory
 	defer func() {
 		if !in.MouseDown || in.Clicked || !vInventory.open {

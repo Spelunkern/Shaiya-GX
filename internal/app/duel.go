@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"math"
 	"strings"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
@@ -18,6 +17,8 @@ type duelView struct {
 	moneyOpen, cancelSent       bool
 	mutation, slot              uint8
 	deadline                    float64
+	countdownSaid               int
+	warned                      bool
 }
 
 func (a *App) confirmedDuel(p []byte) {
@@ -25,6 +26,7 @@ func (a *App) confirmedDuel(p []byte) {
 		return
 	}
 	d, v := &a.state.Duel, &a.duel
+	a.duelAnnounce(proto.Op(p))
 	switch proto.Op(p) {
 	case proto.DuelWindow:
 		if d.Phase == game.DuelWager {
@@ -37,7 +39,7 @@ func (a *App) confirmedDuel(p []byte) {
 			}
 		}
 	case proto.DuelCountdown:
-		v.countdownUntil = a.clock + 5
+		v.countdownUntil, v.countdownSaid = a.clock+5, 0
 		v.quantity = nil
 		v.moneyOpen = false
 		v.mutation = 0
@@ -46,19 +48,12 @@ func (a *App) confirmedDuel(p []byte) {
 			if e := a.state.Entities[d.Opponent]; e != nil && e.Kind == game.KindUser {
 				a.state.Target = d.Opponent
 			}
-			a.questMessageID(12046)
 			a.playUISound("ui_challenge01.ogg") // native 0x421dcd: "start battle!!"
 		}
 	case proto.DuelResult:
 		a.playUISound("ui_challenge02.ogg") // native 0x422622: the battle is over
-		if d.Outcome == 1 {
-			a.questMessageID(12047)
-		} else if d.Outcome == 2 {
-			a.questMessageID(12048)
-		}
 	case proto.DuelEnd:
 		a.playUISound("ui_challenge02.ogg")
-		a.questMessageID(12049)
 	case proto.DuelWindowEnd:
 		v.quantity = nil
 		v.moneyOpen = false
@@ -140,8 +135,8 @@ func (a *App) updateDuelInvite(in *platform.Input, w, h int) bool {
 			if e := a.state.Entities[d.Opponent]; e != nil && e.Shape != nil && e.Shape.Name != "" {
 				name = e.Shape.Name
 			}
-			a.playUISound("ui_party001.ogg") // native 0x572e92 and friends: an incoming request
-			a.duelMessage.Open(name+" challenges you to a duel. Accept?", true)
+			a.playUISound("ui_party001.ogg")                                          // native 0x572e92 and friends: an incoming request
+			a.duelMessage.Open(a.msg.Format(223, map[string]string{"p": name}), true) // "<p> requested battle"
 			v.inviteUntil = a.clock + 10
 		}
 	}
@@ -333,13 +328,6 @@ func (a *App) updateDuel(in *platform.Input, w, h int) bool {
 	}
 	return panelPointer(in, x, y, ui.ExchangeWidth, ui.ExchangeHeight)
 }
-func (a *App) drawDuelCountdown(w int) {
-	if a.state != nil && a.state.Duel.Phase == game.DuelCounting {
-		seconds := max(0, int(math.Ceil(a.duel.countdownUntil-a.clock)))
-		a.font.Draw(a.sprites, a.msg.Format(12298, map[string]string{"v": fmt.Sprint(seconds)}), w/2-60, 100, white, 160)
-	}
-}
-
 func (a *App) drawDuel(w, h int) {
 	if a.duelUI == nil || a.state == nil || a.state.Duel.Phase != game.DuelWager {
 		return
