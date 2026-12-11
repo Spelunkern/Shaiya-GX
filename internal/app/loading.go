@@ -9,6 +9,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/gameini"
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
 
@@ -168,6 +169,7 @@ func (a *App) updateMapLoading() bool {
 		if ready, _ := a.entryPlayerProgress(); ready {
 			a.clearMapLoading()
 			a.entryPlayers = nil
+			a.world.Send(proto.LoadingPacket(false))
 			return false
 		}
 	}

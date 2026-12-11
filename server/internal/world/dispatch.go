@@ -223,6 +223,8 @@ func (s *Session) dispatch(op packet.Opcode, p []byte) error {
 		if len(p) >= 3 {
 			s.handleEnteredPortal(p[2])
 		}
+	case packet.Opcode(proto.GXLoading):
+		s.handleLoading(p)
 	case packet.CharacterEnteredMap:
 		s.handleMapLoaded()
 	case packet.LearnNewSkill:
@@ -318,7 +320,7 @@ func (s *Session) phaseAllows(op packet.Opcode) bool {
 		return false
 	}
 	if s.awaitingMapLoad {
-		return op == packet.CharacterEnteredMap || op == packet.CharacterSkillBar
+		return op == packet.CharacterEnteredMap || op == packet.CharacterSkillBar || op == packet.Opcode(proto.GXLoading)
 	}
 	return op != packet.CharacterEnteredMap
 }

@@ -43,6 +43,7 @@ type Session struct {
 	nextTrapAt        time.Time
 	economy           *netx.RateLimiter
 	awaitingMapLoad   bool
+	loadingUntil      time.Time // the client's loading screen is up
 	gmMapLanding      gmMapLanding
 	gmPortalBlocked   bool
 	inputReads        *netx.RateLimiter
@@ -530,6 +531,7 @@ func (s *Session) tick(idle bool) {
 	s.publishVitals()
 	s.tickTargetEffects(time.Now())
 	s.tickTargetHealth()
+	s.tickLoading(time.Now())
 	s.tickVehicle(time.Now())
 	now := time.Now()
 	s.tickPlayerMovement(now)
@@ -1057,6 +1059,7 @@ func (s *Session) handleMapLoaded() {
 		s.player.UpdateCharacter(*ch)
 		s.player.UpdateItems(s.items)
 	}
+	s.player.loading.Store(!s.loadingUntil.IsZero())
 	s.equipment()
 	s.syncPlayerSpeed(true)
 	s.syncVisibility()
@@ -1170,7 +1173,7 @@ func (s *Session) handleLogout() {
 		}
 		return
 	}
-	s.awaitingMapLoad = false
+	s.awaitingMapLoad, s.loadingUntil = false, time.Time{}
 	s.gmMapLanding = gmMapLanding{}
 	s.gmPortalBlocked = false
 	s.buffs, s.cast, s.mounted, s.dead, s.autoAttack = nil, nil, false, false, false

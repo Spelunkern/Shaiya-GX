@@ -78,7 +78,8 @@ type ConnectedPlayer struct {
 	targetEffects []ActiveBuff
 	vitals        vitals // guarded by mu
 	vitalsKnown   bool
-	assistTarget  uint32 // guarded by mu
+	loading       atomic.Bool // behind the loading screen
+	assistTarget  uint32      // guarded by mu
 	CharacterID   uint32
 	CharacterName string
 	IsAdmin       bool

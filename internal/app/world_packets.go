@@ -279,6 +279,7 @@ func (a *App) applyWorldPacket(p []byte) {
 		a.reconcileLocalActions()
 	}
 	if ev.MapLoadAck && a.world != nil {
+		a.world.Send(proto.LoadingPacket(true))
 		a.world.Send(proto.MapLoadedPacket()) // acknowledge initial entry and every map transfer
 	}
 }

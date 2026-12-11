@@ -15,6 +15,9 @@ func (p *ConnectedPlayer) canSee(subject *ConnectedPlayer) bool {
 	if p == nil || subject == nil {
 		return false
 	}
+	if p != subject && subject.loading.Load() {
+		return false
+	}
 	if p == subject || p.IsAdmin {
 		return true
 	}
@@ -36,6 +39,9 @@ func (p *ConnectedPlayer) visibilityPacket() []byte {
 }
 
 func (s *Session) invulnerable() bool {
+	if s.player != nil && s.player.loading.Load() {
+		return true
+	}
 	return s.isAdmin && s.gmImmune && (s.player == nil || !s.player.gmDuel.Load())
 }
 
@@ -76,7 +82,7 @@ func (s *Session) syncVisibility() {
 	p.gmVisible = !s.isAdmin || !s.gmConcealed
 	p.mu.Unlock()
 	changed := p.hidden.Swap(hidden) != hidden || gmChanged
-	p.noMobTarget.Store(hidden || noTarget)
+	p.noMobTarget.Store(hidden || noTarget || p.loading.Load())
 	p.immune.Store(s.invulnerable())
 	if changed {
 		if hidden {
