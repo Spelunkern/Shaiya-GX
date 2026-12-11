@@ -45,6 +45,7 @@ type Session struct {
 	awaitingMapLoad   bool
 	loadingUntil      time.Time // the client's loading screen is up
 	gmMapLanding      gmMapLanding
+	rankWindow        int64     // start of the ranking battle this user last entered
 	fallGrace         time.Time // arrival settling: the first landing before this is free
 	gmPortalBlocked   bool
 	inputReads        *netx.RateLimiter

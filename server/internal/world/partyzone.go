@@ -22,13 +22,22 @@ import (
 //     users come back) and is destroyed once empty past it.
 
 const (
-	portalClosed      = 9
-	portalNoParty     = 4
-	portalPartySmall  = 10
-	portalPartyFull   = 11
-	portalLevel       = 13 // GX: the original ignores a level refusal silently
+	portalClosed     = 9
+	portalNoParty    = 4
+	portalPartySmall = 10
+	portalPartyFull  = 11
+	portalLevel      = 13 // GX: the original ignores a level refusal silently
+	// CUser::PacketMaininterface case 0x020A, guild maps (client SysMsg 8038...).
+	portalGuildOnly   = 0 // 8038: needs a guild
+	portalRankTime    = 1 // 8039: no ranking battle now
+	portalRankDone    = 2 // 8040: already took part this battle
+	portalRankLimit   = 3 // 8041: guild outside the top 30
+	portalHouseNone   = 6 // 8044: no guild house bought
+	portalHouseNew    = 7 // 8047: house opens five days after the purchase
+	portalHouseFee    = 8 // 8045: upkeep not paid
 	partyCreateType   = "P"
 	houseCreateType   = "H"
+	guildCreateType   = "G"
 	instanceSweepTick = time.Second
 )
 
@@ -74,7 +83,18 @@ func (s *Session) portalGate(target uint16) uint8 {
 		return 0
 	}
 	z, ok := mapConfig.Zones[target]
-	if !ok || z.CreateType != partyCreateType {
+	if !ok {
+		return 0
+	}
+	switch z.CreateType {
+	case grbCreateType:
+		return s.rankPortalGate(z)
+	case houseCreateType:
+		return s.housePortalGate()
+	case guildCreateType:
+		return s.guildOnlyPortalGate()
+	case partyCreateType:
+	default:
 		return 0
 	}
 	if !partyOpen(z, grbNow()) {
@@ -154,4 +174,98 @@ func TickInstances(now time.Time, log logPrinter) {
 			log.Printf("GX Server World instance zone=%d map=%d expired", zone, m)
 		}
 	}
+}
+
+// guildOnlyPortalGate is CreateType G (map type 4): any guild member may enter.
+func (s *Session) guildOnlyPortalGate() uint8 {
+	if s.player == nil {
+		return portalGuildOnly
+	}
+	guildMu.Lock()
+	defer guildMu.Unlock()
+	if s.player.guild.guild == nil {
+		return portalGuildOnly
+	}
+	return 0
+}
+
+// housePortalGate is CreateType H (map type 6): a guild in the top 30 with a
+// bought, paid and settled house. A GM-founded guild's house skips the ranking.
+func (s *Session) housePortalGate() uint8 {
+	if s.player == nil {
+		return portalGuildOnly
+	}
+	guildMu.Lock()
+	defer guildMu.Unlock()
+	g := s.player.guild.guild
+	switch {
+	case g == nil:
+		return portalGuildOnly
+	case g.Rank > grbRankedGuilds && !g.gmHouse:
+		return portalRankLimit
+	case g.BuyHouse == 0:
+		return portalHouseNone
+	case g.UseHouse == 0:
+		return portalHouseNew
+	case g.UseHouse == 2:
+		return portalHouseFee
+	}
+	return 0
+}
+
+// rankPortalGate is CreateType R (map type 5): a guild, an open battle and one
+// entry per battle (the user's last window), unless already inside the battle.
+// A GM who owns the guild may enter at any time.
+func (s *Session) rankPortalGate(z ZoneConfig) uint8 {
+	if s.player == nil || s.char == nil {
+		return portalGuildOnly
+	}
+	guildMu.Lock()
+	g := s.player.guild.guild
+	gm := g != nil && s.isAdmin && g.Master == s.char.Name
+	guildMu.Unlock()
+	switch {
+	case g == nil:
+		return portalGuildOnly
+	case gm:
+		return 0
+	}
+	window, open := grbWindow(grbSlots(z), grbNow())
+	switch {
+	case !open:
+		return portalRankTime
+	case mapCreateType(s.char.MapID) != grbCreateType && window == s.rankWindow:
+		return portalRankDone
+	}
+	return 0
+}
+
+// enterGuildHouse is GetZoneByMapID's house case: the guild's own instance,
+// created on first entry.
+func (s *Session) enterGuildHouse(mapID uint16) (uint16, bool) {
+	if s.player == nil {
+		return 0, false
+	}
+	guildMu.Lock()
+	g := s.player.guild.guild
+	var id uint32
+	if g != nil {
+		id = g.ID
+	}
+	guildMu.Unlock()
+	if id == 0 {
+		return 0, false
+	}
+	instanceExpiryMu.Lock()
+	defer instanceExpiryMu.Unlock()
+	zone, ok := findInstance(mapID, id)
+	if !ok {
+		var err error
+		if zone, err = createInstance(mapID, id); err != nil {
+			s.log.Printf("GX Server World guild house instance failed: %v", err)
+			return 0, false
+		}
+	}
+	delete(instanceExpiry, zone)
+	return zone, true
 }

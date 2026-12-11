@@ -95,6 +95,15 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 		}
 		mapID = zone
 	}
+	// GetZoneByMapID's house case: the guild's own instance.
+	if !direct && mapID != ch.MapID && !isInstanceZone(mapID) && mapCreateType(mapID) == houseCreateType {
+		zone, ok := s.enterGuildHouse(mapID)
+		if !ok {
+			s.log.Printf("GX Server World guild house map %d refused (no guild)", mapID)
+			return false
+		}
+		mapID = zone
+	}
 	if !validPlayerHeight(y) {
 		s.log.Printf("GX Server teleport refused: height %.1f outside the envelope", y)
 		return false
