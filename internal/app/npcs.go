@@ -152,6 +152,8 @@ func (a *App) prepareNPCs() {
 	}
 }
 
+// drawNPCs draws the bodies before every other actor: translucent effects do
+// not write depth, so a body drawn after them would paint over them.
 func (a *App) drawNPCs() {
 	v, s := a.wv, a.scene3d
 	frustum := render.ViewFrustum(s.View, s.VisibilityProjection())
@@ -171,11 +173,17 @@ func (a *App) drawNPCs() {
 	if len(actors) != 0 {
 		v.crowdBatch.DrawNPCs(a.skinner, s, actors)
 	}
-	// Draw depth-writing NPCs before their translucent quest indicators.
-	scene.DrawEffects(s, effects)
 	clear(actors)
-	clear(effects)
-	v.crowdCharacters, v.npcDrawEffects = actors[:0], effects[:0]
+	v.crowdCharacters, v.npcDrawEffects = actors[:0], effects
+}
+
+// drawNPCQuestEffects draws the quest indicators drawNPCs collected, once the
+// depth-writing actors are down.
+func (a *App) drawNPCQuestEffects() {
+	v := a.wv
+	scene.DrawEffects(a.scene3d, v.npcDrawEffects)
+	clear(v.npcDrawEffects)
+	v.npcDrawEffects = v.npcDrawEffects[:0]
 }
 
 func (a *App) prepareNPCQuestEffect(n *npcActor, e *game.Entity, pos render.V3, budget *int) {

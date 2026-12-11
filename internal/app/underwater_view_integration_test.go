@@ -219,6 +219,7 @@ func testUnderwaterViewTransitions(t *testing.T, native bool) {
 	a.drawRemotePlayers()
 	a.drawMonsters()
 	a.drawNPCs()
+	a.drawNPCQuestEffects()
 	actorCalls := render.DrawCalls() - worldCalls
 	a.drawCastEffects()
 	a.drawResolvedEffects()

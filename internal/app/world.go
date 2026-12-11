@@ -1123,6 +1123,7 @@ func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 	}
 	a.beginRemoteEffects()
 	a.drawGroundItems()
+	a.drawNPCs()
 	// Own and Other Enchant Effects: the flag is read when each actor is
 	// drawn or queued, so set it before each group.
 	settings := a.clientSettings()
@@ -1132,7 +1133,7 @@ func (a *App) drawWorldContents(eye render.V3, underwater bool) {
 	a.drawRemotePlayers()
 	a.drawMonsters()
 	a.drawTransforms()
-	a.drawNPCs()
+	a.drawNPCQuestEffects()
 	if !v.effectsLast {
 		a.drawWorldEffects()
 	}

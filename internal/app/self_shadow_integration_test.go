@@ -60,6 +60,7 @@ func TestOnlyOwnCharacterCreatesShadowGL(t *testing.T) {
 	a.scene3d.Begin()
 	a.drawRemotePlayers()
 	a.drawNPCs()
+	a.drawNPCQuestEffects()
 	a.drawMonsters()
 	if v.shadowAttempted || v.shadow != nil {
 		t.Fatal("a remote/NPC/mob allocated a shadow target")
