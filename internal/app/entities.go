@@ -220,6 +220,9 @@ func (a *App) prepareRemotePlayers() {
 		if moving {
 			cancelGesture(c)
 		}
+		if e.Dead {
+			c.ClearCombatPose()
+		}
 		fallen := e.Dead && !a.deathHeld(e.ID)
 		if fallen && !cached.dead {
 			c.PlayAction(9, true)

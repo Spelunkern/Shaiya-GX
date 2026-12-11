@@ -736,6 +736,9 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 		if moving || v.jumping {
 			cancelGesture(v.self)
 		}
+		if a.state.Self.Dead {
+			v.self.ClearCombatPose()
+		}
 		fallen := a.state.Self.Dead && !a.deathHeld(a.state.SelfID)
 		if fallen && !v.dead {
 			v.self.PlayAction(9, true)

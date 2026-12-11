@@ -809,6 +809,14 @@ func (c *Character) PlayBasicAttack(weapon, variant uint8) bool {
 	return true
 }
 
+// ClearCombatPose drops the weapon-ready idle, so a revived player stands
+// relaxed instead of finishing the stance timer of the fight that killed it.
+func (c *Character) ClearCombatPose() {
+	if c != nil {
+		c.combatPoseLeft = 0
+	}
+}
+
 // PlayAction uses the original ALT index. Death holds the final frame;
 // other confirmed one-shots return to locomotion after their duration.
 // A running jump keeps its clip until it finishes or the actor dies.
