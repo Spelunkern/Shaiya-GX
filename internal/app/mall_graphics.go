@@ -15,11 +15,15 @@ import (
 )
 
 type mallView struct {
-	open      bool
-	products  [ui.MallCategories][]ui.MallProduct
-	modal     ui.MallAction
-	code      string
-	target    ui.TextField
+	open     bool
+	products [ui.MallCategories][]ui.MallProduct
+	modal    ui.MallAction
+	code     string
+	target   ui.TextField
+	// giftArmed is set once no movement or action key is held after the
+	// recipient prompt opens, so keys that were already down (walking, a
+	// hotkey) never type into the field.
+	giftArmed bool
 	pending   proto.Opcode
 	deadline  float64
 	claimSlot uint8
@@ -161,7 +165,7 @@ func (a *App) updateMall(in *platform.Input, w, h int) bool {
 			if action == ui.MallBuy {
 				a.mallConfirm.Open(a.msg.Format(12307, map[string]string{"v": p.Name, "v2": fmt.Sprint(p.Cost)}), true)
 			} else {
-				a.mall.target = ui.TextField{Max: 20}
+				a.mall.target, a.mall.giftArmed = ui.TextField{Max: 20}, false
 				a.mallConfirm.Open(a.msg.Format(12308, map[string]string{"v": p.Name}), true)
 			}
 		}
@@ -174,7 +178,12 @@ func (a *App) updateMallConfirm(in *platform.Input, w, h int) {
 		return
 	}
 	if a.mall.modal == ui.MallGift {
-		a.mall.target.Edit(in)
+		if !a.mall.giftArmed && in.Down == "" && !in.Space && in.ActionHeld == 0 && len(in.Actions) == 0 {
+			a.mall.giftArmed = true
+		}
+		if a.mall.giftArmed {
+			a.mall.target.Edit(in)
+		}
 	}
 	answer := a.mallConfirm.Update(in, w, h)
 	if answer == ui.MessageNone {
