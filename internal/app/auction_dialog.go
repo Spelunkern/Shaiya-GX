@@ -146,11 +146,15 @@ func (a *App) updateAuctionDialog(in *platform.Input, w, h int) {
 				return
 			}
 		}
-		if inRect(rx, ry, 0xb5, 0x8b, 0x14, 0x14) {
+		if onAuctionDuration(rx, ry) {
 			v.durationOpen = true
 		}
 	}
 }
+
+// onAuctionDuration is the whole duration field with its arrow: the original
+// opens the list from anywhere on it (Game.exe 0x45efc2).
+func onAuctionDuration(x, y int) bool { return inRect(x, y, 0x63, 0x8b, 0x66, 0x14) }
 
 func auctionDuration(duration uint8, hour, day string) string {
 	hours := proto.AuctionHours(duration)
@@ -228,7 +232,7 @@ func (a *App) drawAuctionDialog(w, h int) {
 		c.b.Draw(a.sprites)
 	}
 	if v.modal == "setup" {
-		a.drawAuctionArrow(b.x+0xb5, b.y+0x8b, inRect(a.lastMouseX-b.x, a.lastMouseY-b.y, 0xb5, 0x8b, 0x14, 0x14) || v.durationOpen)
+		a.drawAuctionArrow(b.x+0xb5, b.y+0x8b, onAuctionDuration(a.lastMouseX-b.x, a.lastMouseY-b.y) || v.durationOpen)
 		if v.durationOpen {
 			a.auctionBox(b.x+0x63, b.y+0x9f, 0x66, 0x46, [4]float32{.28, .28, .28, .5})
 			for i := range 4 {

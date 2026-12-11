@@ -280,7 +280,7 @@ func TestAuctionDoubleClickOpensDetailsAndDialogClosesFromItsButtons(t *testing.
 		a.updateAuctionDialog(&platform.Input{MouseX: b.x + x, MouseY: b.y + y, Pressed: true, MouseDown: true}, 1024, 768)
 		a.updateAuctionDialog(&platform.Input{MouseX: b.x + x, MouseY: b.y + y, Clicked: true}, 1024, 768)
 	}
-	click(0xb5+2, 0x8b+2)
+	click(0x66, 0x8b+2) // the field itself, not only its arrow
 	if !a.auction.durationOpen || a.auction.dropdown != 0 {
 		t.Fatal("duration dropdown did not open")
 	}
