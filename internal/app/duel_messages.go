@@ -7,6 +7,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
 
 // duelWarnRange is the distance from the center past which Game.exe warns
@@ -106,6 +107,12 @@ func (a *App) tickDuelMessages() {
 		return
 	}
 	d, v := &a.state.Duel, &a.duel
+	if d.Phase != game.DuelCounting && d.Phase != game.DuelFighting {
+		a.endDuelEffect(&v.effect)
+	}
+	if g := a.state.GuildDuel.Phase; g != game.DuelCounting && g != game.DuelFighting {
+		a.endDuelEffect(&v.guildEffect)
+	}
 	if d.Phase == game.DuelCounting {
 		if left := int(math.Ceil(v.countdownUntil - a.clock)); left > 0 && left != v.countdownSaid {
 			v.countdownSaid = left
@@ -122,13 +129,13 @@ func (a *App) tickDuelMessages() {
 
 // startDuelEffect is 0x422870: the file's last sequence on the ground at the
 // duel center, from the start of the countdown.
-func (a *App) startDuelEffect(file string, x, z float32) {
+func (a *App) startDuelEffect(file string, x, z float32) *scene.Effect {
 	if a.wv == nil || a.wv.world == nil || a.assets == nil {
-		return
+		return nil
 	}
 	fx := a.loadSkillEffect(file, 0) // each file holds one sequence
 	if fx == nil {
-		return
+		return nil
 	}
 	y := a.wv.world.Height(x, z)
 	if math.Abs(float64(y-a.state.Self.Y)) > 10 { // inside a dungeon the terrain is elsewhere
@@ -138,4 +145,21 @@ func (a *App) startDuelEffect(file string, x, z float32) {
 	m[12], m[13], m[14] = x, y, z
 	fx.SetTransform(m)
 	a.wv.impacts = append(a.wv.impacts, skillImpact{instance: fx, fixedWorld: &m, authoredLifetime: true})
+	return fx
+}
+
+// endDuelEffect removes a duel's marker, which would otherwise loop forever.
+func (a *App) endDuelEffect(fx **scene.Effect) {
+	if *fx == nil || a.wv == nil {
+		*fx = nil
+		return
+	}
+	kept := a.wv.impacts[:0]
+	for _, impact := range a.wv.impacts {
+		if impact.instance != *fx {
+			kept = append(kept, impact)
+		}
+	}
+	clear(a.wv.impacts[len(kept):])
+	a.wv.impacts, *fx = kept, nil
 }

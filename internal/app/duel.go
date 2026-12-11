@@ -7,6 +7,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
@@ -19,6 +20,7 @@ type duelView struct {
 	deadline                    float64
 	countdownSaid               int
 	warned                      bool
+	effect, guildEffect         *scene.Effect // the area marker, for the duel's length
 }
 
 func (a *App) confirmedDuel(p []byte) {
@@ -40,7 +42,7 @@ func (a *App) confirmedDuel(p []byte) {
 		}
 	case proto.DuelCountdown:
 		v.countdownUntil, v.countdownSaid = a.clock+5, 0
-		a.startDuelEffect("Effect/duel.EFT", d.CenterX, d.CenterZ)
+		v.effect = a.startDuelEffect("Effect/duel.EFT", d.CenterX, d.CenterZ)
 		v.quantity = nil
 		v.moneyOpen = false
 		v.mutation = 0

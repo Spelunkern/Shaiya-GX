@@ -35,7 +35,7 @@ func (a *App) confirmedGuildDuel(p []byte) {
 		}
 	case proto.GuildDuelCountdown:
 		v.countdownUntil = a.clock + 5
-		a.startDuelEffect("Effect/Guild.EFT", a.state.GuildDuel.CenterX, a.state.GuildDuel.CenterZ)
+		a.duel.guildEffect = a.startDuelEffect("Effect/Guild.EFT", a.state.GuildDuel.CenterX, a.state.GuildDuel.CenterZ)
 		if a.guildDuelMessage != nil {
 			a.guildDuelMessage.Visible = false
 		}
