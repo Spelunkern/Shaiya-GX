@@ -368,7 +368,6 @@
 12252		"Unavailable"
 12256		"Attack speed"
 12257		"Click to enter a message"
-12258		"Not enough gold."
 12263		"Empty"
 12264		"Effects"
 12265		"Immune to"

@@ -9,6 +9,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/clientlog"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
+	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 )
@@ -74,6 +75,12 @@ func (a *App) updateAudio() {
 	case screenWorld:
 		// World music and emitters share the fading map mix.
 	case screenCharacters:
+		if a.state != nil && a.state.Phase == game.PhaseFaction {
+			// The country screen (0x42caf0 state 2) starts no track; the title
+			// music started by the login states keeps playing.
+			music = "bgm_title.ogg"
+			break
+		}
 		key := "select_a"
 		if a.state != nil && a.state.Faction.Faction == 1 {
 			key = "select_b"

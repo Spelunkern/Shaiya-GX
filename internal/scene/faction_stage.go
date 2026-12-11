@@ -82,6 +82,9 @@ func (s *FactionStage) Pick(country int) {
 			clientlog.Warnf("select.EFT: %v", err)
 			return
 		}
+		// Authored velocities are local units; the native world matrix scales
+		// them with the offsets.
+		x.VelocityFollowsBasis = true
 		s.effects[seq] = append(s.effects[seq], x)
 	}
 }
@@ -163,7 +166,8 @@ func (s *FactionStage) Draw(r *render.Scene3D, w, h int, layers []FactionLayer) 
 		x := float32(factionSideX(w, i%2, false))
 		y := float32(h/2 - factionEffectDrop)
 		for _, e := range list {
-			e.SetScaledTransform(translate(render.V3{x, y, factionEffectDepth}), factionScale)
+			// 0x47d460 initialises each effect with forward (0,0,-1) and up (0,1,0).
+			e.SetScaledTransform(render.Basis(render.V3{x, y, factionEffectDepth}, render.V3{0, 0, -1}, render.V3{0, 1, 0}), factionScale)
 			e.Draw(r)
 		}
 	}

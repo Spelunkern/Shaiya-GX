@@ -363,7 +363,7 @@ func (a *App) Preview(name string) error {
 		a.factionUI.Selected = 0
 		a.factionStage = scene.LoadFactionStage(a.assets)
 		a.factionStage.Pick(0)
-		a.factionStage.Update(.6)
+		a.factionStage.Update(1.6)
 	case "login":
 		a.login.ID.Text, a.login.Password.Text = "admin1", "secret"
 	case "login-settled":
