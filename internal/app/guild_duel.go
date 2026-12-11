@@ -91,9 +91,6 @@ func (a *App) updateGuildDuelInvite(in *platform.Input, w, h int) bool {
 		if d.Phase == game.DuelIncoming {
 			a.playUISound("ui_party001.ogg") // native 0x572e92 and friends: an incoming request
 			id := 5340
-			if a.msg.Lookup(id) == "" {
-				id = duelRows[id]
-			}
 			a.guildDuelMessage.Open(a.msg.Format(id, map[string]string{"p": a.duelPlayerName(d.Opponent), "t": a.duelPlayerName(a.state.SelfID)}), true)
 			if v.inviteUntil == 0 {
 				v.inviteUntil = a.clock + 10

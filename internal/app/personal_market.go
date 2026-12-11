@@ -179,7 +179,7 @@ func (a *App) confirmedPersonalMarket(op proto.Opcode) {
 			gold := fmt.Sprint(uint64(buy.price) * uint64(buy.item.Count))
 			a.personalMarketNotice(415, map[string]string{"p": fmt.Sprintf("%d × %s", buy.item.Count, name), "b": gold})
 		case proto.MyShopBuyNoMoney:
-			a.personalMarketNotice(12165, nil)
+			a.personalMarketNotice(7102, nil)
 		case proto.MyShopBuySellerCap:
 			a.personalMarketNotice(469, nil)
 		case proto.MyShopBuyNoRoom:
@@ -362,7 +362,7 @@ func (a *App) updatePersonalMarketModal(in *platform.Input, w, h int) bool {
 		}
 		limit := personalMarketBuyLimit(entry.Item.Count, entry.Price, a.state.Details.Money)
 		if limit == 0 || v.confirming && int(d.item.Count) > limit {
-			notice := 12165
+			notice := 7102
 			if entry.Item.Count == 0 || v.confirming && d.item.Count > entry.Item.Count {
 				notice = 413
 			}
@@ -455,7 +455,7 @@ func (a *App) updatePersonalMarketBuyer(in *platform.Input, w, h int) bool {
 			entry := b.Items[cell]
 			limit := personalMarketBuyLimit(entry.Item.Count, entry.Price, a.state.Details.Money)
 			if limit == 0 {
-				a.personalMarketNotice(12165, nil)
+				a.personalMarketNotice(7102, nil)
 				return true
 			}
 			v.selected = cell

@@ -58,7 +58,7 @@ func (a *App) confirmedSummonRune(p []byte) {
 		}
 		prompt := a.msg.Format(818, map[string]string{"p": r.Name})
 		if prompt == "" {
-			prompt = a.msg.Format(12320, map[string]string{"v": r.Name})
+			prompt = a.msg.Format(818, map[string]string{"v": r.Name})
 		}
 		a.summonMessage.OpenWithDetail(prompt, ui.MapName(a.msg, r.Map), [4]float32{1, 1, 0, 1}, a.font)
 		v.id, v.expires = r.Offer, a.clock+float64(r.RemainingMS)/1000

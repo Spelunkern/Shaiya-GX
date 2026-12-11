@@ -14,19 +14,7 @@ import (
 // (0x4221e0); the server ends the duel at 40.
 const duelWarnRange = 35
 
-// duelRows are the EP5.4 duel messages and the GX row used by data whose
-// sysmsg table predates them.
-var duelRows = map[int]int{
-	5307: 12412, 5308: 12413, 5309: 12414, 5310: 12415, 5311: 12416, 5312: 12417, 5313: 12418, 5314: 12419,
-	5315: 12420, 5325: 12421, 5326: 12422, 5327: 12423, 5328: 12424, 5329: 12425, 5334: 12426, 5336: 12427,
-	5316: 12428, 5317: 12429, 5332: 12430, 5333: 12431, 5337: 12432, 5338: 12433, 5340: 12434, 5341: 12435,
-	5342: 12436, 5343: 12437, 5344: 12438, 5345: 12439,
-}
-
 func (a *App) duelSay(style uint8, native int, values map[string]string) {
-	if a.msg.Lookup(native) == "" {
-		native = duelRows[native]
-	}
 	a.systemMessage(style, native, values)
 }
 

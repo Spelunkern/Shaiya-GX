@@ -21,9 +21,9 @@ func (a *App) confirmedPickup(p []byte) {
 	message := a.tr(12238)
 	switch p[3] {
 	case 0:
-		message = a.tr(12239)
+		message = a.tr(202)
 	case 1:
-		message = a.tr(12240)
+		message = a.tr(238)
 	case 2:
 		message = a.tr(12241)
 	case 3:

@@ -112,17 +112,9 @@ func (a *App) updateExchange(in *platform.Input, w, h int) bool {
 			} else if x.EndResult == 3 {
 				a.systemMessage(3, 240, nil)
 			} else if x.EndResult == 0 {
-				if a.msg.Get(211) != "" {
-					a.systemMessage(3, 211, nil)
-				} else {
-					a.questMessageID(12070)
-				}
+				a.systemMessage(3, 211, nil)
 			} else {
-				if a.msg.Get(212) != "" {
-					a.systemMessage(3, 212, nil)
-				} else {
-					a.questMessageID(12071)
-				}
+				a.systemMessage(3, 212, nil)
 			}
 		}
 	}

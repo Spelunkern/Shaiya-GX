@@ -17,8 +17,8 @@ import (
 func TestPickupRejectionsReachSystemChat(t *testing.T) {
 	a := inputApp()
 	for code, want := range map[byte]string{
-		0: "That item is reserved for another player.",
-		1: "Your inventory is full.",
+		0: "This doesn't belong to you",
+		1: "Inventory is full",
 		2: "You do not need that quest item.",
 		3: "That item is no longer available.",
 		4: "That item is too far away.",
