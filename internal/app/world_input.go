@@ -117,7 +117,7 @@ func (a *App) worldControls(in *platform.Input, w, h int) platform.Input {
 		a.updateTradeQuantity(in)
 		return platform.Input{MouseX: in.MouseX, MouseY: in.MouseY}
 	}
-	if a.auction.quantity != nil {
+	if a.auction.quantity != nil || a.auction.priceField != 0 {
 		a.updateAuction(in, w, h)
 		return platform.Input{MouseX: in.MouseX, MouseY: in.MouseY, SuppressAutoRun: true}
 	}
@@ -137,8 +137,8 @@ func (a *App) worldControls(in *platform.Input, w, h int) platform.Input {
 	}
 	vInventory.advanceItemDrag(in)
 	if a.auction.npc != 0 && a.auction.modal == "setup" && in.Clicked && vInventory.dragging {
-		dialog := auctionDialogBox("setup", w, h)
-		if dialog.source().contains(in.MouseX, in.MouseY) && a.auctionSource(in.MouseX, in.MouseY, w, h) {
+		// Anywhere on the form takes the item (Game.exe 0x45f0c9).
+		if a.auctionDialog(w, h).contains(in.MouseX, in.MouseY) && a.auctionSource(in.MouseX, in.MouseY, w, h) {
 			v.uiLeft = 0
 			return platform.Input{MouseX: in.MouseX, MouseY: in.MouseY, SuppressAutoRun: true}
 		}

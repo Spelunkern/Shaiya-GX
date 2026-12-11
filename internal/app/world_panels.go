@@ -26,6 +26,9 @@ func (a *App) inventoryDockOrigin(w, h int) (x, y int, active bool) {
 	if a.state == nil {
 		return 0, 0, false
 	}
+	if x, y, ok := a.auctionInventoryOrigin(w, h); ok {
+		return x, y, true
+	}
 	if !a.warehouseOpen() {
 		return 0, 0, false
 	}

@@ -305,6 +305,8 @@ type App struct {
 	exchangeUI        *ui.ExchangePanel
 	exchangeMoney     *ui.ExchangeMoney
 	marketPrice       *ui.ExchangeMoney
+	auctionPrice      *ui.ExchangeMoney
+	screenW, screenH  int // viewport of the last auction dialog update
 	exchangeInvite    *ui.Message
 	exchange          exchangeView
 	npcQuestUI        *ui.NPCQuest
@@ -571,6 +573,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		return nil, err
 	}
 	if a.exchangeMoney, err = ui.NewExchangeMoney(a); err != nil {
+		return nil, err
+	}
+	if a.auctionPrice, err = ui.NewMarketPrice(a); err != nil {
 		return nil, err
 	}
 	if a.marketPrice, err = ui.NewMarketPrice(a); err != nil {

@@ -49,7 +49,7 @@ func TestAuctionAcceptsExplicitInventoryDrag(t *testing.T) {
 	a.state.Inventory[key] = proto.InventoryItem{Bag: 1, Type: 25, TypeID: 1, Count: 9}
 	ix, iy := a.inventoryUI.Origin(1024, 768)
 	sx, sy, _, _ := ui.InventoryCell(1, 0)
-	slot := auctionDialogBox("setup", 1024, 768).source()
+	slot := a.auctionDialog(1024, 768).source()
 	drag := func() {
 		selected := a.auction.source
 		a.worldControls(&platform.Input{MouseX: ix + sx + 2, MouseY: iy + sy + 2, Pressed: true, MouseDown: true}, 1024, 768)
@@ -74,23 +74,60 @@ func TestAuctionAcceptsExplicitInventoryDrag(t *testing.T) {
 	if a.auction.source != a.state.Inventory[key] || a.auction.fields[0] != "3" || a.auction.token == "" {
 		t.Fatalf("auction did not select three from the unchanged stack: source %+v count %q", a.auction.source, a.auction.fields[0])
 	}
-	token := a.auction.token
+	// The listed stack stays locked until the form changes.
+	if !a.itemBusy(key) {
+		t.Fatal("listed item is not locked")
+	}
+	a.resetAuctionSetup()
 	drag()
 	a.worldControls(&platform.Input{Keys: []platform.Key{platform.KeyEscape}}, 1024, 768)
-	if a.auction.modal != "setup" || a.auction.quantity != nil || a.auction.token != token || a.auction.fields[0] != "3" {
-		t.Fatal("canceling the picker changed the listing")
+	if a.auction.modal != "setup" || a.auction.quantity != nil || a.auction.source.Type != 0 {
+		t.Fatal("canceling the picker must leave an empty form")
 	}
 	drag()
 	item := a.state.Inventory[key]
 	item.Count = 1
 	a.state.Inventory[key] = item
 	confirmQuantity()
-	if a.auction.quantity != nil || a.auction.token != token || a.auction.source.Count != 9 {
+	if a.auction.quantity != nil || a.auction.source.Type != 0 {
 		t.Fatal("quantity confirmation accepted a changed stack")
 	}
 	drag()
 	if a.auction.quantity != nil || a.auction.source != item || a.auction.fields[0] != "1" {
 		t.Fatal("single item did not bypass the picker")
+	}
+}
+
+func TestAuctionListingFormMatchesOriginal(t *testing.T) {
+	a := inputApp()
+	a.auction = auctionView{npc: 42, selected: -1, focus: -1}
+	a.auctionAction("setup")
+	v := &a.auction
+	if v.duration != 2 || v.fields != [3]string{} || !a.inventory.open {
+		t.Fatal("form must open empty, at 72 hours, with the inventory", v.duration, v.fields)
+	}
+	d := a.auctionDialog(1024, 768)
+	if x, y, ok := a.inventoryDockOrigin(1024, 768); !ok || x != d.x+256 || y != d.y {
+		t.Fatal("inventory is not docked right of the form", x, y, d)
+	}
+	a.openAuctionPrice(1, 1024, 768)
+	if v.priceField != 0 {
+		t.Fatal("money window opened without an item")
+	}
+	v.source, v.fields[0] = proto.InventoryItem{Bag: 1, Type: 25, TypeID: 1, Count: 9}, "3"
+	v.priceField = 1
+	a.applyAuctionPrice(1000)
+	if v.priceField != 0 || v.fields[1] != "3000" {
+		t.Fatal("starting price is the unit price times the quantity", v.fields)
+	}
+	v.priceField = 2
+	a.applyAuctionPrice(1050)
+	if v.fields[2] != "3150" {
+		t.Fatal("buy now price", v.fields)
+	}
+	a.closeAuctionDialog()
+	if a.inventory.open {
+		t.Fatal("closing the form must close its inventory")
 	}
 }
 
@@ -252,8 +289,8 @@ func TestAuctionDoubleClickOpensDetailsAndDialogClosesFromItsButtons(t *testing.
 		t.Fatal("duration entry was not selected")
 	}
 	click(0xcd+2, 0x71+2)
-	if a.auction.focus != 2 {
-		t.Fatal("buyout Input button did not focus the field")
+	if a.auction.priceField != 0 {
+		t.Fatal("buyout Input opened the money window without an item")
 	}
 	click(0x8c+2, 0xd8+2)
 	if a.auction.modal != "" {

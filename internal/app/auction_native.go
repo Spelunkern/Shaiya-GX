@@ -154,6 +154,9 @@ type auctionControl struct {
 }
 
 func (a *App) auctionClose() {
+	if a.auction.modal == "setup" {
+		a.closeAuctionDialog()
+	}
 	a.auction = auctionView{}
 	a.shop.npcID = 0
 	if a.world != nil {
@@ -365,8 +368,16 @@ func (a *App) updateAuction(in *platform.Input, w, h int) bool {
 	if !v.pending && v.modal == "" && v.focus < 0 && v.dropdown == 0 && a.clock >= v.nextRefresh {
 		a.requestAuction(proto.AuctionRequest{})
 	}
+	if field := v.priceField; field != 0 && a.auctionPrice != nil {
+		if value, done, cancel := a.auctionPrice.Update(in); cancel {
+			v.priceField = 0
+		} else if done {
+			a.applyAuctionPrice(value)
+		}
+		return true
+	}
 	if v.focus >= 0 && !v.pending {
-		if v.modal == "setup" || v.modal == "bid" {
+		if v.modal == "bid" {
 			editAuctionField(&v.fields[v.focus], in, true)
 			if in.HasKey(platform.KeyEnter) {
 				a.confirmAuction()

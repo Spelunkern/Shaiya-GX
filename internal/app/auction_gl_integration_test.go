@@ -63,7 +63,8 @@ func TestAuctionPanelsGL(t *testing.T) {
 				width, height := viewport[0], viewport[1]
 				a.auction.modal = modal
 				if modal == "setup" {
-					b := auctionDialogBox(modal, width, height)
+					a.auction.npc = 1
+					b := a.auctionDialog(width, height)
 					a.updateAuctionDialog(&platform.Input{
 						MouseX: b.x + 0xb7, MouseY: b.y + 0x8d, Pressed: true,
 					}, width, height)

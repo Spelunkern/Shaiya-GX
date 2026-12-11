@@ -3,6 +3,7 @@ package app
 import (
 	"crypto/rand"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"unicode"
@@ -33,6 +34,7 @@ type auctionView struct {
 	focus                          int
 	duration                       uint8
 	durationOpen                   bool
+	priceField                     int // open money window: 1 start, 2 buy now
 	source                         proto.InventoryItem
 	quantity                       *proto.InventoryItem
 	token                          string
@@ -222,11 +224,12 @@ func (a *App) auctionAction(action string) {
 	r := v.row()
 	switch action {
 	case "setup":
-		v.modal, v.focus, v.durationOpen = "setup", -1, false
-		v.fields = [3]string{"", "500", "1000"}
+		v.modal, v.focus = "setup", -1
 		v.message = ""
-		v.source = proto.InventoryItem{}
+		a.resetAuctionSetup()
+		a.inventory.servicePosition = ui.WindowPosition{}
 		a.inventory.open = true
+		a.raisePersonal(personalInventory)
 	case "refresh", "collectall":
 		if action == "refresh" {
 			action = ""
@@ -308,8 +311,28 @@ func (a *App) confirmAuction() {
 		start, _ := strconv.ParseUint(v.fields[1], 10, 32)
 		buy, _ := strconv.ParseUint(v.fields[2], 10, 32)
 		source, ok := a.state.Inventory[[2]uint8{v.source.Bag, v.source.Slot}]
-		if !ok || source != v.source || count == 0 || count > uint64(source.Count) || start < 500 || start > 3800000000 || buy <= start || buy > proto.MoneyCap {
-			v.say(strings.ReplaceAll(a.msg.Get(7100), `\n`, " "))
+		// The checks and their order are the original's (Game.exe 0x45ea5e).
+		refusal := 0
+		switch {
+		case start == 0:
+			refusal = 7112
+		case buy == 0:
+			refusal = 7115
+		case start > auctionMaxStart:
+			refusal = 7139
+		case buy > auctionMaxBuyout:
+			refusal = 7113
+		case start < auctionMinStart || buy < auctionMinBuyout(start):
+			refusal = 7114
+		case uint64(proto.AuctionDeposit(uint32(start), v.duration)) > uint64(a.state.Details.Money):
+			refusal = 7102
+		case v.source.Type == 0 || !ok:
+			refusal = 7137
+		case source != v.source || count == 0 || count > uint64(source.Count):
+			refusal = 7138
+		}
+		if refusal != 0 {
+			v.say(a.msg.Lookup(refusal))
 			return
 		}
 		req.Action, req.Count, req.Start, req.Buyout = "post", uint16(count), uint32(start), uint32(buy)
@@ -345,9 +368,11 @@ func (a *App) auctionSource(x, y, w, h int) bool {
 	if a.refuseBound(item, 1) {
 		return true
 	}
+	// A new item starts the form over; a stack then asks how many, from one.
+	a.resetAuctionSetup()
 	if item.Count > 1 {
 		v.quantity = &item
-		a.quantityUI.Open(x, y, w, h, int(item.Count))
+		a.quantityUI.OpenWithValue(x, y, w, h, int(item.Count), 1)
 	} else {
 		a.selectAuctionSource(item, 1)
 	}
@@ -362,6 +387,78 @@ func (a *App) selectAuctionSource(item proto.InventoryItem, count int) {
 	v := &a.auction
 	v.source, v.token = item, fmt.Sprintf("%x", nonce)
 	v.fields[0] = strconv.Itoa(count)
+}
+
+const (
+	auctionMinStart     = 500
+	auctionMaxStart     = 3_800_000_000
+	auctionMaxBuyout    = 4_000_000_000
+	auctionDefaultHours = 2 // index of 72 hours
+)
+
+// auctionMinBuyout is the starting price plus 5%.
+func auctionMinBuyout(start uint64) uint64 { return start + start/20 }
+
+// resetAuctionSetup empties the listing form (Game.exe 0x45cf30).
+func (a *App) resetAuctionSetup() {
+	v := &a.auction
+	v.source, v.token, v.quantity = proto.InventoryItem{}, "", nil
+	v.fields, v.duration = [3]string{}, auctionDefaultHours
+	v.durationOpen, v.priceField = false, 0
+}
+
+// openAuctionPrice shows the money window beside the form. It takes the price
+// of one unit; the listing price is that times the quantity.
+func (a *App) openAuctionPrice(field, w, h int) {
+	v := &a.auction
+	if v.source.Type == 0 || a.auctionPrice == nil {
+		return
+	}
+	if field == 2 && v.fields[1] == "" {
+		v.say(a.msg.Lookup(7112))
+		return
+	}
+	v.priceField, v.durationOpen = field, false
+	a.auctionPrice.OpenEmpty(w, h)
+	b := a.auctionDialog(w, h)
+	a.auctionPrice.X, a.auctionPrice.Y = b.x+b.width, b.y
+}
+
+// applyAuctionPrice validates the money window (Game.exe 0x45e71b). A refused
+// amount leaves the window open.
+func (a *App) applyAuctionPrice(unit uint64) {
+	v := &a.auction
+	count, _ := strconv.ParseUint(v.fields[0], 10, 16)
+	if count == 0 {
+		count = 1
+	}
+	total := unit * count
+	suggest := func(value uint64) {
+		x, y := a.auctionPrice.X, a.auctionPrice.Y
+		a.auctionPrice.Open(0, 0, uint32(value))
+		a.auctionPrice.X, a.auctionPrice.Y = x, y
+	}
+	refusal := 0
+	switch start, _ := strconv.ParseUint(v.fields[1], 10, 32); {
+	case total > math.MaxUint32:
+		refusal = 468
+	case v.priceField == 1 && total > auctionMaxStart:
+		refusal = 7139
+	case v.priceField == 1 && total < auctionMinStart:
+		suggest(0)
+		refusal = 7114
+	case v.priceField == 2 && total > auctionMaxBuyout:
+		refusal = 7113
+	case v.priceField == 2 && total < auctionMinBuyout(start):
+		suggest(auctionMinBuyout(start) / count)
+		refusal = 7114
+	}
+	if refusal != 0 {
+		v.say(a.msg.Lookup(refusal))
+		return
+	}
+	v.fields[v.priceField] = strconv.FormatUint(total, 10)
+	v.priceField = 0
 }
 
 func editAuctionField(text *string, in *platform.Input, numeric bool) {

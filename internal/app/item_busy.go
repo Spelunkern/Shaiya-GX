@@ -32,6 +32,9 @@ func (a *App) itemBusy(key [2]uint8) bool {
 	if a.state.Duel.Phase == game.DuelWager && offered(a.state.Duel.Own[:]) {
 		return true
 	}
+	if v := &a.auction; v.modal == "setup" && v.source.Type != 0 && [2]uint8{v.source.Bag, v.source.Slot} == key {
+		return true
+	}
 	if a.state.MyShop.Phase != 0 {
 		for _, s := range a.state.MyShop.Slots {
 			if s.Used && s.Bag == key[0] && s.Slot == key[1] {

@@ -5,7 +5,7 @@ Talk to an auction board to access the realm-wide gold market. Boards of subtype
 | Tab | Actions |
 |---|---|
 | Search Items | Search by item or seller name, filter by category and level, sort active listings, look up the exact item from a selected result, bid, buy or watch |
-| Auction Progress | View current sales and bids in separate lists. Open Setup Auction and drag a bag item onto the item field. For a stack, confirm how many to list before entering the prices and duration. Cancel your own listing here. |
+| Auction Progress | View current sales and bids in separate lists. Open Setup Auction to get the form with the bag docked on its right, and drag an item onto the form. For a stack, choose how many to list. The Input buttons open the money window: enter the price of one unit. Cancel your own listing here. |
 | Ended Auctions | View item and gold claims in separate lists. Collect a selected result or collect all of that kind. Claims that do not fit in the inventory or wallet remain available. |
 | Interest List | Review up to ten watched listings per character. Refresh, inspect, remove one or clear the list. |
 
@@ -15,7 +15,7 @@ The client reads the auction PNG atlases from `data/interface` when available. T
 
 ## Listing and settlement
 
-Listings require a buyout higher than the starting price. The starting price is 500–3,800,000,000 gold and the buyout is at most 4,000,000,000. The duration choices are 7, 24, 72 and 168 hours. The listing deposit is five gold per duration hour per started 500,000 gold of starting price.
+The form opens empty with a 72 hour duration. The buyout must be at least 5% over the starting price (the server only requires it to be higher). The starting price is 500–3,800,000,000 gold and the buyout is at most 4,000,000,000. The duration choices are 7, 24, 72 and 168 hours. The listing deposit is five gold per duration hour per started 500,000 gold of starting price.
 
 Bidding requires at least 110% of the current price, rounded down, and less than the buyout. The first bid uses the starting price as its basis. The current bidder has the full bid held in custody. Being outbid creates a gold claim. Buyout charges the full buyout price and places any existing bid in the refund queue, including a bid from the buyer.
 
