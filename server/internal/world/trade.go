@@ -250,7 +250,13 @@ func (s *Session) handleTradeRequest(target uint32) {
 	// CUser::PacketExchange 0x0A01: a user of the same zone and country
 	// that is not trading.
 	other := FindPlayerByID(target)
+	if st, _ := duelStateOf(me); st == duelWindow {
+		return
+	}
 	if other == nil || !tradePeersEligible(me, other) || tradeFor(target) != nil {
+		return
+	}
+	if st, _ := duelStateOf(other); st == duelWindow {
 		return
 	}
 	if !tradeInRange(me, other) {

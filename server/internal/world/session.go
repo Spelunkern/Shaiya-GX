@@ -656,7 +656,9 @@ func (s *Session) frame(f []byte) error {
 	if s.dead && deadGated(op) {
 		return nil
 	}
-	return s.dispatch(op, p)
+	err := s.dispatch(op, p)
+	s.duelSyncWager()
+	return err
 }
 
 func (s *Session) handshake(f []byte) error {

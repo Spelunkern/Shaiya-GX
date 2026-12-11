@@ -599,10 +599,7 @@ func TestStackedWindowBlocksTradeAndWagerDrops(t *testing.T) {
 			a.inventory.source, a.inventory.dragging = source, true
 			a.state.Inventory[source] = proto.InventoryItem{Type: 25, Count: 2}
 			x, y := panel.Origin(w, h)
-			sx, sy, _ := ui.ExchangeCell(0, 0)
-			if name == "exchange" {
-				sx, sy, _ = ui.TradeCell(0, 0)
-			}
+			sx, sy, _ := ui.TradeCell(0, 0)
 			in := &platform.Input{MouseX: x + sx + 5, MouseY: y + sy + 5, Clicked: true}
 			a.guild.open = true
 			a.guildUI.Position.Move(in.MouseX-10, in.MouseY-10, w, h, ui.GuildWidth, ui.GuildHeight)

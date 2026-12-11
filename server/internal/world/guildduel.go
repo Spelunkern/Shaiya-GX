@@ -207,7 +207,7 @@ func (s *Session) guildDuelAnswer(accept bool) {
 		x.gd.count = 0
 		for _, p := range players {
 			px, pz := p.PositionXZ()
-			if p.MapID() != x.gd.mapID || DistanceXZ(px, pz, center[0], center[1]) >= duelRange {
+			if p.immune.Load() || p.hidden.Load() || p.MapID() != x.gd.mapID || DistanceXZ(px, pz, center[0], center[1]) >= duelRange {
 				p.duel.gOpp, p.duel.gJoined, p.duel.gActive = 0, false, false
 				continue
 			}

@@ -79,6 +79,9 @@ func (s *Session) setGMChar(on bool) {
 	s.gmConcealed = on
 	s.syncVisibility()
 	if on {
+		s.gmLeaveDuels()
+	}
+	if on {
 		s.gmReply("Character's transparent setting is on")
 	} else {
 		s.gmReply("Character's transparent setting is off")
@@ -89,6 +92,7 @@ func (s *Session) setGMChar(on bool) {
 func (s *Session) setGMAttack(on bool) {
 	s.gmImmune = on
 	if on {
+		s.gmLeaveDuels()
 		s.removeEffects(func(b *ActiveBuff) bool { return b.Effect != typeEffectBuff }, "GM immunity")
 	}
 	s.syncVisibility()
@@ -98,6 +102,14 @@ func (s *Session) setGMAttack(on bool) {
 		s.gmReply("Will be attacked")
 	}
 	s.sendGMModes()
+}
+
+// gmLeaveDuels ends any duel when a GM turns concealment or immunity on.
+func (s *Session) gmLeaveDuels() {
+	if s.player != nil {
+		duelLeave(s.player, 3, true)
+		guildDuelLeave(s.player, nil, 3)
+	}
 }
 
 func gmNumbers(args []string, bounds ...uint64) ([]uint64, error) {

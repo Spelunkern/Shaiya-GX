@@ -4,6 +4,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
 	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
@@ -291,7 +292,17 @@ func (s *Session) handleDuel(op packet.Opcode, p []byte) {
 func (s *Session) duelRequest(target uint32) {
 	me, ch := s.player, s.char
 	t := FindPlayerByID(target)
-	if t != nil && (!me.canSee(t) || t.immune.Load()) {
+	if t != nil && !me.canSee(t) {
+		return
+	}
+	// A GM nobody can hit or see would duel with an unfair advantage.
+	if s.gmUntargetable() {
+		s.gmReply("GM: use /char off and /attack off before dueling.")
+		return
+	}
+	// PacketPVP 0x2401: nothing from a mounted requester (m_nVehicleStatus,
+	// casting included); an exchange also blocks a request in GX.
+	if me.vehicleState().State != proto.VehicleOff || tradeFor(me.CharacterID) != nil {
 		return
 	}
 	duelMu.Lock()
@@ -301,6 +312,7 @@ func (s *Session) duelRequest(target uint32) {
 	}
 	mapOK := realMap(ch.MapID) == 39 || realMap(ch.MapID) == 40
 	if t == nil || t == me || t.MapID() != ch.MapID || t.duel.state != duelNone || t.guildDuelState() != 0 ||
+		t.immune.Load() || t.vehicleState().State != proto.VehicleOff || tradeFor(target) != nil ||
 		(t.Faction() != s.faction && !mapOK) {
 		s.send(duelResult(0x2402, 2, target), "0x2402 duel refused")
 		return
@@ -399,6 +411,16 @@ func (s *Session) duelReady(action uint8) {
 		if !o.duel.ready {
 			return
 		}
+		theirs, err := db.CharacterItems(o.CharacterID)
+		if err != nil {
+			s.log.Printf("GX Server World duel wager load failed: %v", err)
+			cancelReadyLocked(me, o)
+			return
+		}
+		mineOK := pruneWagerLocked(me, o, s.items)
+		if theirsOK := pruneWagerLocked(o, me, theirs); !mineOK || !theirsOK {
+			return
+		}
 		s.exchangeWagerSelf()
 		exchangeWagerOther(o, s.log)
 		ox, oz := o.PositionXZ()
@@ -477,6 +499,47 @@ func (s *Session) duelMoney(m uint32) {
 	me.duel.money = m
 	s.send(duelPacket(0x240C, func(w *packet.Writer) { w.U8(1); w.U32(m) }), "0x240C duel wager gold")
 	o.Send(duelPacket(0x240C, func(w *packet.Writer) { w.U8(2); w.U32(m) }), "0x240C duel wager gold")
+}
+
+// wagerHolds reports that the picked item is still the one in its slot.
+func wagerHolds(items []db.Item, pk *duelPick) bool {
+	i := findItem(items, pk.Bag, pk.Slot)
+	if i < 0 {
+		return false
+	}
+	it, was := items[i], pk.Item
+	return it.UID == was.UID && it.Type == was.Type && it.TypeID == was.TypeID && it.Quality == was.Quality &&
+		it.Gems == was.Gems && it.CraftName == was.CraftName && it.Count >= pk.Count
+}
+
+// pruneWagerLocked is CUser::ExchangeItemRemove: a wagered item that was
+// moved, dropped, stored, spent or altered leaves the window, so the other
+// side never accepts one thing and receives another. False if any left.
+func pruneWagerLocked(p, o *ConnectedPlayer, items []db.Item) bool {
+	kept := true
+	for i, pk := range p.duel.picks {
+		if pk == nil || wagerHolds(items, pk) {
+			continue
+		}
+		kept = false
+		cancelReadyLocked(p, o)
+		p.duel.picks[i] = nil
+		p.Send(duelPacket(0x240B, func(w *packet.Writer) { w.U8(1); w.U8(uint8(i)) }), "0x240B duel wager removed")
+		o.Send(duelPacket(0x240B, func(w *packet.Writer) { w.U8(2); w.U8(uint8(i)) }), "0x240B duel wager removed")
+	}
+	return kept
+}
+
+// duelSyncWager runs after every client request while the window is open.
+func (s *Session) duelSyncWager() {
+	if s.player == nil {
+		return
+	}
+	duelMu.Lock()
+	defer duelMu.Unlock()
+	if o := s.windowPeerLocked(); o != nil {
+		pruneWagerLocked(s.player, o, s.items)
+	}
 }
 
 // takeWager is ExchangePvP over one inventory: the gold (up to what the

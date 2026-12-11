@@ -208,7 +208,7 @@ func (a *App) updateDuelDrag(in *platform.Input, w, h int) bool {
 		return false
 	}
 	x, y := a.duelUI.Origin(w, h)
-	slot, hit := ui.ExchangeHit(in.MouseX-x, in.MouseY-y)
+	slot, hit := ui.TradeHit(in.MouseX-x, in.MouseY-y)
 	if !hit {
 		return false
 	}
@@ -301,7 +301,7 @@ func (a *App) updateDuel(in *platform.Input, w, h int) bool {
 	}
 	x, y := a.duelUI.Origin(w, h)
 	if in.RightPressed {
-		if slot, hit := ui.ExchangeHit(in.MouseX-x, in.MouseY-y); hit && d.Own[slot].Item.Type != 0 {
+		if slot, hit := ui.TradeHit(in.MouseX-x, in.MouseY-y); hit && d.Own[slot].Item.Type != 0 {
 			if !a.duelCanEdit() {
 				return true
 			}
@@ -313,7 +313,7 @@ func (a *App) updateDuel(in *platform.Input, w, h int) bool {
 			return true
 		}
 	}
-	if in.Clicked && in.MouseX >= x+87 && in.MouseX < x+182 && in.MouseY >= y+175 && in.MouseY < y+197 && a.exchangeMoney != nil {
+	if in.Clicked && in.MouseX >= x+55 && in.MouseX < x+182 && in.MouseY >= y+412 && in.MouseY < y+434 && a.exchangeMoney != nil {
 		if a.duelCanEdit() {
 			v.moneyOpen = true
 			a.exchangeMoney.Open(w, h, d.OwnMoney)
@@ -350,7 +350,11 @@ func (a *App) drawDuel(w, h int) {
 	if e := a.state.Entities[d.Opponent]; e != nil && e.Shape != nil && e.Shape.Name != "" {
 		name = e.Shape.Name
 	}
-	a.duelUI.Draw(a.sprites, a.font, w, h, name, "", d.OwnMoney, d.OtherMoney, d.OwnReady, d.OtherReady, false, false)
+	ownName := ""
+	if a.state.Self.Shape != nil {
+		ownName = a.state.Self.Shape.Name
+	}
+	a.duelUI.Draw(a.sprites, a.font, w, h, name, ownName, d.OwnMoney, d.OtherMoney, d.OwnReady, d.OtherReady, false, false)
 	x, y := a.duelUI.Origin(w, h)
 	for side := 0; side < 2; side++ {
 		for i := 0; i < proto.ExchangeSlots; i++ {
@@ -361,7 +365,7 @@ func (a *App) drawDuel(w, h int) {
 			if it.Type == 0 || it.Count == 0 {
 				continue
 			}
-			cx, cy, _ := ui.ExchangeCell(side, i)
+			cx, cy, _ := ui.TradeCell(side, i)
 			if def := a.itemsItem(it.Type, it.TypeID); def != nil {
 				a.drawItemIcon(def, x+cx, y+cy, 32, white, &proto.InventoryItem{Type: it.Type, TypeID: it.TypeID, Gems: it.Gems})
 			}

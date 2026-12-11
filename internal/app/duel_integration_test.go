@@ -77,7 +77,7 @@ func TestDuelPhasesAgainstRapture(t *testing.T) {
 	ix, iy := a1.inventoryUI.Origin(1024, 768)
 	sx, sy, _, _ := ui.InventoryCell(key[0], key[1])
 	ax, ay := a1.duelUI.Origin(1024, 768)
-	dx, dy, _ := ui.ExchangeCell(0, 0)
+	dx, dy, _ := ui.TradeCell(0, 0)
 	poll := func(app *App, cond func() bool) {
 		t.Helper()
 		deadline := time.Now().Add(8 * time.Second)

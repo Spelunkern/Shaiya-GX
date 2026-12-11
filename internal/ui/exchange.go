@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"math"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
@@ -12,19 +14,29 @@ type ExchangePanel struct {
 	frame                                                 *render.Texture
 	confirm, otherConfirm, decision, otherDecision, close Button
 	duel                                                  bool
+	versus                                                *render.Texture
 }
 
 func NewExchangePanel(t Textures) (*ExchangePanel, error) {
 	return newExchangePanel(t, "change.png")
 }
 func NewDuelPanel(t Textures) (*ExchangePanel, error) {
-	return newExchangePanel(t, "1on1_battle.png")
+	p, err := newExchangePanel(t, "change.png")
+	if err != nil {
+		return nil, err
+	}
+	ld := &loader{t: t}
+	p.duel, p.versus = true, ld.get("1on1_battle.png")
+	// The duel has one stage: a single ready button for each side.
+	p.confirm.OffX = 67
+	p.otherConfirm.OffX = 67
+	return p, ld.err
 }
 func newExchangePanel(t Textures, frame string) (*ExchangePanel, error) {
 	ld := &loader{t: t}
-	p := &ExchangePanel{frame: ld.get(frame), duel: frame == "1on1_battle.png"}
+	p := &ExchangePanel{frame: ld.get(frame)}
 	p.confirm = Button{Tex: ld.get("change_decision_button.png"), OffX: 67, OffY: 210, DrawW: 128, DrawH: 32, HitW: 65, HitH: 26, UV: [5]UV{{0, 0, .25, 1}, {.25, 0, .5, 1}, {.5, 0, .75, 1}, {.5, 0, .75, 1}, {.75, 0, 1, 1}}}
-	if !p.duel {
+	{
 		p.decision = p.confirm
 		p.decision.OffX, p.decision.OffY = 108, 447
 		p.decision.UV[StateChecked] = p.decision.UV[StateHover]
@@ -79,34 +91,45 @@ func (p *ExchangePanel) Draw(s render.QuadDrawer, f *Font, w, h int, name, ownNa
 	x, y := p.Origin(w, h)
 	s.Draw(p.frame, float32(x), float32(y), ExchangeWidth, ExchangeHeight, 0, 0, 200.0/256, 489.0/512, white)
 	if p.duel {
-		f.Draw(s, name, x+45, y+294, white, 120)
-		f.Draw(s, GoldText(ownMoney), x+90, y+179, goldTint(ownMoney), 90)
-		f.Draw(s, GoldText(otherMoney), x+90, y+416, goldTint(otherMoney), 90)
-		if ready {
-			f.Draw(s, Tr(12286), x+72, y+242, white, 64)
-		}
-		if otherReady {
-			f.Draw(s, Tr(12286), x+72, y+448, white, 64)
-		}
-	} else {
-		f.Draw(s, name, x+100-f.Width(name)/2, y+62, white, 160)
-		f.Draw(s, ownName, x+100-f.Width(ownName)/2, y+299, white, 160)
-		f.Draw(s, GoldText(otherMoney), x+90, y+179, goldTint(otherMoney), 90)
-		f.Draw(s, GoldText(ownMoney), x+90, y+416, goldTint(ownMoney), 90)
-		p.otherConfirm.OriginX, p.otherConfirm.OriginY = x, y
-		p.otherConfirm.Toggle, p.otherConfirm.Checked = true, otherReady
-		p.otherConfirm.Draw(s)
+		p.drawVersus(s, x, y)
+		title := Tr(12411)
+		// Paint over the frame's own title with a plain stretch of its bar.
+		s.Draw(p.frame, float32(x+55), float32(y+3), 100, 21, 56.0/256, 3.0/512, 58.0/256, 24.0/512, white)
+		f.Draw(s, title, x+105-f.Width(title)/2, y+9, white, 100)
+	}
+	f.Draw(s, name, x+100-f.Width(name)/2, y+62, white, 160)
+	f.Draw(s, ownName, x+100-f.Width(ownName)/2, y+299, white, 160)
+	f.Draw(s, GoldText(otherMoney), x+90, y+179, goldTint(otherMoney), 90)
+	f.Draw(s, GoldText(ownMoney), x+90, y+416, goldTint(ownMoney), 90)
+	p.otherConfirm.OriginX, p.otherConfirm.OriginY = x, y
+	p.otherConfirm.Toggle, p.otherConfirm.Checked = true, otherReady
+	p.otherConfirm.Draw(s)
+	if !p.duel {
 		p.otherDecision.OriginX, p.otherDecision.OriginY = x, y
 		p.otherDecision.Toggle, p.otherDecision.Checked = true, otherConfirmed
 		p.otherDecision.Draw(s)
 		p.decision.OriginX, p.decision.OriginY = x, y
 		p.decision.Toggle, p.decision.Checked = true, confirmed
 		p.decision.Draw(s)
-		p.confirm.Toggle, p.confirm.Checked = true, ready
 	}
+	p.confirm.Toggle, p.confirm.Checked = true, ready
 
 	p.confirm.OriginX, p.confirm.OriginY = x, y
 	p.close.OriginX, p.close.OriginY = x, y
 	p.confirm.Draw(s)
 	p.close.Draw(s)
+}
+
+// drawVersus cuts the round VS badge out of the former duel frame, one row at
+// a time, and sets it between the two halves.
+func (p *ExchangePanel) drawVersus(s render.QuadDrawer, x, y int) {
+	const srcX, srcY, srcR, r = 101.5, 252.0, 32.0, 28
+	for row := -r; row < r; row++ {
+		dy := float64(row) + .5
+		half := float32(math.Sqrt(float64(r*r) - dy*dy))
+		scale := float32(srcR / r)
+		s.Draw(p.versus, float32(x+100)-half, float32(y+265+row), 2*half, 1,
+			(srcX-half*scale)/256, (srcY+float32(row)*scale)/512,
+			(srcX+half*scale)/256, (srcY+float32(row+1)*scale)/512, white)
+	}
 }
