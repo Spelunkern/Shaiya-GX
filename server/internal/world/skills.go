@@ -174,9 +174,10 @@ func (s *Session) handleLearnSkill(p []byte) {
 	skillID, _ := packet.U16(p[2:])
 	level := p[4]
 	// CUser::LearnSkill / EnableLearnSkill (0x004842e0 / 0x00484080):
-	// levels 1-3; a new skill starts at level 1 and a known one goes to
-	// any higher level; then skill points (error 1), level (2), and the
-	// country, job and TypeShow (3). No prerequisite skill.
+	// levels 1-3; then skill points (error 1), level (2), and the
+	// country, job and TypeShow (3). No prerequisite skill. EP4.5 lets a
+	// known skill jump to any higher level, paying only that one; GX takes one
+	// level at a time, each with its own cost and level requirement.
 	reject := func(code uint8, why string) {
 		s.log.Printf("GX Server World rejected learn skill skill_id=%d level=%d: %s", skillID, level, why)
 		s.send(buildLearnSkillError(code, skillID, level), "0x0209 learn skill rejected")
@@ -193,8 +194,8 @@ func (s *Session) handleLearnSkill(p []byte) {
 		}
 	}
 	if existing >= 0 {
-		if s.skills[existing].Level >= level {
-			reject(3, "level already known")
+		if s.skills[existing].Level+1 != level {
+			reject(3, "not the next level")
 			return
 		}
 	} else if level != 1 {
