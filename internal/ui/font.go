@@ -203,6 +203,13 @@ func (f *Font) Width(s string) int {
 	return w
 }
 
+// DrawButtonLabel centres a button caption in its hit width like the original
+// control draw (Game.exe 0x543eb0): the offset is (width - text) / 2 with no
+// clipping, so a caption wider than the button spills evenly past both edges.
+func (f *Font) DrawButtonLabel(s render.QuadDrawer, text string, x, y, width int, tint [4]float32) {
+	f.Draw(s, text, x+(width-f.Width(text))/2, y, tint, 0)
+}
+
 // DrawOutlined follows Phoenix's black-outlined fixed-pixel nameplates.
 func (f *Font) DrawOutlined(s render.QuadDrawer, text string, x, y int, tint [4]float32) {
 	for _, offset := range [][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {

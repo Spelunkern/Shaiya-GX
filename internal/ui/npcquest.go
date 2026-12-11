@@ -94,7 +94,7 @@ func (v *NPCQuest) DrawServiceButton(s render.QuadDrawer, f *Font, x, y int, ret
 	b.OriginX, b.OriginY = x, y
 	b.Draw(s)
 	if returning {
-		f.Draw(s, label, x+8, y+6, white, 54)
+		f.DrawButtonLabel(s, label, b.X(), b.Y()+6, b.HitW, white)
 	}
 }
 func NPCQuestOrigin(w, h int) (int, int) {

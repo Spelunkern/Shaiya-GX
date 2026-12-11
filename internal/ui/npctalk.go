@@ -81,7 +81,7 @@ func (v *NPCTalk) Draw(s render.QuadDrawer, f *Font, w, h int, name, greeting, s
 		if !enabled {
 			tint = [4]float32{.5, .5, .5, 1}
 		}
-		f.Draw(s, text, b.X()+(b.HitW-f.Width(text))/2, b.Y()+6, tint, b.HitW)
+		f.DrawButtonLabel(s, text, b.X(), b.Y()+6, b.HitW, tint)
 	}
 	label(&v.service, serviceLabel, true)
 	label(&v.quest, questLabel, canQuest)
