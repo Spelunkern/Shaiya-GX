@@ -70,7 +70,8 @@ func (a *App) pickNPC(in *platform.Input, w, h int) uint32 {
 			}
 			sample := origin.Add(direction.Scale(max(distance-1, 0)))
 			_, _, depth, projected := projectLabel(sample, vp, w, h)
-			if !projected || a.sprites != nil && !a.pickNameVisibleAt(in.MouseX, in.MouseY, w, h, depth) {
+			if !projected || a.sprites != nil && !a.pickNameVisibleAt(in.MouseX, in.MouseY, w, h, depth) &&
+				!(a.actorInFront(origin, direction, distance, true) && a.wv.world != nil && a.wv.world.SegmentVisible(origin, origin.Add(direction.Scale(distance)))) {
 				continue
 			}
 			if distance < bestDistance || distance == bestDistance && (id == 0 || key < id) {
@@ -89,30 +90,30 @@ func (a *App) pickNPC(in *platform.Input, w, h int) uint32 {
 			best, bestDepth, id = d, depth, key
 		}
 	}
-	if id != 0 && bestDistance < math.MaxFloat32 && rayOK {
-		// Do not open an NPC behind a player or monster under the pointer.
-		for key, e := range a.state.Entities {
-			if e.Dead || e.ID == a.state.SelfID {
-				continue
-			}
-			var distance float32
-			var hit bool
-			switch e.Kind {
-			case game.KindMob:
-				if m := a.wv.mobs[key]; m != nil && m.entity == e && m.actor != nil {
-					distance, hit = a.monsterRayHit(m.actor, origin, direction)
-				}
-			case game.KindUser:
-				if p := a.wv.actors[key]; p != nil && p.entity == e && p.character != nil {
-					distance, hit = billboardRayHit(a.visualEntityPosition(e), origin, direction, centre, playerPickHalf, playerPickHeight)
-				}
-			}
-			if hit && distance < bestDistance {
-				return 0
-			}
+	return id
+}
+
+// actorInFront reports a player, or also a monster, drawn nearer along the ray.
+// Native picking goes by kind (0x4420f0: loot, NPC, monster, player) and not
+// by depth, so those actors in the scene depth must not hide a pick that
+// outranks them; walls are still tested.
+func (a *App) actorInFront(origin, direction render.V3, distance float32, monsters bool) bool {
+	for key, e := range a.state.Entities {
+		if e.ID == a.state.SelfID {
+			continue
+		}
+		var lo, hi render.V3
+		var valid bool
+		if p := a.wv.actors[key]; e.Kind == game.KindUser && p != nil && p.entity == e && p.character != nil {
+			lo, hi, valid = p.character.WorldBounds()
+		} else if m := a.wv.mobs[key]; monsters && e.Kind == game.KindMob && m != nil && m.entity == e && m.actor != nil {
+			lo, hi, valid = m.actor.WorldBounds()
+		}
+		if front, hit := rayBox(origin, direction, lo, hi); valid && hit && front < distance {
+			return true
 		}
 	}
-	return id
+	return false
 }
 
 // EP5.4's monster picker (0x43B8C0) ray-tests a vertical quad facing the
@@ -268,7 +269,8 @@ func (a *App) pickMob(in *platform.Input, w, h int) uint32 {
 				}
 				if hit {
 					_, _, depth, projected := projectLabel(origin.Add(direction.Scale(occlusionDistance)), vp, w, h)
-					if projected && (a.sprites == nil || a.pickDepthVisibleAt(in.MouseX, in.MouseY, w, h, depth, true)) && (monster && !bestMob || monster == bestMob && (distance < bestRay || distance == bestRay && (target == 0 || id < target))) {
+					if projected && (a.sprites == nil || a.pickDepthVisibleAt(in.MouseX, in.MouseY, w, h, depth, true) ||
+						e.Kind == game.KindMob && a.actorInFront(origin, direction, occlusionDistance, false)) && (monster && !bestMob || monster == bestMob && (distance < bestRay || distance == bestRay && (target == 0 || id < target))) {
 						bestRay, target, bestMob = distance, id, monster
 					}
 				}

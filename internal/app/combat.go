@@ -79,6 +79,18 @@ func (a *App) updateCombat(in *platform.Input, w, h int) {
 	}
 	if in.Clicked || in.HasKey(platform.KeyTarget) || in.HasKey(platform.KeyPreviousTarget) {
 		selected := a.state.Target
+		// An NPC under the pointer outranks monsters and players (0x4420f0).
+		if in.Clicked {
+			if npc := a.pickNPC(in, w, h); npc != 0 {
+				if selected == npc {
+					a.openNPC(npc)
+				} else {
+					a.selectNPC(npc)
+				}
+				in.Clicked = false
+				return
+			}
+		}
 		target := a.pickMob(in, w, h)
 		if in.Clicked && target != 0 && a.personalMarketSeller(target) != nil {
 			if !a.abandonAttack() {
@@ -95,15 +107,6 @@ func (a *App) updateCombat(in *platform.Input, w, h int) {
 			return
 		}
 		if in.Clicked && target == 0 {
-			if npc := a.pickNPC(in, w, h); npc != 0 {
-				if selected == npc {
-					a.openNPC(npc)
-				} else {
-					a.selectNPC(npc)
-				}
-				in.Clicked = false
-				return
-			}
 			a.wv.travel = false
 			a.moveToGround(in, w, h)
 			return

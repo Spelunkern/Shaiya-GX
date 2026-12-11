@@ -117,13 +117,13 @@ func TestNPCNameplateOriginalAssetsGL(t *testing.T) {
 	}
 	blockingPos := a.wv.eye.Add(center.Sub(a.wv.eye).Scale(.65)).Sub(render.V3{0, 1, 0})
 	blocker.World = render.Basis(blockingPos, render.V3{0, 0, -1}, render.V3{0, 1, 0})
-	a.state.Entities[100] = &game.Entity{ID: 100, Kind: game.KindUser, Shape: &proto.UserShape{ID: 100}}
+	a.state.Entities[100] = &game.Entity{ID: 100, Kind: game.KindUser, Shape: &proto.UserShape{ID: 100}, X: blockingPos[0], Y: blockingPos[1], Z: blockingPos[2]}
 	a.wv.actors[100] = &remoteActor{entity: a.state.Entities[100], character: blocker}
-	if a.pickNPC(&platform.Input{Clicked: true, MouseX: mx, MouseY: my}, 1024, 734) != 0 {
-		t.Fatal("NPC behind another actor was selected")
+	if a.pickNPC(&platform.Input{Clicked: true, MouseX: mx, MouseY: my}, 1024, 734) != 42 {
+		t.Fatal("a player in front hid the NPC that outranks it")
 	}
 	if a.pickMob(&platform.Input{Clicked: true, MouseX: mx, MouseY: my}, 1024, 734) != 100 {
-		t.Fatal("front player was not selected over NPC")
+		t.Fatal("front player was not picked")
 	}
 	delete(a.state.Entities, 100)
 	delete(a.wv.actors, 100)
@@ -185,9 +185,13 @@ func TestNPCNameplateOriginalAssetsGL(t *testing.T) {
 	gl.Clear(gl.DEPTH_BUFFER_BIT)
 	a.sprites.CaptureNameDepth(1024, 734)
 	gl.ClearDepth(1)
+	// With no actor in front, closer depth is a wall.
+	front := a.state.Entities[101]
+	delete(a.state.Entities, 101)
 	if a.pickNPC(&platform.Input{Clicked: true, MouseX: mx, MouseY: my}, 1024, 734) != 0 {
 		t.Fatal("NPC behind closer depth was selected")
 	}
+	a.state.Entities[101] = front
 	if a.pickMob(&platform.Input{Clicked: true, MouseX: mx, MouseY: my}, 1024, 734) != 0 {
 		t.Fatal("player behind closer depth was selected")
 	}

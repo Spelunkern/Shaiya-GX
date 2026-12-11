@@ -138,6 +138,9 @@ func (a *App) pointerCursor(w, h int) (int, bool) {
 			a.hoveredMob, a.hoveredMobX, a.hoveredMobY = id, in.MouseX, in.MouseY
 			return 1, false
 		}
+		if a.pickNPC(in, w, h) != 0 {
+			return 5, false
+		}
 		return 0, false
 	}
 	if a.pickNPC(in, w, h) != 0 {
