@@ -542,6 +542,33 @@ func (s *Session) duelSyncWager() {
 	}
 }
 
+// closesDuelWindow lists the requests whose handlers call
+// CUser::CancleActionExc: moving, picking up or dropping an item (0x0204-6),
+// using or repairing one (0x050A, 0x0554, 0x0557, 0x0559), the NPC shop
+// (0x0702/3), gems (0x0801-8), quests (0x09xx) and the personal shop
+// (0x23xx). The market's own request is refused during any duel.
+func closesDuelWindow(op packet.Opcode) bool {
+	switch op {
+	case 0x0204, 0x0205, 0x0206, 0x050A, 0x0554, 0x0557, 0x0559, 0x0702, 0x0703:
+		return true
+	}
+	return op >= 0x0801 && op <= 0x0808 || op>>8 == 0x09 || op>>8 == 0x23
+}
+
+func (s *Session) duelCloseWindow() {
+	if s.player == nil {
+		return
+	}
+	duelMu.Lock()
+	defer duelMu.Unlock()
+	if o := s.windowPeerLocked(); o != nil {
+		s.send(duelByte(0x2408, 2), "0x2408 duel window closed (action)")
+		o.Send(duelByte(0x2408, 3), "0x2408 duel window closed (action)")
+		o.modeEndLocked()
+		s.player.modeEndLocked()
+	}
+}
+
 // takeWager is ExchangePvP over one inventory: the gold (up to what the
 // owner has) and each picked item move into the held wager; a partial
 // stack becomes a new item without quality or gems. It returns the 0x0206

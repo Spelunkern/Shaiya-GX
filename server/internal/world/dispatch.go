@@ -18,6 +18,9 @@ func (s *Session) dispatch(op packet.Opcode, p []byte) error {
 	if economicOpcode(op) && s.economy != nil && !s.economy.Allow("") {
 		return fmt.Errorf("world economy packet budget exceeded")
 	}
+	if closesDuelWindow(op) {
+		s.duelCloseWindow()
+	}
 	switch op {
 	case packet.CharacterMobAutoAttack, packet.CharacterUserAutoAttack, packet.SkillUse, packet.SkillUseNoTarget,
 		packet.UseItem, packet.UseVehicle, packet.CharacterMotion, packet.ReturnToTown:

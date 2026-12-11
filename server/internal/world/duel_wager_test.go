@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Spelunkern/Shaiya-GX/server/internal/db"
+	"github.com/Spelunkern/Shaiya-GX/server/internal/packet"
 )
 
 func TestWagerHoldsOnlyTheShownItem(t *testing.T) {
@@ -17,6 +18,19 @@ func TestWagerHoldsOnlyTheShownItem(t *testing.T) {
 	for name, it := range map[string]db.Item{"swapped": swapped, "spent": spent, "linked": linked, "moved": moved} {
 		if wagerHolds([]db.Item{it}, pick) {
 			t.Error(name, "item stayed in the wager")
+		}
+	}
+}
+
+func TestDuelWindowClosingRequests(t *testing.T) {
+	for _, op := range []packet.Opcode{0x0204, 0x050A, 0x0703, 0x0801, 0x0902, 0x2301} {
+		if !closesDuelWindow(op) {
+			t.Errorf("0x%04X keeps the window", uint16(op))
+		}
+	}
+	for _, op := range []packet.Opcode{packet.CharacterMove, 0x2409, 0x240A, 0x240B, 0x240C} {
+		if closesDuelWindow(op) {
+			t.Errorf("0x%04X closes the window", uint16(op))
 		}
 	}
 }
