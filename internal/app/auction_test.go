@@ -132,6 +132,34 @@ func TestAuctionListingFormMatchesOriginal(t *testing.T) {
 	}
 }
 
+func TestAuctionSuggestedBuyoutCanBeAccepted(t *testing.T) {
+	for _, tt := range []struct {
+		start string
+		unit  uint64
+		total string
+	}{
+		{"630", 221, "663"}, // 661 gold minimum, split across three items
+		{"600", 210, "630"}, // exact division
+	} {
+		a := inputApp()
+		a.auctionPrice = &ui.ExchangeMoney{}
+		a.auction.fields = [3]string{"3", tt.start, ""}
+		a.auction.priceField = 2
+		a.applyAuctionPrice(200)
+		if a.auction.priceField != 2 || a.auction.fields[2] != "" {
+			t.Fatal("a low buyout should keep the editor open")
+		}
+		unit, done, cancel := a.auctionPrice.Update(&platform.Input{Keys: []platform.Key{platform.KeyEnter}})
+		if !done || cancel || unit != tt.unit {
+			t.Fatalf("start %s: suggested %d per item, want %d", tt.start, unit, tt.unit)
+		}
+		a.applyAuctionPrice(unit)
+		if a.auction.priceField != 0 || a.auction.fields[2] != tt.total {
+			t.Fatalf("start %s: accepting the suggestion should set a buyout of %s", tt.start, tt.total)
+		}
+	}
+}
+
 func TestAuctionDockedDragKeepsBothWindowsVisible(t *testing.T) {
 	a := inputApp()
 	a.auction = auctionView{npc: 42, selected: -1, focus: -1}
