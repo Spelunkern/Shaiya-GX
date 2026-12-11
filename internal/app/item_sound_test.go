@@ -78,3 +78,14 @@ func TestItemMoveSoundType(t *testing.T) {
 		})
 	}
 }
+
+func TestItemSoundNameDefaultsPastTheTable(t *testing.T) {
+	for _, typ := range []uint8{98, 100, 103, 200} {
+		if got := itemSoundName(typ); got != "ui_armor023.ogg" {
+			t.Fatalf("type %d: %q", typ, got)
+		}
+	}
+	if itemSoundName(0) != "" {
+		t.Fatal("type 0 must stay silent")
+	}
+}

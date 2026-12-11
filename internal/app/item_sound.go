@@ -11,8 +11,12 @@ import (
 var itemSoundTable = [98]uint8{0, 14, 15, 12, 13, 6, 8, 10, 11, 16, 16, 8, 7, 17, 18, 9, 2, 0, 1, 5, 3, 4, 19, 20, 22, 23, 24, 23, 23, 23, 23, 2, 0, 1, 5, 3, 4, 19, 23, 22, 21, 23, 23, 23, 23, 14, 15, 12, 13, 6, 6, 8, 8, 10, 10, 11, 11, 16, 16, 8, 7, 7, 17, 17, 18, 9, 2, 0, 1, 5, 3, 4, 2, 0, 1, 5, 3, 4, 23, 23, 23, 2, 0, 1, 5, 3, 4, 2, 0, 1, 5, 3, 4, 23, 19, 23, 20, 21}
 
 func itemSoundName(itemType uint8) string {
-	if itemType == 0 || int(itemType) >= len(itemSoundTable) {
+	if itemType == 0 {
 		return ""
+	}
+	// The switch's default case, ui_armor023, covers every type past 97.
+	if int(itemType) >= len(itemSoundTable) {
+		return "ui_armor023.ogg"
 	}
 	return fmt.Sprintf("ui_armor%03d.ogg", itemSoundTable[itemType])
 }
