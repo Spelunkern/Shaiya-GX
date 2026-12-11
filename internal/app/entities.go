@@ -23,6 +23,7 @@ type playerPlate struct {
 }
 
 type remoteActor struct {
+	fallenOnArrival bool // first seen already dead: no fall to replay
 	botFloorXZ      [2]float32
 	botFloorHint    float32
 	botFloorY       float32
@@ -209,6 +210,8 @@ func (a *App) prepareRemotePlayers() {
 				}
 				cached.character = actor
 				cached.ghost, cached.appearance = nil, appearance
+				// A corpse already on the ground does not fall again.
+				cached.fallenOnArrival = e.Dead && !a.deathHeld(e.ID) && (newEntity || cached.dead)
 				cached.dead = false
 			}
 		}
@@ -225,8 +228,11 @@ func (a *App) prepareRemotePlayers() {
 		}
 		fallen := e.Dead && !a.deathHeld(e.ID)
 		if fallen && !cached.dead {
-			c.PlayAction(9, true)
+			if c.PlayAction(9, true) && cached.fallenOnArrival {
+				c.FinishAction()
+			}
 		}
+		cached.fallenOnArrival = false
 		if !fallen && cached.dead {
 			c.ReleaseAction()
 		}

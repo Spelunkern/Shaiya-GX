@@ -550,7 +550,11 @@ func (p *ConnectedPlayer) ShapePacket() []byte {
 	name := guildNameFor(p.CharacterID)
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return buildCharacterShapeGuild(&p.character, p.faction, p.items, 0, name)
+	frame := buildCharacterShapeGuild(&p.character, p.faction, p.items, 0, name)
+	if !p.IsAlive() {
+		frame[8] = 1 // after length, opcode and id: a corpse, for viewers arriving late
+	}
+	return frame
 }
 
 func (p *ConnectedPlayer) MovePacket() []byte {

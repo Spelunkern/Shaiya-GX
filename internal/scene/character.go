@@ -1390,6 +1390,13 @@ func (c *Character) SetActionFrame(frame float32) {
 	}
 }
 
+// FinishAction puts the current one-shot on its last frame.
+func (c *Character) FinishAction() {
+	if c != nil && c.locked && c.clip != nil {
+		c.Time, c.externalTime, c.blendLeft = c.clip.Duration(), true, 0
+	}
+}
+
 // PreviewBounds is the bind-pose box of every loaded part, for UI framing.
 func (c *Character) PreviewBounds() (lo, hi render.V3, ok bool) {
 	if c == nil || len(c.parts) == 0 {
