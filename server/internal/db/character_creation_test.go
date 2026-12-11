@@ -68,3 +68,25 @@ func TestLoginUsesUserIDIndex(t *testing.T) {
 		t.Fatal("login table scan", detail, err)
 	}
 }
+
+func TestBaseItemsLoadPositionGemsAndCraftname(t *testing.T) {
+	p := sqliteFixture(t)
+	old := MustDefs()
+	t.Cleanup(func() { SetDefsForTest(old) })
+	if _, err := p.Exec(`INSERT INTO PS_GameDefs_BaseItemsDefs(RowID,Family,Job,ItemID,Type,TypeID,Count,Bag,Slot,Gem1,Gem3,Craftname)
+		VALUES(0,0,0,16001,16,1,1,0,0,7,9,'05000000000000000051'),(0,0,0,25001,25,1,3,NULL,NULL,0,0,NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	defs, err := ReloadDefsForTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := defs.BaseItems[BaseItemKey{Family: 0, Job: 0}]
+	last := rows[len(rows)-2]
+	if !last.Placed || last.Bag != 0 || last.Slot != 0 || last.Gems != [6]uint8{7, 0, 9} || last.CraftName != "05000000000000000051" {
+		t.Fatalf("placed row %+v", last)
+	}
+	if rows[len(rows)-1].Placed || rows[len(rows)-1].Count != 3 || rows[len(rows)-1].CraftName != "" {
+		t.Fatalf("automatic row %+v", rows[len(rows)-1])
+	}
+}
