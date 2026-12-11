@@ -125,6 +125,8 @@ type App struct {
 	unionConfirm                        *ui.Message // confirm before dismantling a raid
 	guildVoteMessage                    *ui.Message
 	learnConfirm                        *ui.Message
+	sellConfirm                         *ui.Message
+	sellPending                         saleConfirm
 	learnKey                            sdata.SkillKey
 	guildDuelMessage                    *ui.Message
 	guildDuel                           guildDuelView
@@ -495,6 +497,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 		return nil, err
 	}
 	if a.learnConfirm, err = ui.NewMessage(a); err != nil {
+		return nil, err
+	}
+	if a.sellConfirm, err = ui.NewMessage(a); err != nil {
 		return nil, err
 	}
 	if a.guildVoteMessage, err = ui.NewMessage(a); err != nil {
@@ -934,6 +939,9 @@ func (a *App) drawInterface(w, h int) {
 	if a.screen == screenWorld && !a.worldUIHidden() && a.learnConfirm != nil {
 		a.learnConfirm.Draw(a.sprites, a.font, w, h)
 	}
+	if a.screen == screenWorld && !a.worldUIHidden() && a.sellConfirm != nil {
+		a.sellConfirm.Draw(a.sprites, a.font, w, h)
+	}
 	if a.screen == screenWorld && !a.worldUIHidden() {
 		a.drawMallConfirm(w, h)
 	}
@@ -1026,6 +1034,9 @@ func (a *App) resetCharacterViews() {
 	}
 	if a.learnConfirm != nil {
 		a.learnConfirm.Visible = false
+	}
+	if a.sellConfirm != nil {
+		a.sellConfirm.Visible = false
 	}
 	if a.duelMessage != nil {
 		a.duelMessage.Visible = false

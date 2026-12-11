@@ -41,7 +41,7 @@ func (a *App) chooseSale(source [2]uint8, in *platform.Input, w, h int) {
 		return
 	}
 	if it.Count <= 1 {
-		a.sellItem(source, 1)
+		a.sellSingle(source)
 		return
 	}
 	a.shop.quantity = &tradeQuantity{npcID: a.shop.npcID, source: source, item: it}

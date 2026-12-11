@@ -720,7 +720,7 @@ func (a *App) saveUILayout() {
 // messageBoxAt reports a visible message box under the point.
 func (a *App) messageBoxAt(x, y, w, h int) bool {
 	for _, m := range [...]*ui.Message{a.socialInviteUI, a.menuConfirm, a.guildConfirm, a.unionConfirm,
-		a.guildVoteMessage, a.learnConfirm, a.guildDuelMessage, a.duelMessage, a.gateConfirm, a.summonMessage,
+		a.guildVoteMessage, a.learnConfirm, a.sellConfirm, a.guildDuelMessage, a.duelMessage, a.gateConfirm, a.summonMessage,
 		a.gemConfirm, a.appearanceConfirm, a.partyMessage, a.vehicleMessage, a.auctionConfirm, a.marketConfirm,
 		a.pvpRewardMessage, a.mallConfirm, a.accountMessage, a.questConfirm, a.exchangeInvite,
 		a.emblem.box, a.house.confirmBox, a.drop.confirm} {

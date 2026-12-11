@@ -98,7 +98,7 @@ func (a *App) updateInventory(in *platform.Input, w, h int) bool {
 	if v.selected && v.source[0] != 0 && !a.itemBusy(v.source) && merchant != nil && merchant.NpcType == 1 && !a.auctionBoard(a.shop.npcID) && !a.shop.overlay() {
 		for _, r := range in.Chars {
 			if r == 'v' || r == 'V' {
-				a.sellItem(v.source, 1)
+				a.sellSingle(v.source)
 				return true
 			}
 		}
