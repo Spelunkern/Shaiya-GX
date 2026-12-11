@@ -112,7 +112,7 @@ Each winning-faction client plays the burst on its own character, never remote
 rigs or the opposing faction. Repeated maximum notifications do not replay the
 burst or extend the countdown. Both sequences have 13 original emitters and run
 their full authored lifetime, including the late eruption; the ordinary
-five-second skill-impact cutoff does not suppress it.
+five-second skill-impact cutoff and a busy 32-impact budget do not suppress it.
 
 | Packet | Payload |
 | --- | --- |

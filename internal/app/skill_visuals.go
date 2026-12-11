@@ -128,7 +128,7 @@ func skillResultEffectSound(r proto.SkillResult, d sdata.Skill) string {
 // Soul Burn's result arrives while the corpse is still in the view. Freeze
 // the impact at its feet so it stays there through the subsequent rebirth.
 func (a *App) startSoulBurnImpact(r proto.SkillResult) {
-	if r.Target == 0 {
+	if r.Target == 0 || len(a.wv.impacts) >= 32 {
 		return
 	}
 	pos, ok := a.effectPosition(r.Target)
@@ -218,6 +218,9 @@ func (a *App) startSkillImpact(source, target uint32, file string, sequence int)
 }
 
 func (a *App) startSkillImpactAt(source, target uint32, file string, sequence int, elapsed float32, fixed bool) {
+	if len(a.wv.impacts) >= 32 {
+		return
+	}
 	if _, ok := a.effectPosition(target); !ok {
 		return
 	}

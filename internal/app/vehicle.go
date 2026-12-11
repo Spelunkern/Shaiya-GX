@@ -152,6 +152,9 @@ func (a *App) startMountCastEffects(id uint32, seconds float64) {
 	a.stopCastEffects(id)
 	for hand := 0; hand < 2; hand++ {
 		if x := a.loadSkillEffect("Effect/IN_mc_yellow.EFT", 1); x != nil {
+			if len(a.wv.castEffects) >= 16 {
+				a.wv.castEffects = a.wv.castEffects[1:]
+			}
 			a.wv.castEffects = append(a.wv.castEffects, castEffect{id, hand, a.clock + seconds, x})
 		}
 	}
@@ -184,7 +187,7 @@ func (a *App) startMountAppearance(v proto.VehicleState, mounting bool) {
 		a.playSound(mountAppearanceSound(v.Race, v.Model), pos[0], pos[2])
 	}
 	a.playSound("ef_dmg_transf01.wav", pos[0], pos[2])
-	if a.assets == nil {
+	if a.assets == nil || len(a.wv.impacts) >= 32 {
 		return
 	}
 	if x := a.loadSkillEffect("Effect/DA_target_transformation.EFT", 0); x != nil {

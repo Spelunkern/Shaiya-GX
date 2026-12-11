@@ -35,7 +35,7 @@ type skillAreaShower struct {
 // at signed integer offsets within ApplyRange, then sequence one on terrain.
 func (a *App) startSkillAreaShower(r proto.SkillResult, d sdata.Skill, file string) {
 	profile, enabled := effect.SkillMeteor(r.ID)
-	if !enabled {
+	if !enabled || len(a.wv.areaShowers) >= 16 {
 		return
 	}
 	m, ok := a.impactTransform(skillImpact{target: r.Target, positionOnly: true})
@@ -100,11 +100,13 @@ func (a *App) updateSkillAreaShowers(dt float32) {
 					p.instance.FinishMeteor()
 					p.grounded = true
 					a.cameraShake(.5) // 0x430a80: every shard that lands renews a half-second shake
-					if x := a.loadSkillEffect(shower.file, shower.profile.ImpactSequence); x != nil {
-						m := render.Identity()
-						m[12], m[13], m[14] = p.pos[0], floor+shower.profile.ImpactHeight, p.pos[2]
-						x.SetTransform(m)
-						a.wv.impacts = append(a.wv.impacts, skillImpact{source: shower.source, instance: x, fixedWorld: &m})
+					if len(a.wv.impacts) < 32 {
+						if x := a.loadSkillEffect(shower.file, shower.profile.ImpactSequence); x != nil {
+							m := render.Identity()
+							m[12], m[13], m[14] = p.pos[0], floor+shower.profile.ImpactHeight, p.pos[2]
+							x.SetTransform(m)
+							a.wv.impacts = append(a.wv.impacts, skillImpact{source: shower.source, instance: x, fixedWorld: &m})
+						}
 					}
 				}
 			} else {

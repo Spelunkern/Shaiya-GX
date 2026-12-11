@@ -1,6 +1,8 @@
 package app
 
 import (
+	"slices"
+
 	"github.com/Spelunkern/Shaiya-GX/internal/data/effect"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
@@ -35,7 +37,7 @@ func (a *App) confirmedEffects(p []byte) {
 	case proto.MobEnter, proto.GXMobEnter:
 		// Fresh spawns only: entering an existing population does not replay
 		// its appearance. Phoenix's Spawn is native start.EFT, sequence zero.
-		if m, err := proto.DecodeMobEnter(p); err == nil && m.New {
+		if m, err := proto.DecodeMobEnter(p); err == nil && m.New && len(v.impacts) < 32 {
 			if x := a.loadSkillEffect("Effect/start.EFT", 0); x != nil {
 				matrix := a.mobSpawnTransform(m)
 				x.SetTransform(matrix)
@@ -71,6 +73,13 @@ func (a *App) confirmedEffects(p []byte) {
 			x := a.loadSkillEffect(file, 1)
 			if x == nil {
 				return
+			}
+			if !a.personalEffect(r.Source) && len(v.castEffects) >= 16 {
+				oldestRemote := slices.IndexFunc(v.castEffects, func(cast castEffect) bool { return !a.personalEffect(cast.source) })
+				if oldestRemote < 0 {
+					return
+				}
+				v.castEffects = slices.Delete(v.castEffects, oldestRemote, oldestRemote+1)
 			}
 			v.castEffects = append(v.castEffects, castEffect{r.Source, hand, until, x})
 		}

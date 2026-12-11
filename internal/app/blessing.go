@@ -44,7 +44,8 @@ func (a *App) confirmedBlessing(op proto.Opcode) {
 
 // Original 0055fc90 attaches type 15, sequence country, to the local actor.
 // Every winning-country client does this for itself; it is never replicated
-// onto remote rigs.
+// onto remote rigs. Allow this rare event over the ordinary 32-impact budget
+// so a busy PvP frame cannot swallow the faction activation.
 func (a *App) startBlessingEffect(country uint8) {
 	if a.wv == nil || a.assets == nil || a.state.SelfID == 0 {
 		return

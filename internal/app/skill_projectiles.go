@@ -39,6 +39,10 @@ type skillImpact struct {
 // speed=initial distance*5. Time already spent in release is not waited twice.
 // The missile carries the visible result to its arrival (spellHit).
 func (a *App) startSkillProjectile(r proto.SkillResult, file, impact, sound string, fixed bool) {
+	if len(a.wv.projectiles) >= 32 {
+		a.playEntitySound(r.Target, sound)
+		return
+	}
 	source, ok := a.effectPosition(r.Source)
 	if !ok {
 		return

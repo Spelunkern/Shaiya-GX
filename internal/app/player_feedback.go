@@ -28,6 +28,9 @@ func (a *App) queuePlayerFeedback(id uint32, kind uint8) {
 		}
 		pos = render.V3{e.X, e.Y, e.Z}
 	}
+	if len(a.playerFeedback) >= 32 {
+		return
+	}
 	a.playerFeedback = append(a.playerFeedback, playerFeedback{id: id, mapID: a.state.MapID, kind: kind, pos: pos})
 }
 
@@ -78,9 +81,13 @@ func (a *App) updatePlayerFeedback() {
 				continue
 			}
 		}
-		// A level up often arrives with an area kill's worth of sounds (Wind
-		// Spin), so it does not give way to them.
-		a.playSoundAt(sound, pos[0], pos[2], 10, cue.kind == proto.PlayerLevelFeedback)
+		// A level up often arrives with an area kill's worth of sounds and
+		// effects (Wind Spin), so it does not give way to them.
+		level := cue.kind == proto.PlayerLevelFeedback
+		a.playSoundAt(sound, pos[0], pos[2], 10, level)
+		if !level && len(a.wv.impacts) >= 32 {
+			continue
+		}
 		if effect := a.loadSkillEffect(file, sequence); effect != nil {
 			impact := skillImpact{source: cue.id, target: cue.id, instance: effect, authoredLifetime: true}
 			if cue.kind == proto.PlayerSpawnFeedback {

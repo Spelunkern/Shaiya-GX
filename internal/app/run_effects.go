@@ -70,6 +70,10 @@ func (a *App) updateRunEffects() {
 			return
 		}
 		v.runEffectAt[id] = a.clock
+		// Bound particle work for crowded views; never replay a backlog after lag.
+		if len(v.runEffects) >= 512 && !a.personalEffect(id) {
+			return
+		}
 		x := a.loadSkillEffect("Effect/Crun.EFT", int(min(faction, 1)))
 		if x == nil {
 			return

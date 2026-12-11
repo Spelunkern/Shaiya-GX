@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
@@ -9,7 +10,8 @@ import (
 
 const (
 	remoteCloakRange  = 30
-	remoteEffectRange = 35
+	remoteEffectRange = 45
+	remoteEffectLimit = 64
 )
 
 func presentationInRange(eye, position render.V3, distance float32) bool {
@@ -18,6 +20,7 @@ func presentationInRange(eye, position render.V3, distance float32) bool {
 }
 
 type remoteEffectCandidate struct {
+	distance   float32
 	effect     *scene.Effect
 	projectile int // -1 for effects and weapon visuals
 	weapon     scene.WeaponVisual
@@ -28,25 +31,44 @@ type remoteEffectSelection struct {
 	eye                render.V3
 	frustum            render.Frustum
 	clip               [4]float32
+	candidates         []remoteEffectCandidate
 	effects            map[*scene.Effect]bool
 	projectiles        []bool
 }
 
-// offer shows a remote visual that is in view and within range. There is no
-// limit on how many.
 func (b *remoteEffectSelection) offer(position render.V3, candidate remoteEffectCandidate, radius float32) {
 	if !presentationInRange(b.eye, position, remoteEffectRange) ||
 		!b.frustum.SphereVisible(position, radius) || !render.ClipSphereVisible(b.clip, position, radius) {
 		return
 	}
-	switch {
-	case candidate.effect != nil:
-		b.effects[candidate.effect] = true
-	case candidate.projectile >= 0:
-		b.projectiles[candidate.projectile] = true
-	default:
-		candidate.weapon.Show()
+	delta := position.Sub(b.eye)
+	candidate.distance = delta.Dot(delta)
+	b.candidates = append(b.candidates, candidate)
+}
+
+func (b *remoteEffectSelection) selectNearest() {
+	slices.SortStableFunc(b.candidates, func(a, c remoteEffectCandidate) int {
+		return cmp.Compare(a.distance, c.distance)
+	})
+	count := 0
+	for _, candidate := range b.candidates {
+		if candidate.effect != nil {
+			if b.effects[candidate.effect] {
+				continue
+			}
+			b.effects[candidate.effect] = true
+		} else if candidate.projectile >= 0 {
+			b.projectiles[candidate.projectile] = true
+		} else {
+			candidate.weapon.Show()
+		}
+		count++
+		if count == remoteEffectLimit {
+			break
+		}
 	}
+	clear(b.candidates)
+	b.candidates = b.candidates[:0]
 }
 
 func (a *App) beginRemoteEffects() {
@@ -93,6 +115,7 @@ func (a *App) beginRemoteEffects() {
 			}
 		})
 	}
+	b.selectNearest()
 	b.collecting = false
 }
 
