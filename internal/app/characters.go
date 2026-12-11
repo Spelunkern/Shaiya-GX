@@ -359,11 +359,14 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 			}
 			return
 		}
-		allowsChat := a.shop.quantity == nil && !a.drop.active && !a.personalMarket.modal()
-		if allowsChat && a.updateChatItemDrag(in, w, h) {
+		auctionEditing := a.auction.npc != 0 &&
+			(a.auction.focus >= 0 || a.auction.quantity != nil || a.auction.priceField != 0)
+		chatAvailable := a.shop.quantity == nil && !a.drop.active && !a.personalMarket.modal()
+		if chatAvailable && (!auctionEditing || a.auction.modal == "") && a.updateChatItemDrag(in, w, h) {
 			a.updateWorld(&platform.Input{MouseX: in.MouseX, MouseY: in.MouseY}, dt)
 			return
 		}
+		allowsChat := chatAvailable && !auctionEditing
 		if allowsChat && a.chatOpen && a.chatUI != nil && a.chatUI.PopupOpen() && in.HasKey(platform.KeyEscape) &&
 			a.updateChatPointer(in, w, h) {
 			a.updateWorld(&platform.Input{MouseX: in.MouseX, MouseY: in.MouseY}, dt)
@@ -375,7 +378,7 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 			}
 			pointer := chatWorldInput(*in)
 			in = &pointer
-		} else if allowsChat && (a.auction.npc == 0 || a.auction.focus < 0) {
+		} else if allowsChat {
 			gameplay := in.WithBindings(a.clientSettings().Bindings)
 			in = &gameplay
 		}

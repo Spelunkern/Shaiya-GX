@@ -402,6 +402,9 @@ func (a *App) updateChatPointer(in *platform.Input, w, h int) bool {
 	a.chatUI.Typing = a.chatOpen
 	a.chatUI.ViewportWidth = w
 	captured := a.chatUI.Update(in, h)
+	if (a.chatUI.FocusRequested || a.chatUI.RecipientRequested) && a.auction.modal == "" {
+		a.auction.focus = -1
+	}
 	if a.chatUI.FocusRequested && !a.chatOpen {
 		a.updateChat(&platform.Input{Keys: []platform.Key{platform.KeyEnter}})
 	}
@@ -473,6 +476,9 @@ func (a *App) updateChatItemDrag(in *platform.Input, w, h int) bool {
 		it, ok := a.state.Inventory[v.source]
 		if !ok {
 			return true
+		}
+		if a.auction.modal == "" {
+			a.auction.focus = -1
 		}
 		if !a.chatOpen {
 			a.updateChat(&platform.Input{Keys: []platform.Key{platform.KeyEnter}})

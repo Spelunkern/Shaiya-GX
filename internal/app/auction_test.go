@@ -8,6 +8,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
+	"github.com/Spelunkern/Shaiya-GX/internal/session"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
@@ -170,6 +171,69 @@ func TestAuctionDockedDragKeepsBothWindowsVisible(t *testing.T) {
 }
 
 // Every control of every tab sits where Game.exe puts it and fits the window.
+func TestAuctionPriceEnterDoesNotOpenChat(t *testing.T) {
+	const w, h = 1024, 768
+	a := inputApp()
+	a.screen, a.state.Phase = screenWorld, game.PhaseInWorld
+	a.world = &session.World{}
+	a.state.Entities[42] = &game.Entity{ID: 42, Kind: game.KindNpc, NpcType: 1, TypeID: 240}
+	a.shop.npcID = 42
+	a.auction = auctionView{npc: 42, modal: "setup", focus: -1}
+	a.auction.source = proto.InventoryItem{Bag: 1, Type: 25, TypeID: 1, Count: 5}
+	a.auction.fields[0] = "3"
+	var err error
+	a.auctionPrice, err = ui.NewMarketPrice(inputTextures{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.openAuctionPrice(1, w, h)
+	a.updateCharacters(&platform.Input{Chars: []rune("200")}, w, h, 0)
+	enter := platform.Input{Keys: []platform.Key{platform.KeyEnter}}
+	a.updateCharacters(&enter, w, h, 0)
+	if a.chatOpen || a.auction.priceField != 0 || a.auction.fields[1] != "600" {
+		t.Fatalf("Enter did not accept the auction price: chat %v, field %d, total %q", a.chatOpen, a.auction.priceField, a.auction.fields[1])
+	}
+	a.updateCharacters(&enter, w, h, 0)
+	if !a.chatOpen {
+		t.Fatal("Enter did not return to chat after closing the price editor")
+	}
+}
+
+func TestAuctionSearchHandsKeyboardBackToChat(t *testing.T) {
+	const w, h = 1024, 768
+	a := inputApp()
+	a.screen, a.state.Phase = screenWorld, game.PhaseInWorld
+	a.world = &session.World{}
+	a.state.Entities[42] = &game.Entity{ID: 42, Kind: game.KindNpc, NpcType: 1, TypeID: 240}
+	a.npcDefs[sdata.NPCKey{Type: 1, ID: 240}] = sdata.NPC{MerchantType: proto.AuctionBoard}
+	a.shop.npcID = 42
+	a.auction = auctionView{npc: 42, focus: -1, nextRefresh: 15}
+	a.updateCharacters(&platform.Input{Keys: []platform.Key{platform.KeyEnter}}, w, h, 0)
+	a.updateCharacters(&platform.Input{Chars: []rune("draft")}, w, h, 0)
+
+	x, y, _ := a.auctionPanel(w, h)
+	a.updateCharacters(&platform.Input{MouseX: x + 0x1d5, MouseY: y + 0x49, Pressed: true, MouseDown: true}, w, h, 0)
+	a.updateCharacters(&platform.Input{Chars: []rune("potion")}, w, h, 0)
+	if a.auction.query != "potion" || a.chatInput.Text != "draft" {
+		t.Fatalf("search did not take focus from chat: query %q, chat %q", a.auction.query, a.chatInput.Text)
+	}
+
+	a.updateCharacters(&platform.Input{MouseX: 85, MouseY: 690, Pressed: true, MouseDown: true}, w, h, 0)
+	a.updateCharacters(&platform.Input{Chars: []rune(" again")}, w, h, 0)
+	if a.auction.focus >= 0 || a.auction.query != "potion" || a.chatInput.Text != "draft again" {
+		t.Fatalf("clicking chat did not restore its draft focus: auction focus %d, query %q, chat %q", a.auction.focus, a.auction.query, a.chatInput.Text)
+	}
+
+	a.auction.focus = 0
+	key := [2]uint8{1, 0}
+	a.state.Inventory[key] = proto.InventoryItem{Bag: 1, Type: 25, TypeID: 1, Count: 1}
+	a.inventory.open, a.inventory.selected, a.inventory.dragging, a.inventory.source = true, true, true, key
+	a.updateCharacters(&platform.Input{MouseX: 85, MouseY: 690, Clicked: true}, w, h, 0)
+	if a.auction.focus >= 0 || len(a.chatItems) != 1 || a.chatItems[0].slot != key {
+		t.Fatalf("item link did not reach chat from focused search: auction focus %d, links %v", a.auction.focus, a.chatItems)
+	}
+}
+
 func TestAuctionNativeControlsMatchOriginalGeometry(t *testing.T) {
 	a := inputApp()
 	a.auction = auctionView{npc: 42, selected: -1, focus: -1}
