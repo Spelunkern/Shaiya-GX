@@ -587,12 +587,15 @@ func (a *App) playerNameplateAnchor(id uint32, actor *scene.Character, race uint
 	}
 	if actor.Mounted {
 		if mount := a.driverMount(vehicle.Driver); mount != nil {
-			top := mount.MonsterPlateAnchor()
-			if vehicle.State == proto.VehiclePassenger {
-				pos[1] = top[1]
-				return pos, -15
+			if top, ok := mount.RiderPlateAnchor(); ok {
+				if vehicle.State == proto.VehiclePassenger {
+					pos[1] = top[1]
+					return pos, -15
+				}
+				return top, 0
 			}
-			return top, 0
+			// A standing board: the usual height, over the ground.
+			pos, low = render.V3{mount.World[12], mount.World[13], mount.World[14]}, false
 		}
 	}
 	height := float32(2.2)

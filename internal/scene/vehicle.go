@@ -275,3 +275,15 @@ func MountStepCrossed(prevAction int, prevTime float32, action int, time float32
 	}
 	return false
 }
+
+// RiderPlateAnchor follows client 0x44b8c1-0x44b958: a rider's plate stands
+// .5 over the mount's MON height plate. The standing boards give none; their
+// riders keep the height of a character on foot.
+func (v *Vehicle) RiderPlateAnchor() (render.V3, bool) {
+	if v == nil || v.board {
+		return render.V3{}, false
+	}
+	top := v.MonsterPlateAnchor()
+	top[1] += .5
+	return top, true
+}
