@@ -35,7 +35,9 @@ func (p *ConnectedPlayer) visibilityPacket() []byte {
 	return w.MustFinish()
 }
 
-func (s *Session) invulnerable() bool { return s.isAdmin && s.gmImmune }
+func (s *Session) invulnerable() bool {
+	return s.isAdmin && s.gmImmune && (s.player == nil || !s.player.gmDuel.Load())
+}
 
 // gmUntargetable reports a GM whom monsters can neither detect nor target
 // (/char on or /attack on).

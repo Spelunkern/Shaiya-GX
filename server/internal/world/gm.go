@@ -104,12 +104,17 @@ func (s *Session) setGMAttack(on bool) {
 	s.sendGMModes()
 }
 
-// gmLeaveDuels ends any duel when a GM turns concealment or immunity on.
+// gmLeaveDuels ends a duel with a player, and any guild duel, when a GM turns
+// concealment or immunity on. A duel between GMs goes on.
 func (s *Session) gmLeaveDuels() {
-	if s.player != nil {
-		duelLeave(s.player, 3, true)
-		guildDuelLeave(s.player, nil, 3)
+	if s.player == nil {
+		return
 	}
+	_, opponent := duelStateOf(s.player)
+	if o := FindPlayerByID(opponent); o == nil || !o.IsAdmin {
+		duelLeave(s.player, 3, true)
+	}
+	guildDuelLeave(s.player, nil, 3)
 }
 
 func gmNumbers(args []string, bounds ...uint64) ([]uint64, error) {

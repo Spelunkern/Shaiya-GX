@@ -34,3 +34,14 @@ func TestDuelWindowClosingRequests(t *testing.T) {
 		}
 	}
 }
+
+func TestGMDuelLiftsImmunity(t *testing.T) {
+	s := &Session{isAdmin: true, gmImmune: true, player: &ConnectedPlayer{}}
+	if !s.invulnerable() {
+		t.Fatal("immune GM can be hit")
+	}
+	s.player.gmDuel.Store(true)
+	if s.invulnerable() {
+		t.Fatal("GM duel kept the immunity")
+	}
+}

@@ -1161,6 +1161,70 @@ func TestUserSkills(t *testing.T) {
 // TestDuel follows CUser::PacketPVP and PvPChkLoseDeath: two users of the
 // same country agree, wager, count down, fight as foes, and the loser's
 // death pays both wagers to the winner with no exp or kill.
+func TestGMDuel(t *testing.T) {
+	if _, err := os.Stat("data/game"); err != nil {
+		t.Chdir("../..")
+	}
+	config.LoadRuntimeEnv()
+	if err := db.Open(db.UserData, db.GameData, db.GameDefs); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ReloadDefsForTest(); err != nil {
+		t.Fatal(err)
+	}
+	logger, err := logx.New("gx_world_test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const mapID = 60063
+	session := func(id uint32, x float32) *Session {
+		a, b := net.Pipe()
+		go io.Copy(io.Discard, b)
+		ch := &db.Character{ID: id, Level: 40, Mode: growNormal, Str: 80, Dex: 50, Rec: 50, Int: 20, Wis: 20, Luc: 50,
+			MapID: mapID, PosX: x, PosY: 11, PosZ: 500, Money: 1000}
+		ch.MaxHP, ch.MaxMP, ch.MaxSP = basePools(ch)
+		ch.CurrentHP, ch.CurrentMP, ch.CurrentSP = ch.MaxHP, ch.MaxMP, ch.MaxSP
+		s := &Session{char: ch, log: logger.Tagged("unit"), logger: logger, faction: FactionLight,
+			skillCooldowns: map[uint16]time.Time{}, out: &connWriter{conn: a}}
+		s.player = RegisterPlayer(*ch, nil, true, FactionLight, s.out, logger)
+		s.player.SetAlive(true)
+		t.Cleanup(s.player.Unregister)
+		return s
+	}
+	a, b := session(900601, 500), session(900602, 506)
+	defer clearMapItems(mapID)
+	for _, s := range []*Session{a, b} {
+		s.isAdmin, s.gmImmune, s.gmConcealed = true, true, true
+		s.syncVisibility()
+	}
+	a.duelRequest(b.char.ID)
+	b.duelAnswer(true)
+	a.duelReady(0)
+	b.duelReady(0)
+	duelMu.Lock()
+	a.player.duel.deadline = time.Now().Add(-time.Second)
+	duelMu.Unlock()
+	a.tickDuel()
+	b.tickDuel()
+	if a.hostileUser(b.char.ID) == nil || b.invulnerable() {
+		t.Fatal("concealed, immune GMs cannot fight each other")
+	}
+	hp := b.char.CurrentHP
+	stats := a.stats()
+	for i := 0; i < 50 && b.char.CurrentHP == hp; i++ {
+		b.player.QueueUserHit(pendingUserHit{AttackerID: a.char.ID, Stats: stats, Kind: attackMelee})
+		b.tickUserHits()
+	}
+	if b.char.CurrentHP == hp {
+		t.Fatal("no damage between dueling GMs")
+	}
+	b.duelGiveUp()
+	b.tickDuel()
+	if !b.invulnerable() || !b.player.immune.Load() {
+		t.Fatal("immunity not restored after the duel")
+	}
+}
+
 func TestDuel(t *testing.T) {
 	if _, err := os.Stat("data/game"); err != nil {
 		t.Chdir("../..")

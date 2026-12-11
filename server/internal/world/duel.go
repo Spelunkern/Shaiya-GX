@@ -149,6 +149,7 @@ func inActiveDuel(p *ConnectedPlayer) bool {
 // modeEnd is PvPModeEnd under duelMu (the debuffs and the ledger are
 // cleared in the user's own session).
 func (p *ConnectedPlayer) modeEndLocked() {
+	p.gmDuel.Store(false)
 	p.duel.state, p.duel.opponent, p.duel.deadline = duelNone, 0, time.Time{}
 	p.duel.picks, p.duel.money, p.duel.ready = [duelWagerSlots]*duelPick{}, 0, false
 	p.queueDuelEnd(pendingDuelEnd{ledger: true, debuffs: true, stopAttack: true})
@@ -295,8 +296,10 @@ func (s *Session) duelRequest(target uint32) {
 	if t != nil && !me.canSee(t) {
 		return
 	}
-	// A GM nobody can hit or see would duel with an unfair advantage.
-	if s.gmUntargetable() {
+	// A GM nobody can hit or see would duel a player with an unfair advantage;
+	// between GMs the /char and /attack switches do not matter.
+	gmPair := t != nil && me.IsAdmin && t.IsAdmin
+	if !gmPair && s.gmUntargetable() {
 		s.gmReply("GM: use /char off and /attack off before dueling.")
 		return
 	}
@@ -312,7 +315,7 @@ func (s *Session) duelRequest(target uint32) {
 	}
 	mapOK := realMap(ch.MapID) == 39 || realMap(ch.MapID) == 40
 	if t == nil || t == me || t.MapID() != ch.MapID || t.duel.state != duelNone || t.guildDuelState() != 0 ||
-		t.immune.Load() || t.vehicleState().State != proto.VehicleOff || tradeFor(target) != nil ||
+		!gmPair && t.immune.Load() || t.vehicleState().State != proto.VehicleOff || tradeFor(target) != nil ||
 		(t.Faction() != s.faction && !mapOK) {
 		s.send(duelResult(0x2402, 2, target), "0x2402 duel refused")
 		return
@@ -428,6 +431,7 @@ func (s *Session) duelReady(action uint8) {
 		deadline := time.Now().Add(duelCountdownTime)
 		for _, p := range []*ConnectedPlayer{me, o} {
 			p.duel.state, p.duel.center, p.duel.deadline = duelCountdown, center, deadline
+			p.gmDuel.Store(me.IsAdmin && o.IsAdmin)
 		}
 		frame := duelPacket(0x2403, func(w *packet.Writer) { w.F32(center[0]); w.F32(center[1]) })
 		me.Send(frame, "0x2403 duel countdown")
@@ -652,6 +656,7 @@ func (s *Session) tickDuel() {
 		}
 	}
 	me.debuffed.Store(debuffed)
+	me.immune.Store(s.invulnerable()) // a GM duel starts or ends
 	for _, e := range me.takeDuelEnds() {
 		if e.debuffs {
 			s.removeEffects(func(b *ActiveBuff) bool { return b.Effect == typeEffectDebuff }, "(duel end)")
@@ -736,6 +741,7 @@ func (s *Session) duelDeath(winner *ConnectedPlayer) bool {
 	dropWagerLocked(me, winner)
 	for _, p := range []*ConnectedPlayer{me, winner} {
 		p.duel.state, p.duel.opponent, p.duel.deadline = duelNone, 0, time.Time{}
+		p.gmDuel.Store(false)
 		p.queueDuelEnd(pendingDuelEnd{ledger: true, debuffs: true, stopAttack: true})
 	}
 	if s.char.Defeats < duelCountCap {

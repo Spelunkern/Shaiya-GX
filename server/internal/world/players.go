@@ -128,7 +128,9 @@ type ConnectedPlayer struct {
 	noMobTarget atomic.Bool
 	lifeState   atomic.Uint64 // incremented on alive/dead transitions; odd while alive
 	debuffed    atomic.Bool   // an active debuff (PvPHaveDebuff), refreshed by its session
-	kcRefresh   atomic.Bool   // the country tier changed (ApplyKillCount)
+	// gmDuel lifts a GM's immunity while fighting another GM.
+	gmDuel    atomic.Bool
+	kcRefresh atomic.Bool // the country tier changed (ApplyKillCount)
 
 	duel duelState // guarded by duelMu
 
