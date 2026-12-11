@@ -50,7 +50,9 @@ func (a *App) auctionInventoryOrigin(w, h int) (int, int, bool) {
 	}
 	b := auctionDialogBox("setup", w, h)
 	x, y := a.inventory.servicePosition.Origin(w, h, ui.InventoryWidth, ui.InventoryHeight, b.x+b.width, b.y)
-	return x, y, true
+	// The inventory is the drag handle for both windows. Reserve room for the
+	// listing form on its left when clamping the shared origin.
+	return max(b.width, x), y, true
 }
 
 func (a *App) closeAuctionDialog() {
