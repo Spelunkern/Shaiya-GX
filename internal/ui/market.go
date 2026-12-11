@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"fmt"
-
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 )
@@ -89,8 +87,6 @@ func (m *Market) Draw(s render.QuadDrawer, f *Font, w, h, page, count int, busy 
 		m.arrows[i].Draw(s)
 	}
 	m.close.Draw(s)
-	text := fmt.Sprintf("%d/%d", page+1, max(1, (count+MarketPageSize-1)/MarketPageSize))
-	f.Draw(s, text, x+133-f.Width(text)/2, y+313, white, 34)
 }
 
 // Native sale drop area, including gaps between product cells (0x5082d0).

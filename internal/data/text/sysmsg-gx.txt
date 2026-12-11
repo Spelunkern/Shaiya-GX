@@ -369,7 +369,6 @@
 12256		"Attack speed"
 12257		"Click to enter a message"
 12258		"Not enough gold."
-12259		"Waiting for server..."
 12263		"Empty"
 12264		"Effects"
 12265		"Immune to"

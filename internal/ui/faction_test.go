@@ -43,7 +43,8 @@ func TestFactionCancellationDoesNotChoose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v.Update(&platform.Input{Chars: []rune{'f'}, Keys: []platform.Key{platform.KeyEnter}}, 1024, 768)
+	v.Selected = 1
+	v.Update(&platform.Input{Keys: []platform.Key{platform.KeyEnter}}, 1024, 768)
 	if got := v.Update(&platform.Input{Keys: []platform.Key{platform.KeyEscape}}, 1024, 768); got != FactionNone || v.step != 0 {
 		t.Fatal("dialog cancel chose a faction")
 	}

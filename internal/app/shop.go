@@ -266,9 +266,6 @@ func (a *App) drawMarket(w, h int, def sdata.NPC) {
 	case 2:
 		message = a.tr(238)
 	}
-	if v.pending {
-		message = a.tr(12259)
-	}
 	a.font.Draw(a.sprites, message, x, y+ui.MarketHeight+4, white, 256)
 	if cell, ok := ui.MarketHit(a.lastMouseX-x, a.lastMouseY-y); ok && !v.dragging && start+cell < len(def.Items) {
 		it := def.Items[start+cell]

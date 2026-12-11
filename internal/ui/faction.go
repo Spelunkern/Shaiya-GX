@@ -137,14 +137,6 @@ func (v *FactionScreen) Update(in *platform.Input, w, h int) int {
 		}
 		v.held = -1
 	}
-	for _, r := range in.Chars {
-		if r == 'l' || r == 'L' {
-			v.Selected = 0
-		}
-		if r == 'f' || r == 'F' {
-			v.Selected = 1
-		}
-	}
 	if v.selectButton.Update(in) || (v.Selected >= 0 && in.HasKey(platform.KeyEnter)) {
 		v.step = 1
 	}
