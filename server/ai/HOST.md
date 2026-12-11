@@ -100,8 +100,7 @@ Calling only the custom Lua combat callback would drop the boss's normal attacks
 | `lua_random(max)` | Original Lua-family integer draw1..max; native RNG sequence replication is a separate host concern |
 | `disable_lua_callbacks(ai)` | Missing-script error path: disable Lua hooks while preserving the native stack, not AI0 substitution |
 
-Implement the common mechanisms against the original functions listed in the
-[research](../../docs/mob-ai-research.md). The interface names are clearer than
-the original ones; their names alone do not authorize replacing native behavior
-with an approximate implementation. The world adapter is exercised by `TestLuaWorld*`; policy traces alone do not
+The interface names are clearer than the original ones; their names alone do
+not authorize replacing native behavior with an approximate implementation.
+The world adapter is exercised by `TestLuaWorld*`; policy traces alone do not
 establish complete in-game parity.

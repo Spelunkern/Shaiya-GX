@@ -44,17 +44,14 @@ The migration also restores the item-only skill 250/2 for the GM EXP Stone
 (44/242), using the historical 24-hour, 50% monster EXP bonus that persists
 through death. The regular Mini Sun EXP Stone (100/108) still uses rank 1.
 
-The implementation resolves definitions dynamically, rather than maintaining an
-item-name whitelist. Native addresses identify the locally inspected original
-binaries recorded in [spell-fluidity-research.md](spell-fluidity-research.md).
-These are static reverse-engineering findings, not a timing measurement of a
-running original client/server.
+The implementation resolves definitions dynamically, rather than maintaining
+an item-name whitelist. These are static reverse-engineering findings, not a
+timing measurement of a running original client/server.
 
 Inventory, action-bar, warehouse, trade, duel, blacksmith and mall item icons show
 positive counts, including one, only when the item definition permits stacking
 (Count greater than one). Equipment and other non-stackable items have no count label. `/getitem type id` grants one by default;
 explicit quantity validation and transactional grants retain their existing rules.
-
 
 Cloak cloth uses a constant diffuse term, matching its unlit shoulder material,
 instead of responding to the scene's changing light direction or ambient value.

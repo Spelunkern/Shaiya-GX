@@ -137,7 +137,7 @@ func (g *Geometry) DeepWater(p Position) bool {
 // slide of 0x4383d0 followed by the grounded fall step, with no support,
 // step-height or clearance veto on top of it (0x442d9a..0x44305f).
 // GX_NATIVE_CONTACT=off restores the earlier assisted rules in client and
-// server. See docs/native-contact-research.md.
+// server.
 var NativeContact = os.Getenv("GX_NATIVE_CONTACT") != "off"
 
 // NativeGroundFall is the grounded fall speed (-2.98 units/s). Every

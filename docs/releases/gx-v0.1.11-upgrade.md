@@ -30,12 +30,13 @@ commands for account/password changes rather than old tools.
 
 ## Remote connections
 
-Loopback development installations retain their normal defaults. Remote servers
-use TLS 1.3 by default. Run `gx_console tls-init` as documented in
-[modernization](../../server/docs/modernization.md#accounts-and-tls), configure both
-server processes and distribute only the public client trust configuration/CA.
-Keep CA/server private keys private. Existing users of insecure remote transport
-must configure TLS before connecting; the development escape hatch is explicit.
+Loopback development installations retain their normal defaults. Remote
+servers use TLS 1.3 by default. Run `gx_console tls-init` as documented in
+[server operations](../../server/docs/operations.md#accounts-and-tls), configure
+both server processes and distribute only the public client trust
+configuration/CA. Keep CA/server private keys private. Existing
+users of insecure remote transport must configure TLS before connecting; the
+development escape hatch is explicit.
 
 ## Assets, AI and older upgrades
 

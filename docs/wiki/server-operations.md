@@ -21,7 +21,11 @@ The controller checks executable paths, including on Windows, so stopping one in
 - Local overrides: `.local/runtime.env` (KEY=VALUE, not committed).
 - Logs: `logs/gx_login.log`, `logs/gx_world.log`.
 
-The distributed database intentionally retains the current development accounts, characters and inventory requested by the author. Treat it as a shared test fixture. **SQLite is the primary production database, chosen for its embedded operation and straightforward deployment.** The gameplay-facing database API remains isolated in `server/internal/db`. See the [persistence audit](../server/docs/persistence-audit.md) for transaction-boundary fixes, regression coverage and the scope of concurrency/recovery checks.
+The distributed database intentionally retains the current development
+accounts, characters and inventory requested by the author. Treat it as a
+shared test fixture. **SQLite is the primary production database, chosen for
+its embedded operation and straightforward deployment.** The gameplay-facing
+database API remains isolated in `server/internal/db`.
 
 Existing `RAPTURE_*` configuration names and SQLite filenames are retained for compatibility. They do not imply an external Rapture installation is required.
 
@@ -98,7 +102,6 @@ Starting a newly extracted package without copying a runtime creates a new world
 
 Rapture's source is now `server/` in the GX module. Commands and binaries use `gx_*`, and the advertised server name is GX Server. The legacy `Rapture_LoginLog` table and `rapture.sqlite` filenames intentionally remain, preserving compatibility. Existing clients still use the same login/world endpoints.
 
-
 ## Equipment condition
 
 GX equipment has no durability: attacks never wear items, legacy stored quality
@@ -109,11 +112,9 @@ metadata still has unrelated uses such as quest-item drop probabilities. No
 personal database migration is required. Source changes take effect after the
 world server is rebuilt and restarted.
 
-
 The static Item Mall catalog loads from SQL `PS_GameDefs_ProductList`. The
 client presents native `Cash.SData`; keep both catalogs aligned. See
 [cash catalog](cash-catalog.md). Balances, transactions and gifts use SQL.
-
 
 Blacksmith previews use the read-only GX forge quote (`0x7F03`), with request
 serial, live inventory slot references and material count. Replies supply the

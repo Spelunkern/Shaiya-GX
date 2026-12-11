@@ -90,8 +90,7 @@ new characters.
 This is headless protocol/gameplay validation, not a rendered UI, camera,
 animation, sound or manual-play test. Authentication is supplied by disposable
 login handoffs; the full login service is covered separately by N2. The test
-covers earned early levels, not a level-1-to-60 playthrough, broad class balance,
-a long soak or maximum player capacity. Item pickup is exercised in the party's
-default mode; this is not coverage of every loot policy or raid distribution mode. It does not kill the server inside an
-uncommitted gameplay transaction; transaction rollback and forced-writer tests
-are separate checks in the [persistence audit](persistence-audit.md).
+covers earned early levels, not a level-1-to-60 playthrough, broad class
+balance, a long soak or maximum player capacity. Item pickup is exercised in
+the party's default mode; this is not coverage of every loot policy or raid
+distribution mode.

@@ -2,8 +2,6 @@
 
 ## Original evidence
 
-These findings come from the original client/server identified in
-[spell-fluidity-research.md](spell-fluidity-research.md), inspected statically.
 They are not timing measurements of a running original pair.
 
 Server:

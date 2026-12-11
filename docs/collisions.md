@@ -82,9 +82,9 @@ outside the validated scope.
 
 > **Update:** ground walking no longer uses the support, step-height and
 > clearance rules described below. `GroundMoveDT` follows the original
-> controller: the ellipsoid slide plus the grounded fall of each frame. See
-> [native contact](native-contact-research.md). The sections below describe the
-> earlier assisted model and the shared collision core, which is unchanged.
+> controller: the ellipsoid slide plus the grounded fall of each frame. The
+> sections below describe the earlier assisted model and the shared collision
+> core, which is unchanged.
 
 ## Step edges and model support
 

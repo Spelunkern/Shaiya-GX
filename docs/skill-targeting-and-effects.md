@@ -1,9 +1,7 @@
 # Skill targeting, reuse and target effects
 
-The timing rules below describe current GX behavior. The
-[original spell-timing investigation](spell-fluidity-research.md) records
-confirmed differences in scheduling, prepared-cast recovery, one-second reuse,
-the two Wind Spins and Stinger. Full native timing parity is not established.
+The timing rules below describe current GX behavior. Full native timing parity
+is not established.
 
 ## EP5 class skills for testing
 
@@ -86,13 +84,13 @@ boundary is based on recovered first-contact metadata, not a measured native
 server combo interval.
 
 Stinger (ID 56) has its native action-101 windup, 100 units/s dash and
-race/gender contact frames. The server captures a validated destination, sweeps
-collision, simulates travel and publishes a trajectory/terminal notification
-through GX 0x7F11. Self and remote clients present the same frozen travel pose.
-Client move packets do not move the actor during the dash; no free movement
-credit remains afterwards. Walls reject launch before costs and reuse; a dynamic
-obstruction or disabling effect can stop travel. Matching client/server builds
-are required. See [the recovered state machines](spell-fluidity-research.md).
+race/gender contact frames. The server captures a validated destination,
+sweeps collision, simulates travel and publishes a trajectory/terminal
+notification through GX 0x7F11. Self and remote clients present the same
+frozen travel pose. Client move packets do not move the actor during the dash;
+no free movement credit remains afterwards. Walls reject launch before costs
+and reuse; a dynamic obstruction or disabling effect can stop travel. Matching
+client/server builds are required.
 
 The client retains only the latest spell pressed during recovery. It stops basic
 auto-repeat, then revalidates and sends that spell when skill recovery

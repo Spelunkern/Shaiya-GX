@@ -2,7 +2,8 @@
 
 > Generated from Go source by the local server reference tool.
 
-GX secure exchange appends a revision and random token to trade updates and requires an offer proof for OK and Confirm. Both participants and the server must run compatible versions; see [the persistence audit](../../server/docs/persistence-audit.md#atomic-player-exchanges) for validation and replay behavior.
+GX secure exchange appends a revision and random token to trade updates and
+requires an offer proof for OK and Confirm.
 
 [Game packets](game-packets.md) · [All opcodes](server-opcodes.md) · [Wire conventions](server-protocol.md) · [Server architecture](server-architecture.md)
 

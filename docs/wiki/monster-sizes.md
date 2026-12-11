@@ -71,8 +71,6 @@ same multiplier on all three axes, and stores the scaled height plus 0.2 at
 
 GX matches those dimension rules. Comparing the original archive and the GX
 loose data found 1,516 eligible shared mob IDs with identical model indices,
-scale codes, target widths and MON heights. The
-distributed SQLite seed also agreed on `Size` for those IDs. Render tests
-covered all authored scale selectors, the fallback and Cloron Dragon picking.
-See the [Monster.SData field inventory](../mob-properties-research.md) for the
-on-disk offsets and the client/server split.
+scale codes, target widths and MON heights. The distributed SQLite seed also
+agreed on `Size` for those IDs. Render tests covered all authored scale
+selectors, the fallback and Cloron Dragon picking.

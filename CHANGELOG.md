@@ -43,7 +43,6 @@ This log records delivered changes and data-package updates. Client data is host
 - Keep characters in the world for ten seconds after their connection closes, including outside combat.
 - Repair consumable spell links in existing runtimes, including continual potions and ice cream. Restore the advertised bonuses for level 3 stat remedies.
 
-
 ## gx-v0.1.30
 
 - Fix special monster AIs, elemental indicators, spell impact effects and relog cancellation during combat.
@@ -242,5 +241,3 @@ Audio reduction uses lossy Vorbis quality 6. PNG reduction preserves decoded pix
 - Publish Windows/Linux server portables with GUI, console, login and world services.
 - Distribute the explicitly requested development database with test accounts, characters and inventory, retaining compatibility environment keys and database filenames.
 - Keep SQLite as an embedded development convenience, with a future backend replacement planned.
-
-See [releases](https://github.com/Spelunkern/Shaiya-GX/releases), [progress](docs/progress.md) and [format details](docs/data-formats.md).

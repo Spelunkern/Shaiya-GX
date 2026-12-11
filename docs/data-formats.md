@@ -91,7 +91,6 @@ Audio references in structured MON/WLD and similar resources are retargeted from
 
 This changes resource storage and loading, not server rules, packet formats, combat timing or database contents.
 
-
 ## Cursors and skill data
 
 `Cursor/01.png` through `07.png` contain the native cursor artwork. Conversion preserves every decoded RGBA pixel and each cursor's dimensions; all seven original hotspots are `(0,0)`, used directly by the client. CUR is retained only as an import/test decoder.
@@ -111,7 +110,6 @@ This applies to skill panels and active effects. Corrections to names and
 descriptions are applied in memory. The client leaves the source SData and
 server definitions intact.
 
-
 Map audio retains WLD point emitters and terrain walk-sound references. Music
 fades with distance to each zone box; ambience uses spherical falloff, the
 strongest emitter per asset and up to 24 audible ambient tracks. These mix rules
@@ -122,7 +120,6 @@ zones retain their authored ambience. Music and Environment Sound settings contr
 respective loops independently from combat/UI effects. Map decoding runs outside the render thread with at most two
 jobs, while player creation and volume fades stay on the owner thread.
 
-
 Outdoor ambience also retains the faction field bed explicitly listed in the
 map's sound catalog (`bg_League of light_*` or `bg_Union of fury_*`). It plays
 continuously on Environment Sound at the ambient base gain; local emitters add
@@ -132,7 +129,6 @@ position. No music is invented for maps without authored music zones. Actual
 ambient output has been captured from an isolated test sink with music and
 effects muted, in addition to decoder/player-state checks.
 
-
 WLD named areas retain their box, radius, both legacy strings, mode and trailing
 word. Their position in the complete original record list is also the text ID:
 mode-zero regions resolve it through the UTF-16 `world/<map>.txt` table. IDs are
@@ -140,7 +136,6 @@ sparse: mode-one/two records still occupy indices, and bitmap regions can occur
 before later text labels. Do not compact text rows or derive IDs from the legacy
 Korean caption. Mode-two captions are asset names resolved to PNG under
 `interface/worldname/`.
-
 
 The external font pack contains `fonts/ui.ttf`, `fonts/fonts.json` and unmodified
 fallback faces/licenses under `fonts/unicode/`. The JSON coverage ranges allow
@@ -168,7 +163,6 @@ square, preserving corner/centre samples and reconstructing unused intermediate
 heights. Mesh, height queries and shadow receivers share this surface. See
 [terrain reverse engineering](terrain.md) for original addresses and validation.
 
-
 ### Map effect libraries
 
 In the consolidated data pack, every WLD that declares an effect library names
@@ -189,7 +183,6 @@ In corrected data packs, map 33's wall emitters point to the authored
 texture frames in authored order. These corrections belong to the resource
 files. The WLD portal contact volumes and traversal rules are independent of
 the EFT.
-
 
 DUN keeps the black background when no valid sky layers are defined. Its native
 fog RGB, start and end fields are used when they contain a valid authored range.
@@ -245,13 +238,11 @@ world/skill EFT basis conversion does not apply to bone attachments. MON attack
 and death filenames address their own EFT libraries and remain separate from
 NpcSkill recipient effects. Invalid placeholder names such as LOAD are ignored.
 
-
 Native forge views also require `interface/rapisian.png` (enhancement) and
 `interface/Remake3.png` (recreation); quest objectives use `radar_enemy.png`.
 These are decoded from the corresponding original TGA files, with no new art.
 They remain external game assets, not repository binaries. The ordinary full
 asset import produces them alongside the other interface resources.
-
 
 Item Mall runtime data uses the native binary `Cash.SData` table and SQL
 ProductList on the server, with byte quantities up to 255. The asset importer
@@ -339,12 +330,10 @@ proprietary backups remain local, outside source history and release assets.
 ### Monster definition fields and visual scale
 
 See [monster sizes](wiki/monster-sizes.md) for the scale table and original
-combinations. See [mob properties research](mob-properties-research.md) for the complete
-31-byte Monster.SData payload and the database/runtime authority split.
-The byte traditionally called `Day` is the native client visual scale selector,
-independent of combat `Size`. GX retains the full payload and applies the native
-uniform model scale and scaled number anchor. AI and quest metadata in this file
-do not replace authoritative server behavior.
+combinations. The byte traditionally called `Day` is the native client visual
+scale selector, independent of combat `Size`. GX retains the full payload and
+applies the native uniform model scale and scaled number anchor. AI and quest
+metadata in this file do not replace authoritative server behavior.
 
 ### Lens flare
 
@@ -391,7 +380,6 @@ Dead levels are recognised by their description ("Not Available.", "Skill not av
 Use `skillpatch -npc-special-only -input NpcSkill.SData -output NpcSkill.updated.SData` on the EP5 monster catalog to update Porcine Party (100), Ice Stun (172), and Wide Death Sentence (344). The patch preserves the catalog's SEED encoding and all other records. Server migration 30 updates the corresponding entries in `PS_GameDefs_NpcSkills`.
 
 `PrevSkillID` (offset 52) is a property any skill can have: the skill it names must be cooling down for this one to be usable, otherwise the server answers with SysMsg 315 ("A previous skill is required"). The tool restores the original values and appends "Can only be used while X is cooling down." to those descriptions; server migration 9 restores them in the definitions.
-
 
 ## Outdoor resources
 
@@ -485,7 +473,6 @@ for cue in ch_levup001 ui_skillnew001 ch_skill001 ch_skill003 ch_skill004 ch_ski
         ffmpeg -n -i pipe:0 -ar 44100 -c:a libvorbis -q:a 6 "$GX_DATA_DIR/Sound/$cue.ogg"
 done
 ```
-
 
 ## Loading pictures
 

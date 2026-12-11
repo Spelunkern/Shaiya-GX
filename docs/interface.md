@@ -19,7 +19,7 @@ The interface is being reconstructed incrementally from original EP5 artwork and
 | Player context | Original classic TipBox frame, SysMsg rows, hover, character/target/party picking, whisper focus and supported inspect/party/trade/duel/guild actions | Follow, personal shops and remaining social windows/services |
 | Quests | Original U button, journal artwork, state icons, seven 31px rows, three scrollbars, selection and confirmed abandonment; NPC dialogs/rewards/progress and the native Quest Goal window | Remaining markers |
 | Trade/duels | Wager/item/money interfaces; player exchange uses separate **OK** and **Confirm** stages for each participant, and undoing OK or changing an offer clears confirmations; consent is tied to the exact offer version, and inventory/gold-cap refusals use the original participant-specific messages | Complete comparison across all states |
-| Auction House | Realm-wide NPC market with four tabs, posting, bidding, buyout, claims and watched listings | Legacy visual and protocol details tracked in [Auction House research](auction-house-research.md) |
+| Auction House | Realm-wide NPC market with four tabs, posting, bidding, buyout, claims and watched listings | Remaining legacy visual and protocol details |
 | Guild | Original G button, single roster sheet, native columns/rows, sorting, applicants, rank actions and notice editor; directory/creation/ranking flows; Buddy, Block and Search Party with native transport | Complete comparison of rare social states and remaining presentation |
 | NPC services | Merchant, storage, blacksmith, gems/enchant and original portal window; portal approach, confirmation, same-map and cross-map travel | Remaining service types and special states |
 | Mall | Catalog, correct Cash icon atlas, gifts and confirmations | Remaining pages/states and full comparison |
@@ -83,7 +83,12 @@ records so a late reply cannot open a different player's panel.
 
 Cloaks use original archive files directly, without converted or recreated meshes. Equipment types 24/39 in slot 7 select a zero-based item Model: Model 0 is the first cloak. The server's chest ReqVg minus one selects the PC fit, with out-of-range fits falling back to zero. The server publishes this cosmetic fit because older Item.SData catalogs can contain a stale zero that hides the shoulder beneath equipped armor. Each PC record selects its own body, shoulder and racial CTL texture. The shoulder is an opaque, unlit skinned part rendered on both sides, matching the original pass. Its texture alpha is not a visibility mask; actor opacity controls the final surface alpha, preserving deliberate stealth. The cloth follows the record's bone pins. The same appearance mapping serves selection, inventory, the local character and other players.
 
-The CPU solver reproduces native directed springs, masses, forces, Euler integration and both cloth modes. Synthetic one-step tests compare outputs with the original executable. Real-archive GL checks load all 3,072 body/fit/model combinations and simulate/render all 16 body families. The current runtime uses the native no-contact branch; body/ground contacts and map wind remain incomplete. Cape emblem decals are rendered on a 3x3 cloth patch (see [emblem research](emblem-research.md)).
+The CPU solver reproduces native directed springs, masses, forces, Euler
+integration and both cloth modes. Synthetic one-step tests compare outputs
+with the original executable. Real-archive GL checks load all 3,072
+body/fit/model combinations and simulate/render all 16 body families. The
+current runtime uses the native no-contact branch; body/ground contacts and
+map wind remain incomplete.
 
 Attacking or using a targeted skill turns toward the current target immediately and publishes the heading before the action packet. Targets outside weapon or skill range start an approach that updates as they move. A double click keeps the basic attack queued until it can be requested in range. Monster picking uses the original EP5 camera-facing rectangle, sized by Monster.SData Size and scaled MON height. Movement keys and clicks on walkable ground stop repeated basic attacks and end the chase while keeping the target selected. A confirmed swing keeps playing during the server movement pause. Held movement resumes once the pause ends, and the swing blends into locomotion after its last frame. While seated, only keyboard movement can stand the character for travel. Ground clicks leave the character seated. Changing targets or issuing a new action also replaces the current request. This uses existing movement collision handling rather than a new pathfinding system. Results and resource changes remain server-owned.
 
@@ -287,7 +292,6 @@ block uses402/403 and search registration404/405. Candidate filtering and rare
 original service states still need full comparison. Presence refreshes every
 three seconds; membership changes follow ACKs.
 
-
 ## Personal markets
 
 Open **Sub Skill** with **B** and choose **Setup Market**. This action can also be assigned to a shortcut. Drag items from a bag into any of the 20 listing slots and enter a gold price per unit in the price window (**OK** or **Cancel**). Select an existing listing to change its price, or right-click it to remove it. Click the message box, type the market message and choose **Open Market**. The seller sits, the message turns green and appears in a bubble above the character's name. While selling, **Open Market** is disabled and **Cancel** stops selling and returns to setup with unsold offers available for editing. The close button ends the market. Standing, moving, dying, changing maps or logging out closes the market. The last sale closes an empty market.
@@ -357,7 +361,6 @@ still write their own alpha coverage and restore the enclosing scene mask.
 Regression checks exercise the real Dispel EFT, translucent layering, nested
 shadow captures and the water option in a rendered map.
 
-
 ## Local presentation adjustments after gx-v0.1.4
 
 Player guild captions are
@@ -425,12 +428,10 @@ do not create new surface marks. Existing particles expire normally.
 Footsteps and hooves switch to water sounds when they touch an actual water surface or water flag. Contact
 scheduling is adapted from Phoenix, not a claim of exact native emission cadence.
 
-
 Sound options include the original third Environment Sound slider at y=206,
 with its own persisted Ambient value. Music, effects and ambience apply
 independently to active playback; Cancel, Reset and older settings retain their
 expected behaviour. Older settings default the newly added channel to full volume.
-
 
 ## Loading and character-screen options
 
@@ -449,7 +450,6 @@ The loading BGM starts after the first overlay frame has been presented. Missing
 optional loading artwork falls back to a plain progress bar. The local data uses
 Phoenix's existing random_loading01/loadbar_bg/loadbar/loadbar_light PNG assets.
 
-
 ## Current shadow scope
 
 Only the local character casts a dynamic shadow, onto terrain or dungeon floor
@@ -457,7 +457,6 @@ geometry. NPCs, monsters, remote players and mounts no longer schedule shadow
 captures. Projecting character shadows onto SMOD/MAni/VANI scene objects has been
 removed, including its triangle copies and receiver traversal. The existing
 Shadow Effect setting controls the local character's remaining shadow.
-
 
 ## NPC, potion and map presentation
 
@@ -496,7 +495,6 @@ Missing text/art is omitted. The checked map-one assets contain 48 localized
 hover areas and 13 bitmap regions. These are presentation features; no server
 map, patrol or interaction rules are changed.
 
-
 ## Native chat and World Map revision
 
 Chat palette bytes now follow `Game.exe` 0x41cfe0, rather than Phoenix colour
@@ -526,7 +524,6 @@ map. Right click follows the same back navigation. This never teleports or sends
 a map-change request. It shares the existing draggable full-map frame. Native
 translucency/help controls are not implemented by this revision.
 
-
 The expanded local map shows the character's current X/Z coordinates in its
 bottom border. Hovering the map image shows the pointed X/Z beside the cursor,
 using the same crop, zoom and pan as the displayed map. Coordinates are hidden
@@ -543,7 +540,6 @@ selector is separate from its one-based skill ID. Model attack/death EFT and
 MON bone attachments are rendered independently, with a shared pose clock and
 bounded nearby effect preparation. The existing Skill Effects option controls
 these effects too.
-
 
 With no selected target or an enemy selected, friendly healing/buff skills use the caster
 (including Aura of Peace). Directed damage/debuff skills select the nearest
@@ -571,7 +567,6 @@ original rapis, rapisian and Remake3 frames. Their equipment, sockets, hammer,
 lapisia, material and rune positions follow those panels. Changing operation
 clears stale selections without sending requests. Repair actions and durability
 information are removed.
-
 
 Item Mall reads native `Cash.SData`; the server uses SQL ProductList. Purchases,
 gifts and claims use the original workflow without a catalog hash handshake.
@@ -612,7 +607,6 @@ Equipment ignores legacy character/item mode fields and tooltips omit mode requi
 
 Lapis linking and extraction always preserve the equipment on failure. Lapis and linking hammer consumption still applies; gold follows the native ReqIg table. Lucky Charms are not consumed. Results use original SysMsgTxt 55/56 (linking) and 57/58 (extraction), with the equipment and lapis names. This safety rule does not change lapisia enhancement.
 
-
 Blacksmith selectors and action buttons use original EP5 sprites at the existing
 positions: `repair_button3`, `repair_button4`, `rapis_button2` and
 `Btn_Remodeling`. There are no blank button faces with replacement labels.
@@ -638,7 +632,6 @@ stack counts and click-to-remove references. Incompatible lapis drops are
 rejected with native SysMsg 62/63/64. Percent/gold information appears only in
 operation confirmations. Recreation runs immediately without confirmation.
 
-
 ## Continuous forge operations and inventory bag dragging
 
 Dropping an inventory item on another bag tab moves it to the first empty slot
@@ -651,13 +644,11 @@ the description and a text-sized icon before its enhancement material name.
 Targeted random/perfect recreation runes preserve all other stats and obey the
 original attribute pool/count/max restrictions; see the local wiki source.
 
-
 Elemental weapons/armor now carry a small original monster-element badge on
 their item icons across inventory/equipment, both action-bar orientations,
 forge, personal/guild storage, trade/duel offers, drags and merchandise/mall.
 The badge shares the tooltip's confirmed intrinsic/lapis calculation; neutral
 results have no badge; intrinsic or first elemental lapis sets the badge. See `docs/wiki/elements.md`.
-
 
 Elemental socket priority is intrinsic equipment first, otherwise the first
 valid elemental lapis among six sockets. Subsequent elemental lapis remain
@@ -731,7 +722,6 @@ numbers wait for arrival, and health bars follow the visible contact. See the
 See [skill targeting and effects](skill-targeting-and-effects.md) for friendly
 self fallback, fast instant-skill chaining and native selected-target effect icons.
 
-
 Guild-caption source audit (EP5.4 client SHA-256 `8e5ef14a…bb3263`):
 `0x0044c0cf–0x0044c125` selects ARGB `FFE0AFFA` for the master flag and
 `FFE4E4E4` otherwise, independently of the character-name draw. It subtracts
@@ -740,7 +730,6 @@ the guild string's own measured width. The directory comparison at
 `0x0044bc9a–0x0044bd0e` identifies masters by character name. The guild text
 updates at `0x005699e0`/`0x00569c95` copy the supplied name verbatim; no angle
 brackets are inserted. These rules apply to both local and remote labels.
-
 
 ### Monster appearance and corpse fade
 
@@ -770,7 +759,6 @@ Native news uses the English locale's regular 15px Arial-compatible font
 The 13px tooltip font is not used for news. Centering, outline, queue, colors,
 background and lifetime follow the native news presentation.
 
-
 News background `0050ff10` uses the original `tipbox.png` atlas: 4px border
 pieces around the interior, native UV slices, and the ARGB CD1D1F24 solid center.
 Its supplied width/height are interior dimensions, not the complete outer size.
@@ -788,7 +776,6 @@ The Z/X potion bar uses the native item-count anchor `(iconX + 12, iconY + 16)`
 from Game.exe 0x4a3400, called by 0x4ddc30. Shortcut captions are drawn before
 item icons, matching the original layer order; quantities remain legible on
 filled cells, including three-digit stacks.
-
 
 ## Personal warehouse
 

@@ -131,3 +131,11 @@ gx-studio.ini
 /tools/terrain_oracle.py
 
 /cmd/shaiya/rsrc_windows_amd64.syso
+
+# Maintainer notes and agent instructions stay local.
+/AGENTS.md
+/docs/resoluciones.md
+/docs/progress.md
+/docs/*-research.md
+/server/docs/modernization.md
+/server/docs/persistence-audit.md

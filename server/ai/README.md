@@ -96,5 +96,3 @@ A private original-token differential check previously matched all235 states
 under32 inputs each (**7,520 cases**). It requires original assets and is not
 distributed. Automated coverage establishes the tested rules, not a claim that
 every boss has received a complete interactive encounter playthrough.
-
-Research: [original AI inventory](../../docs/mob-ai-research.md).

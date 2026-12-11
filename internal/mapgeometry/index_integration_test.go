@@ -50,7 +50,7 @@ func TestOriginalIndexHeldMovementTrace(t *testing.T) {
 			}
 		}
 	}
-	// Re-captured for the native contact controller (docs/native-contact-research.md).
+	// Re-captured for the native contact controller.
 	// Captured using the original, unfiltered cell scan. Compare float bits,
 	// including sliding, stepping and support, rather than approximate positions.
 	got := fmt.Sprintf("%x", trace.Sum(nil))

@@ -14,7 +14,7 @@ import (
 // Guild house, guild NPCs and etin follow ps_game.exe EP4.5: CGuild::NpcUpgrade
 // 0x430640, CalculateKeepEtin 0x430a50, SendNpcLvList 0x42f0e0, the 0x0D23,
 // 0x0D25, 0x0D34 and 0x0D35 branches of CUser::PacketGuild 0x4764a0 and
-// CGuildMgr::InitGuildHouseIniFile 0x4319a0. See docs/guild-house-research.md.
+// CGuildMgr::InitGuildHouseIniFile 0x4319a0.
 
 // Guild NPC types as stored in the eight CGuild NPC slots.
 const (

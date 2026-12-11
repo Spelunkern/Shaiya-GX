@@ -49,5 +49,5 @@ Loopback diagnostics provide health and bounded-cardinality Prometheus metrics;
 shutdown and optional profiling require a private bearer token. Controllers use
 this same authenticated shutdown on Linux and Windows before force-stop fallback.
 
-See [modernization](modernization.md), [SQLite operations](sqlite.md) and
+See [accounts, TLS and limits](operations.md), [SQLite operations](sqlite.md) and
 [server operations](../../docs/server.md) for configuration and recovery.

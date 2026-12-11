@@ -120,7 +120,6 @@ SQLite definition rows can be exported from a pre-26 backup. Migration 26
 creates and verifies that backup beside the runtime before dropping the tables. SQLite continues to store durable game state and the
 active item, skill, experience and mall catalogs.
 
-
 ## Write concurrency and durability
 
 World and Login each use one WAL writer with full synchronization. Gameplay
@@ -233,6 +232,5 @@ four processes and 800 committed transfers, forced termination before/after comm
 WAL recovery and backup/restore integrity. Real-wire tests inspect persisted state
 at acknowledgement and after reconnect.
 
-Tests establish these invariants for their fixtures, not an unlimited throughput
-claim or full crash persistence of all live entities. See
-[persistence audit](../../server/docs/persistence-audit.md) and the linked tests.
+Tests establish these invariants for their fixtures, not an unlimited
+throughput claim or full crash persistence of all live entities.

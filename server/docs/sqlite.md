@@ -2,9 +2,8 @@
 
 **SQLite is the primary production database. Its embedded operation simplifies setup, deployment and portable distribution without a separate database service.** Keep gameplay/storage boundaries explicit behind `server/internal/db`.
 
-Current validation and transaction-boundary regression coverage are recorded in the
-[persistence and concurrency audit](persistence-audit.md). Passing engine recovery
-checks does not imply every gameplay operation is atomic.
+Passing engine recovery checks does not imply every gameplay operation is
+atomic.
 
 ## Files and first launch
 
@@ -80,9 +79,9 @@ pages to the filesystem.
 Storage tests and server integration tests use disposable runtime copies. Snapshot tests verify WAL inclusion, 64-bit IDs, Unicode/blob preservation and preservation of previous output on validation failure. Portables validate both hash and row counts. The gameplay/server rules do not change as part of naming and repository integration.
 
 Account creation and password changes now write Argon2id directly through the
-built gx_console command. See [modernization](modernization.md) for commands,
-credential revocation and TLS provisioning. Existing legacy credentials upgrade
-on successful authentication; do not downgrade to plaintext-only binaries.
+built gx_console command. See [accounts and TLS](operations.md) for commands
+and TLS provisioning. Existing legacy credentials upgrade on successful
+authentication; do not downgrade to plaintext-only binaries.
 
 ## Write path and capacity test
 

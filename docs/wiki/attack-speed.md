@@ -87,16 +87,15 @@ remain available for carried items, shops and the Item Mall.
 Reference `ps_game.exe` SHA-256:
 `0fb7c9f13b5bcf186118f8bfe73ab214226b93e8aa502b8e6fded4a8312bc547`.
 `InitEquipment` clears attack speed at `0x4545e2`; weapon `ItemEquipmentAdd`
-adds `stItemInfo +0x44` directly at `0x454fac`. Accessories add the same field at
-`0x454d0a`; gem addition is at `0x456122`. `GetAttackSpeed`/`GetAttackSpeedNow`
-(`0x48a460`/`0x48a4b0`) clamp to 0–9, and `g_ConstUserAttackSpeed` at `0x5424e0`
-contains the ten millisecond intervals above. In `CUser::UpdateAttack`,
-`0x48ca63` checks the current tick against the stored deadline at
-`CUser +0x1450`. Both basic attack paths reach `0x48cd88`, where the server
-looks up the interval, adds the tick and stores the next deadline. Isolated
-execution verifies 108 weapon/accessory/Flash/Sonic accumulation combinations.
-See the [original timing investigation](../spell-fluidity-research.md) for
-skill reuse, preparation and animation evidence.
+adds `stItemInfo +0x44` directly at `0x454fac`. Accessories add the same field
+at `0x454d0a`; gem addition is at `0x456122`.
+`GetAttackSpeed`/`GetAttackSpeedNow` (`0x48a460`/`0x48a4b0`) clamp to 0–9, and
+`g_ConstUserAttackSpeed` at `0x5424e0` contains the ten millisecond intervals
+above. In `CUser::UpdateAttack`, `0x48ca63` checks the current tick against
+the stored deadline at `CUser +0x1450`. Both basic attack paths reach
+`0x48cd88`, where the server looks up the interval, adds the tick and stores
+the next deadline. Isolated execution verifies 108
+weapon/accessory/Flash/Sonic accumulation combinations.
 
 Reference `Game.exe` SHA-256:
 `8e5ef14a2a3bfef15bae61b03d185e551b6c3fd44d09a2861d57428400bb3263`.

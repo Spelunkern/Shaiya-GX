@@ -77,7 +77,7 @@ gaps; **invented** marks GX Server rules. The [combat stats wiki](../../docs/wik
 | Portal levels | `CUser::PacketMaininterface` 0x00468ba8, `ChkMoveMap` 0x004650c0 | done: each portal's .svmap range (0-0 is unrestricted), GMs included. The original's fixed `ChkMoveMap` ceilings are left out so levels stay data driven. GX adds the "Unavailable level" notice (0x020A code 13), where the original stays silent. |
 | Party dungeons | `CUser::PacketMaininterface` 0x020A, `CMap::IsPartyInsZoneOpenTime` 0x00429020, `CWorld::FindPartyInsZone` 0x00414430, `GetZoneByMapID` (CreateType P) | done: a portal to a P map (64-66) is refused with 0x020A (portal, result) outside its CreateTime slots (9), without a party (4), when the party's instance holds EnterMaxUser (11) or the party has fewer than CreateMinUser members (10); otherwise the party gets its own instance, created on the first entry |
 | Guild ranking battle and ranking | `CMap::IsGuildRankMapOpenTime` 0x00428d20, `GetGuildRankNotices` 0x00428eb0, `CUser::ZoneEnterUserMove`, `CMob::ItemDrop` -> `CGuild::SendRankingZone` 0x0042c6e0, `CZone::UpdateCloseGuildRanking`, `CWorldSendThread::Run`, `CGuildMgr::UpdateGuildPointRank` 0x00432b70, usp_Save_GuildInfo_E2 | done: CreateType R maps (map 50, Sunday 21:00 for 1 hour) open per CreateTime (two slots, past-midnight wrap); notices 0x0D26 (map, start hour at 30/10 minutes before, 100 open, 101/102 ten/one minute before the close); each guild enters its own instance during the battle (no guild or closed: the move fails), the same instance remains available for reentry until closing even when empty; Money1 0 / Money2 > 0 mobs give Money2 points to the killer's guild instead of gold, 0x0D27 (guild points, country best and its guild) to the members inside; at the close everyone goes to the bind point and empty instances are removed; 30 minutes later each guild's value is its monster kill points, each country ranks its guilds with a value (equal values keep the first, as the original map insert), top 30 ranked 1-30 and the rest 31, stored with usp_Save_GuildInfo_E2 and sent per country (0x0D37). GX scoring uses zero entry and duel bonuses. At settlement, World charges upkeep for purchased houses regardless of ranking placement. Insufficient etin suspends the house (UseHouse 2), as described below |
-| Guild house, NPCs and etin | `CUser::PacketGuild` 0x0D23/0x0D25/0x0D34/0x0D35, `CGuild::NpcUpgrade` 0x00430640, `CalculateKeepEtin` 0x00430a50, `SendNpcLvList` 0x0042f0e0, `EnableGuildHouse` 0x0042f0c0, `CGuildMgr::InitGuildHouseIniFile` 0x004319a0, `UpdateGuildPointRank` 0x00432b70; evidence in [guild-house-research](../../docs/guild-house-research.md) | partial: the full GuildHouse.ini (prices, upgrade and upkeep tables, rates, NPC ids, bank slots) over the executable defaults; eight NPC slots saved in GuildNpcLv and sent with 0x0D24 at login and join; the master buys the house (0x0D34, `HouseBuyMoney`, upkeep `HouseKeepEtin`); ranks 1-2 upgrade NPCs with the original refusals (0x0D25, results 1-4); every Type 43 etin item in the bags is consumed into the guild's etin (0x0D35, x1/x10/x100/x1000, return count + 1); the settlement after each ranking pays the upkeep or suspends the house; the bank's usable slots follow the bank NPC level. Inside house maps (CreateType H) shops price by `BuyDecreRate`/`BuyPotionDecreRate` at the NPC's level, gatekeepers by `MoveDecreRate`, and gem linking/removal by `RapiceMixDecreRate` plus `RapiceMixPercentRate` with an active house; an NPC above the guild's level or a rank limit answers 0x0D28 {result, detail}. House activation is independent of ranking placement. The [Guild Manager and Etin Manager](../../docs/interface.md#guild-house) use purchase and upgrade terms supplied by World. Entry uses the guild-house teleport rune |
+| Guild house, NPCs and etin | `CUser::PacketGuild` 0x0D23/0x0D25/0x0D34/0x0D35, `CGuild::NpcUpgrade` 0x00430640, `CalculateKeepEtin` 0x00430a50, `SendNpcLvList` 0x0042f0e0, `EnableGuildHouse` 0x0042f0c0, `CGuildMgr::InitGuildHouseIniFile` 0x004319a0, `UpdateGuildPointRank` 0x00432b70 | partial: the full GuildHouse.ini (prices, upgrade and upkeep tables, rates, NPC ids, bank slots) over the executable defaults; eight NPC slots saved in GuildNpcLv and sent with 0x0D24 at login and join; the master buys the house (0x0D34, `HouseBuyMoney`, upkeep `HouseKeepEtin`); ranks 1-2 upgrade NPCs with the original refusals (0x0D25, results 1-4); every Type 43 etin item in the bags is consumed into the guild's etin (0x0D35, x1/x10/x100/x1000, return count + 1); the settlement after each ranking pays the upkeep or suspends the house; the bank's usable slots follow the bank NPC level. Inside house maps (CreateType H) shops price by `BuyDecreRate`/`BuyPotionDecreRate` at the NPC's level, gatekeepers by `MoveDecreRate`, and gem linking/removal by `RapiceMixDecreRate` plus `RapiceMixPercentRate` with an active house; an NPC above the guild's level or a rank limit answers 0x0D28 {result, detail}. House activation is independent of ranking placement. The [Guild Manager and Etin Manager](../../docs/interface.md#guild-house) use purchase and upgrade terms supplied by World. Entry uses the guild-house teleport rune |
 
 ## Skill catalog coverage
 
@@ -139,10 +139,10 @@ without waiting the ordinary attack-speed interval. Own reuse, MP/SP, reach and
 obstructions remain enforced; early requests retain only the latest eligible
 follow-up. This boundary is not claimed as a measured EP4.5 server interval.
 
-Stinger (56) uses a server-authored segment and 0x7F11 replication rather
-than the original client-trusted distance credit. Native windup/speed/contact
+Stinger (56) uses a server-authored segment and 0x7F11 replication rather than
+the original client-trusted distance credit. Native windup/speed/contact
 frames are preserved. World holds no map geometry: the client stops the dash
-on its own walls, and World accepts the landing anywhere on the segment. See [evidence and limitations](../../docs/spell-fluidity-research.md).
+on its own walls, and World accepts the landing anywhere on the segment.
 
 ## PvP rank titles and rewards
 
@@ -276,7 +276,6 @@ the shipped binary; field meanings above come from the instruction offsets
 (Str 0x1220, Dex 0x1224, Int 0x1228, Wis 0x122c, Rec 0x1230, Luc 0x1234,
 HP 0x1238, MP 0x123c, SP 0x1240), cross-checked with `CUser::SetAttack`.
 
-
 GX item affinity intentionally overrides original conflict-to-neutral merging:
 intrinsic element wins, otherwise the first elemental lapis in six-socket order.
 Later elemental lapis stay linked/inactive (including bonuses and triggers);
@@ -285,12 +284,10 @@ See docs/wiki/elements.md for this requested rule and its original provenance.
 
 ## Mob property audit follow-up
 
-The [field inventory and native evidence](../../docs/mob-properties-research.md)
-record outstanding special AI dispatch, stationary attack routing and loader
-normalization work. Existing mob rows above describe implemented generic paths,
-not complete parity for native FSM/Lua bosses. QuestItemID now uses the native
-quest-only type 27/28/29 mapping; it is not Type*1000+TypeID. Client visual Day
-scaling is independent of server combat Size.
+Existing mob rows above describe implemented generic paths, not complete
+parity for native FSM/Lua bosses. QuestItemID now uses the native quest-only
+type 27/28/29 mapping; it is not Type*1000+TypeID. Client visual Day scaling
+is independent of server combat Size.
 
 ## Lapis NPC effects and incoming absorption
 
