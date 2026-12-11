@@ -260,9 +260,16 @@ func (a *App) pickMob(in *platform.Input, w, h int) uint32 {
 					occlusionDistance = distance
 					// As for monsters, the actor's own front is not an occluder.
 					if hit {
-						if lo, hi, valid := p.character.WorldBounds(); valid {
-							if front, ok := rayBox(origin, direction, lo, hi); ok {
-								occlusionDistance = min(front, distance)
+						// A corpse's standing spirit is the same player, and is
+						// what the native rectangle covers (0x43b420).
+						for _, body := range []*scene.Character{p.character, p.ghost} {
+							if body == nil {
+								continue
+							}
+							if lo, hi, valid := body.WorldBounds(); valid {
+								if front, ok := rayBox(origin, direction, lo, hi); ok {
+									occlusionDistance = min(front, occlusionDistance)
+								}
 							}
 						}
 					}
