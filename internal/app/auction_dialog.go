@@ -123,6 +123,15 @@ func (a *App) updateAuctionDialog(in *platform.Input, w, h int) {
 	}
 	b := a.auctionDialog(w, h)
 	a.screenW, a.screenH = w, h
+	// The open list follows the pointer: hovering a row selects it, and the fee
+	// with it (Game.exe 0x45eff9). It covers the buttons below.
+	if rx, ry := in.MouseX-b.x, in.MouseY-b.y; v.modal == "setup" && v.durationOpen && inRect(rx, ry, 0x63, 0x9f, 0x66, 0x46) {
+		if i := (ry - 0xa4) / 0xf; ry >= 0xa4 && i < 4 {
+			v.duration = uint8(i)
+		}
+		v.durationOpen = !in.Pressed
+		return
+	}
 	ctrls := a.auctionDialogControls(b.x, b.y)
 	clicked := -1
 	for i, c := range ctrls {
@@ -135,20 +144,10 @@ func (a *App) updateAuctionDialog(in *platform.Input, w, h int) {
 		ctrls[clicked].do()
 		return
 	}
-	if v.modal == "setup" && in.Pressed {
-		rx, ry := in.MouseX-b.x, in.MouseY-b.y
-		if v.durationOpen {
-			v.durationOpen = false
-			if inRect(rx, ry, 0x63, 0x9f, 0x66, 0x46) {
-				if i := (ry - 0xa4) / 0xf; ry >= 0xa4 && i < 4 {
-					v.duration = uint8(i)
-				}
-				return
-			}
-		}
-		if onAuctionDuration(rx, ry) {
-			v.durationOpen = true
-		}
+	if v.modal == "setup" && in.Pressed && onAuctionDuration(in.MouseX-b.x, in.MouseY-b.y) {
+		v.durationOpen = true
+	} else if in.Pressed {
+		v.durationOpen = false
 	}
 }
 

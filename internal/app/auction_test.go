@@ -284,6 +284,10 @@ func TestAuctionDoubleClickOpensDetailsAndDialogClosesFromItsButtons(t *testing.
 	if !a.auction.durationOpen || a.auction.dropdown != 0 {
 		t.Fatal("duration dropdown did not open")
 	}
+	a.updateAuctionDialog(&platform.Input{MouseX: b.x + 0x70, MouseY: b.y + 0xa4 + 0xf + 2}, 1024, 768)
+	if a.auction.duration != 1 || !a.auction.durationOpen {
+		t.Fatal("hovering a duration did not select it")
+	}
 	click(0x70, 0xa4+3*0xf+2)
 	if a.auction.duration != 3 || a.auction.durationOpen {
 		t.Fatal("duration entry was not selected")
