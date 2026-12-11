@@ -102,7 +102,7 @@ character is created (edit it in GX Studio, *Starter Items*). Columns:
 | `Type`, `TypeID`, `Count` | The item and its stack size. |
 | `Bag`, `Slot` | Optional position. `Bag` 0 equips the item in equipment slot `Slot` (0-13: any slot the item's kind fits, including mount and rings); bags 1-5 carry it at `Slot` 0-23. Both empty keeps the original placement: the first item of type 1-19 becomes the weapon and the rest fill bag 1. |
 | `Gem1`-`Gem6` | Linked lapis (item IDs of type 30), 0 for none. |
-| `Craftname` | The 20-digit recreation and enchant string, empty for none. |
+| `Craftname` | The 20-digit recreation and enchant string, empty for none. Its last pair is the plain enchant level (1-20) for weapons and armor alike. |
 
 There is no durability column. The grant does not check level, race or class,
 and whether the item can later be traded is the item's own property.

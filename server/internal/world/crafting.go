@@ -28,6 +28,13 @@ func craftString(pairs [10]uint32) string {
 	return b.String()
 }
 
+// isEnchantWeapon reports whether an item's enchant adds attack (real types
+// 1-15); every other item's enchant adds absorption.
+func isEnchantWeapon(itemType uint8) bool {
+	rt := realType(itemType)
+	return rt >= 1 && rt <= 15
+}
+
 func craftPairs(c CraftStats) [10]uint32 {
 	return [10]uint32{c.Str, c.Dex, c.Rec, c.Int, c.Wis, c.Luc, c.MaxHP / 100, c.MaxMP / 100, c.MaxSP / 100, uint32(c.EnchantLevel)}
 }
@@ -122,12 +129,8 @@ func (s *Session) planEnchantAdd(p []byte) {
 		fail("lapisia does not fit the item")
 		return
 	}
-	weapon := realType(item.Type) >= 1 && realType(item.Type) <= 15
 	craft, _ := ParseCraftName(item.CraftName)
 	step := craft.EnchantLevel
-	if step > 50 {
-		step -= 50
-	}
 	rate, allowed := enchantRate(item, lapDef)
 	if !allowed {
 		fail("already at max level")
@@ -151,11 +154,7 @@ func (s *Session) planEnchantAdd(p []byte) {
 		return
 	}
 	pairs := craftPairs(craft)
-	next := uint32(step) + 1
-	if !weapon {
-		next += 50
-	}
-	pairs[9] = next
+	pairs[9] = uint32(step) + 1
 	name := craftString(pairs)
 	if i := findItemByUID(s.items, uidI); i >= 0 {
 		s.items[i].CraftName = name

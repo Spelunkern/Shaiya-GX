@@ -263,17 +263,19 @@ func GetEquipmentStats(items []db.Item) EquipmentStats {
 		}
 		// CUser::ItemEquipmentAdd: Items.Exp absorbs damage; the Craftname
 		// counts only on items with Server set and ReqWis 1-99
-		// (CItem::CopyCraftExpassion). Its enchant pair is the weapon step
-		// (attack) up to 50, the armour step + 50 above (absorption).
+		// (CItem::CopyCraftExpassion). Its enchant pair is the enchant level
+		// for every item; weapons gain attack from it and other equipment
+		// absorption.
 		if c, ok := ParseCraftName(it.CraftName); ok && d != nil && d.Server != 0 && d.ReqWis > 0 && d.ReqWis < 100 {
 			e.Str, e.Dex, e.Rec = satAdd(e.Str, c.Str), satAdd(e.Dex, c.Dex), satAdd(e.Rec, c.Rec)
 			e.Int, e.Wis, e.Luc = satAdd(e.Int, c.Int), satAdd(e.Wis, c.Wis), satAdd(e.Luc, c.Luc)
 			e.MaxHP, e.MaxMP, e.MaxSP = satAdd(e.MaxHP, c.MaxHP), satAdd(e.MaxMP, c.MaxMP), satAdd(e.MaxSP, c.MaxSP)
 			switch step := c.EnchantLevel; {
-			case step > 50 && step-50 <= enchantMaxLevel:
-				e.Absorption = satAdd(e.Absorption, armorEnchantAbsorption[step-50])
-			case step > 0 && step <= enchantMaxLevel:
+			case step == 0 || step > enchantMaxLevel:
+			case isEnchantWeapon(it.Type):
 				e.ItemAttack = satAdd(e.ItemAttack, weaponEnchantAttackBonus[step])
+			default:
+				e.Absorption = satAdd(e.Absorption, armorEnchantAbsorption[step])
 			}
 		}
 	}

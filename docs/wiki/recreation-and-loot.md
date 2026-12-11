@@ -40,9 +40,9 @@ and there is no character-level modifier.
 STR DEX REC INT WIS LUC HP MP SP ENCHANT
 ```
 
-HP/MP/SP fields represent hundreds: field 07 contributes 700. Weapon enchantment
-uses the actual level; armor enchantment stores 50+level. Recreation preserves
-the last pair. Code and validation:
+HP/MP/SP fields represent hundreds: field 07 contributes 700. The last pair is the
+plain enchant level (1-20) for every item; the item's kind decides whether it
+adds attack (weapons) or absorption. Recreation preserves the last pair. Code and validation:
 [`rollCraftName`](../../server/internal/world/crafting.go),
 [`ParseCraftName`](../../server/internal/world/character.go).
 

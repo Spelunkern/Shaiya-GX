@@ -102,9 +102,10 @@ func TestStarterCraftNameIsClampedToWhatTheItemAllows(t *testing.T) {
 		{"stat the weapon cannot take", 1, sword, "00000000000010000000", ""},
 		{"too many distinct stats", 1, sword, "01020304000000000000", "01020300000000000000"},
 		{"weapon enchant above cap", 1, sword, "05000000000000000016", "05000000000000000000"},
-		{"armour enchant is stored above 50", 16, db.MustDefs().Item(16, 1), "00000000000000000058", "00000000000000000058"},
-		{"armour enchant above cap", 16, db.MustDefs().Item(16, 1), "00000000000000000061", ""},
-		{"armour enchant below 50", 16, db.MustDefs().Item(16, 1), "00000000000000000005", ""},
+		{"armour enchant uses the plain level", 16, db.MustDefs().Item(16, 1), "00000000000000000008", "00000000000000000008"},
+		{"armour enchant above its cap", 16, db.MustDefs().Item(16, 1), "00000000000000000011", ""},
+		{"armour enchant at its cap", 16, db.MustDefs().Item(16, 1), "00000000000000000010", "00000000000000000010"},
+		{"old 50-based armour value is invalid", 16, db.MustDefs().Item(16, 1), "00000000000000000058", ""},
 		{"item without recreation", 1, db.MustDefs().Item(1, 2), "05000000000000000005", ""},
 		{"malformed", 1, sword, "5", ""},
 	}

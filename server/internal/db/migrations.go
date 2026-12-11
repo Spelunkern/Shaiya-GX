@@ -63,6 +63,9 @@ var retireCosmeticItemsMigration string
 //go:embed starter_items.sql
 var starterItemsMigration string
 
+//go:embed enchant_level.sql
+var enchantLevelMigration string
+
 //go:embed battlefield_rune.sql
 var battlefieldRuneMigration string
 
@@ -282,6 +285,7 @@ var migrations = []migration{
 		  AND AttackType1=175 AND AttackType2=257 AND AttackType3=173;
 	`},
 	{52, "starter_items_identity", starterItemsMigration},
+	{53, "plain_enchant_level", enchantLevelMigration},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.

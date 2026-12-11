@@ -12,7 +12,7 @@ import (
 )
 
 func TestCraftValuesDecodeAndRejectInvalid(t *testing.T) {
-	v, ok := parseCraftValues("01020304050607080953  ")
+	v, ok := parseCraftValues("01020304050607080903  ")
 	if !ok || v.stats != [9]uint16{1, 2, 3, 4, 5, 6, 700, 800, 900} || v.enchant != 3 {
 		t.Fatalf("unexpected values: %+v %t", v, ok)
 	}
@@ -191,7 +191,7 @@ func TestAbsorptionTooltipTotalsNativeLapisAndEnchant(t *testing.T) {
 		{Type: 30, TypeID: 1}: {Type: 30, ExpAbsorb: 255},
 		{Type: 30, TypeID: 2}: {Type: 30, ExpAbsorb: 99, Attribute: 2},
 	}
-	it := proto.InventoryItem{Type: 17, TypeID: 1, Craft: "00000000000000000053", Gems: [6]uint8{1, 1, 2, 99}}
+	it := proto.InventoryItem{Type: 17, TypeID: 1, Craft: "00000000000000000003", Gems: [6]uint8{1, 1, 2, 99}}
 	a.drawItemDetails(def, &it, 1, 0, 0, 1024, 768, "")
 	rows := map[string]bool{}
 	for _, row := range a.tooltip {
@@ -208,8 +208,8 @@ func TestAbsorptionTooltipTotalsNativeLapisAndEnchant(t *testing.T) {
 	if def.ExpAbsorb != 30 || a.tooltipDescription != "native description" {
 		t.Fatal("cached definition or description changed")
 	}
-	// Neither weapon enchant encoding nor ineligible crafts grant armor absorption.
-	for _, craft := range []string{"00000000000000000003", "00000000000000000071", "invalid"} {
+	// Neither a zero or out-of-range level nor an invalid craft grants armor absorption.
+	for _, craft := range []string{"00000000000000000000", "00000000000000000050", "invalid"} {
 		it.Craft = craft
 		for _, row := range itemDetailLines(def, &it, 1, "", nil) {
 			if row.text == "Damage Absorption 45" {
@@ -217,7 +217,7 @@ func TestAbsorptionTooltipTotalsNativeLapisAndEnchant(t *testing.T) {
 			}
 		}
 	}
-	it.Craft = "00000000000000000053"
+	it.Craft = "00000000000000000003"
 	def.RequiredStats[4] = 100
 	for _, row := range itemDetailLines(def, &it, 1, "", nil) {
 		if row.text == "Damage Absorption 45" {
@@ -231,7 +231,7 @@ func TestAbsorptionTooltipArmor20AndLapis60(t *testing.T) {
 	a.msg = text.SysMsg{485: "Absorption"}
 	a.items = map[sdata.ItemKey]*sdata.Item{{Type: 30, TypeID: 1}: {Type: 30, ExpAbsorb: 60}}
 	def := &sdata.Item{Type: 17, Name: "Armor", Server: 1, RequiredStats: [6]uint16{0, 0, 0, 0, 1}}
-	it := proto.InventoryItem{Type: 17, Craft: "00000000000000000070", Gems: [6]uint8{1}}
+	it := proto.InventoryItem{Type: 17, Craft: "00000000000000000020", Gems: [6]uint8{1}}
 	for _, tt := range []struct {
 		native uint8
 		craft  string
@@ -277,8 +277,8 @@ func TestAbsorptionTooltipUsesServerIniBonuses(t *testing.T) {
 	if _, err := a.state.Apply(proto.EnchantRulesPacket(rules)); err != nil {
 		t.Fatal(err)
 	}
-	it := proto.InventoryItem{Type: 17, Craft: "00000000000000000070", Gems: [6]uint8{1}}
-	for _, tt := range []struct{ craft, want string }{{"00000000000000000070", "Damage Absorption 867"}, {"00000000000000000099", "Damage Absorption 978"}} {
+	it := proto.InventoryItem{Type: 17, Craft: "00000000000000000020", Gems: [6]uint8{1}}
+	for _, tt := range []struct{ craft, want string }{{"00000000000000000020", "Damage Absorption 867"}, {"00000000000000000049", "Damage Absorption 978"}} {
 		it.Craft = tt.craft
 		a.drawItemDetails(def, &it, 1, 0, 0, 1024, 768, "")
 		found := 0
@@ -298,7 +298,7 @@ func TestAbsorptionTooltipUsesServerIniBonuses(t *testing.T) {
 	// the row entirely when there is no native or lapis contribution.
 	def.ExpAbsorb = 0
 	it.Gems = [6]uint8{}
-	it.Craft = "00000000000000000070"
+	it.Craft = "00000000000000000020"
 	a.state.EnchantRules.ArmorBonus[20] = 0
 	a.drawItemDetails(def, &it, 1, 0, 0, 1024, 768, "")
 	for _, row := range a.tooltip {
@@ -526,7 +526,7 @@ func TestWeaponEnchantTooltipUsesDefaultAndServerRulesWithLapis(t *testing.T) {
 		t.Fatalf("expected zero configured WeaponBonus attack 50 - 65 white, got %+v", a.tooltip)
 	}
 
-	// Armor enchant encoding (>= 50) never adds weapon attack bonus.
+	// A level outside the enchant range (>= 50) adds no weapon attack bonus.
 	it.Craft = "00000000000000000053"
 	a.drawItemDetails(weapon, &it, 1, 0, 0, 1024, 768, "")
 	if !slices.Contains(a.tooltip, itemDetailLine{"Attack power   50 -  65", white}) {

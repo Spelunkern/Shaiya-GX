@@ -99,7 +99,7 @@ func starterIdentity(it *db.Item, def *db.ItemDef, row db.BaseItem) {
 // ValidStarterCraft returns the Craftname the item can actually carry: each
 // recreation value up to the item's maximum (ReqWis), only on the stats its
 // kind allows, no more distinct stats than Server permits, and an enchant
-// within the configured cap (armour is stored as 50+level). Anything else is
+// within the configured cap. Anything else is
 // zeroed; an item that takes no recreation at all gets none.
 func ValidStarterCraft(itemType uint8, def *db.ItemDef, craft string) string {
 	c, ok := ParseCraftName(craft)
@@ -122,14 +122,11 @@ func ValidStarterCraft(itemType uint8, def *db.ItemDef, craft string) string {
 			}
 		}
 	}
-	level, weapon := pairs[9], false
-	if rt := realType(itemType); rt >= 1 && rt <= 15 {
-		weapon = true
+	cap := enchantConfig.ArmorCap
+	if isEnchantWeapon(itemType) {
+		cap = enchantConfig.WeaponCap
 	}
-	switch {
-	case weapon && level > uint32(enchantConfig.WeaponCap):
-		pairs[9] = 0
-	case !weapon && level != 0 && (level <= 50 || level > 50+uint32(enchantConfig.ArmorCap)):
+	if pairs[9] > uint32(cap) {
 		pairs[9] = 0
 	}
 	if pairs == [10]uint32{} {

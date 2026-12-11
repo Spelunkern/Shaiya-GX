@@ -66,7 +66,7 @@ func TestItemEnchantIniRatesBonusesCapAndWire(t *testing.T) {
 	}})
 	equip := GetEquipmentStats([]db.Item{
 		{Bag: 0, Slot: 5, Type: 1, TypeID: 1, CraftName: "00000000000000000021"},
-		{Bag: 0, Slot: 1, Type: 17, TypeID: 1, CraftName: "00000000000000000071"},
+		{Bag: 0, Slot: 1, Type: 17, TypeID: 1, CraftName: "00000000000000000021"},
 	})
 	if equip.ItemAttack != 400 || equip.Absorption != 888 {
 		t.Fatalf("combat ignored INI bonuses: %+v", equip)

@@ -24,11 +24,8 @@ func gemCost(_ *db.Character, gem *db.ItemDef) uint32 { return lapisiaMoney(gem.
 func enchantRate(item db.Item, lap *db.ItemDef) (uint32, bool) {
 	craft, _ := ParseCraftName(item.CraftName)
 	step := craft.EnchantLevel
-	if step > 50 {
-		step -= 50
-	}
 	cap, rates := enchantConfig.ArmorCap, &enchantConfig.DefenseRate
-	if rt := realType(item.Type); rt >= 1 && rt <= 15 {
+	if isEnchantWeapon(item.Type) {
 		cap, rates = enchantConfig.WeaponCap, &enchantConfig.WeaponRate
 	}
 	if step >= cap {

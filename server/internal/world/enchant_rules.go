@@ -13,7 +13,7 @@ import (
 
 const (
 	defaultEnchantMaxLevel = 20
-	enchantMaxLevel        = enchantrules.MaxLevel // armor encodes 50+level in the two-digit Craftname pair
+	enchantMaxLevel        = enchantrules.MaxLevel // the enchant level is the two-digit Craftname pair for every item
 )
 
 // Runtime enchant configuration is loaded atomically from ItemEnchant.ini.

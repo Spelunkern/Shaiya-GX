@@ -19,7 +19,7 @@ type craftValues struct {
 }
 
 // Craftname is ten decimal pairs: six attributes, HP/MP/SP in hundreds,
-// then enchantment. Armor enchantment is encoded as 50 plus the level.
+// then the enchant level, which is the plain level for weapons and armor.
 func parseCraftValues(name string) (craftValues, bool) {
 	var out craftValues
 	name = strings.TrimRight(name, " ")
@@ -38,11 +38,8 @@ func parseCraftValues(name string) (craftValues, bool) {
 	for n := 6; n < 9; n++ {
 		out.stats[n] *= 100
 	}
-	switch level := values[9]; {
-	case level <= 49:
-		out.enchant = uint8(level)
-	case level > 50 && level <= 99:
-		out.enchant = uint8(level - 50)
+	if values[9] <= 49 {
+		out.enchant = uint8(values[9])
 	}
 	return out, true
 }
@@ -390,25 +387,24 @@ func itemHasRestoration(typ uint8) bool {
 
 var defaultWeaponEnchantAttack = [21]uint32{0, 7, 14, 21, 31, 41, 51, 64, 77, 90, 106, 122, 138, 157, 176, 195, 217, 239, 261, 286, 311}
 
-func itemEnchantEligibility(def *sdata.Item, instance *proto.InventoryItem) (craftValues, byte, bool) {
+func itemEnchantEligibility(def *sdata.Item, instance *proto.InventoryItem) (craftValues, bool) {
 	rt := itemtype.Real(def.Type)
 	if rt < 1 || rt > 25 || itemHasRestoration(def.Type) || instance == nil || def.Server == 0 || def.RequiredStats[4] == 0 || def.RequiredStats[4] >= 100 {
-		return craftValues{}, 0, false
+		return craftValues{}, false
 	}
 	craft, ok := parseCraftValues(instance.Craft)
 	if !ok || craft.enchant == 0 {
-		return craftValues{}, 0, false
+		return craftValues{}, false
 	}
-	raw := strings.TrimRight(instance.Craft, " ")
-	return craft, raw[18], true
+	return craft, true
 }
 
 func itemWeaponEnchantAttack(def *sdata.Item, instance *proto.InventoryItem, rules ...*proto.EnchantRules) uint32 {
 	if rt := itemtype.Real(def.Type); rt < 1 || rt > 15 {
 		return 0
 	}
-	craft, highDigit, ok := itemEnchantEligibility(def, instance)
-	if !ok || highDigit >= '5' {
+	craft, ok := itemEnchantEligibility(def, instance)
+	if !ok {
 		return 0
 	}
 	if len(rules) > 0 && rules[0] != nil {
@@ -428,8 +424,11 @@ func itemAbsorption(def *sdata.Item, instance *proto.InventoryItem, rules ...*pr
 
 // itemArmorEnchantAbsorption is the absorption added by armor enchantment.
 func itemArmorEnchantAbsorption(def *sdata.Item, instance *proto.InventoryItem, rules ...*proto.EnchantRules) uint32 {
-	craft, highDigit, ok := itemEnchantEligibility(def, instance)
-	if !ok || highDigit < '5' {
+	if rt := itemtype.Real(def.Type); rt >= 1 && rt <= 15 {
+		return 0
+	}
+	craft, ok := itemEnchantEligibility(def, instance)
+	if !ok {
 		return 0
 	}
 	if len(rules) > 0 && rules[0] != nil {

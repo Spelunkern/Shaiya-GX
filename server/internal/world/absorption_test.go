@@ -13,7 +13,7 @@ func TestEquippedItemExpAbsorption(t *testing.T) {
 		{Type: 22, TypeID: 1}: {Type: 22, TypeID: 1, ExpAbsorb: 255},
 	}})
 	items := []db.Item{
-		{Bag: 0, Slot: 1, Type: 17, TypeID: 1, CraftName: "00000000000000000053"},
+		{Bag: 0, Slot: 1, Type: 17, TypeID: 1, CraftName: "00000000000000000003"},
 		{Bag: 0, Slot: 8, Type: 22, TypeID: 1},
 		{Bag: 1, Slot: 0, Type: 22, TypeID: 1},
 	}
@@ -42,7 +42,7 @@ func TestActiveLapisExpAbsorption(t *testing.T) {
 		{Type: 30, TypeID: 2}: {Type: 30, TypeID: 2, ExpAbsorb: 99, Attrib: 2},
 		{Type: 30, TypeID: 3}: {Type: 30, TypeID: 3, ExpAbsorb: 7, Special: specialRecoverGem, ConstHP: 10},
 	}})
-	items := []db.Item{{Bag: 0, Slot: 1, Type: 17, TypeID: 1, CraftName: "00000000000000000053", Gems: [6]uint8{1, 1, 2, 3, 99}}}
+	items := []db.Item{{Bag: 0, Slot: 1, Type: 17, TypeID: 1, CraftName: "00000000000000000003", Gems: [6]uint8{1, 1, 2, 3, 99}}}
 	e := GetEquipmentStats(items)
 	if e.Absorption != 562 || e.GemRecover[0] != 10 {
 		t.Fatalf("native+active lapis+enchant/recovery mismatch: %+v", e)

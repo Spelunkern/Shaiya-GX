@@ -104,16 +104,13 @@ func (a *App) announceEnchant() {
 	a.systemMessage(3, id, values)
 }
 
-// enchantLevelFromCraft reads the level of weapons (1-20) and armor (51-70).
+// enchantLevelFromCraft reads the enchant level (1-20) of any item.
 func enchantLevelFromCraft(craft string) int {
-	if _, ok := parseCraftValues(craft); !ok {
+	v, ok := parseCraftValues(craft)
+	if !ok {
 		return 0
 	}
-	level := int(craft[18]-'0')*10 + int(craft[19]-'0')
-	if level > 50 {
-		level -= 50
-	}
-	return level
+	return int(v.enchant)
 }
 
 func (a *App) updateEnchantQuantity(in *platform.Input) {

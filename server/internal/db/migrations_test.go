@@ -314,3 +314,67 @@ func TestStarterItemsMigrationKeepsRowsAndDropsDurability(t *testing.T) {
 		t.Fatal("identity trigger lost", id, err)
 	}
 }
+
+func TestPlainEnchantLevelMigrationConvertsOnlyOldArmorValues(t *testing.T) {
+	pool, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	_, err = pool.Exec(`
+		CREATE TABLE PS_GameData_CharItems (Type INTEGER, Craftname TEXT);
+		CREATE TABLE PS_GameData_UserStoredItems (Type INTEGER, Craftname TEXT);
+		CREATE TABLE PS_GameData_GuildStoredItems (Type INTEGER, Craftname TEXT);
+		CREATE TABLE PS_GameDefs_BaseItemsDefs (Type INTEGER, Craftname TEXT);
+		CREATE TABLE GX_Auctions (Item BLOB);
+		INSERT INTO PS_GameData_CharItems VALUES
+			(17,'05000000000000000058'), (17,'00000000000000000050'), (17,'00000000000000000012'),
+			(1,'03000000000000000015'), (47,'00000000000000000020'), (22,'01020000000000000071 '),
+			(17,NULL), (17,'bad'), (17,'');
+		INSERT INTO PS_GameData_UserStoredItems VALUES (19,'00000000000000000063');
+		INSERT INTO PS_GameData_GuildStoredItems VALUES (16,'00000000000000000099');
+		INSERT INTO PS_GameDefs_BaseItemsDefs VALUES (16,'00000000000000000052');
+		INSERT INTO GX_Auctions VALUES (CAST('{"Type":17,"TypeID":1,"CraftName":"00000000000000000054","Count":1}' AS BLOB)),
+			(CAST('{"Type":1,"TypeID":1,"CraftName":"00000000000000000010"}' AS BLOB)),
+			(CAST('{"Type":25,"TypeID":1,"CraftName":""}' AS BLOB));
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	step := migrations[52]
+	step.Version = 1
+	if err := migrate(t.Context(), pool, []migration{step}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"05000000000000000008", "00000000000000000000", "00000000000000000012", "03000000000000000015",
+		"00000000000000000020", "01020000000000000021 ", "", "bad", ""}
+	rows, err := pool.Query(`SELECT COALESCE(Craftname,'') FROM PS_GameData_CharItems ORDER BY rowid`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for i := 0; rows.Next(); i++ {
+		var got string
+		rows.Scan(&got)
+		if got != want[i] {
+			t.Errorf("char item %d: %q, want %q", i, got, want[i])
+		}
+	}
+	for table, wantValue := range map[string]string{"PS_GameData_UserStoredItems": "00000000000000000013",
+		"PS_GameData_GuildStoredItems": "00000000000000000049", "PS_GameDefs_BaseItemsDefs": "00000000000000000002"} {
+		var got string
+		if err := pool.QueryRow(`SELECT Craftname FROM ` + table).Scan(&got); err != nil || got != wantValue {
+			t.Errorf("%s: %q, want %q (%v)", table, got, wantValue, err)
+		}
+	}
+	var armor, weapon string
+	if err := pool.QueryRow(`SELECT json_extract(CAST(Item AS TEXT),'$.CraftName') FROM GX_Auctions WHERE rowid=1`).Scan(&armor); err != nil || armor != "00000000000000000004" {
+		t.Errorf("auction armor %q (%v)", armor, err)
+	}
+	var count int
+	pool.QueryRow(`SELECT json_extract(CAST(Item AS TEXT),'$.Count') FROM GX_Auctions WHERE rowid=1`).Scan(&count)
+	pool.QueryRow(`SELECT json_extract(CAST(Item AS TEXT),'$.CraftName') FROM GX_Auctions WHERE rowid=2`).Scan(&weapon)
+	if count != 1 || weapon != "00000000000000000010" {
+		t.Errorf("auction other fields changed: count %d weapon %q", count, weapon)
+	}
+}

@@ -18,7 +18,7 @@ func TestEnchantUsesTheNativeUpgradeMessages(t *testing.T) {
 	}{
 		{"00000000000000000007", true, 67, "Sword [7]level Upgrade Completed."},
 		{"00000000000000000007", false, 68, "Sword [8]level Upgrade failed."},
-		{"00000000000000000052", true, 67, "Sword [2]level Upgrade Completed."},
+		{"00000000000000000002", true, 67, "Sword [2]level Upgrade Completed."},
 	} {
 		it := a.state.Inventory[key]
 		it.Craft = tc.craft
