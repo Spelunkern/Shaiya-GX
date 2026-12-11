@@ -1305,6 +1305,9 @@ func (m *MapMob) pickAttackSlot(now time.Time, mods *mobMods, inReach func(int, 
 	if m.def == nil {
 		return 0, true, false
 	}
+	// The spell roll varies spells with a plain attack. A mob without one
+	// casts whenever a spell is ready, as in the original.
+	hasBasic := m.hasBasicAttack()
 	maxHP := float64(float32(m.MaxHP))
 	threshold := func(f float32) uint32 { return uint32(int32(maxHP * float64(f))) }
 	for slot := 2; slot >= 0; slot-- {
@@ -1355,13 +1358,25 @@ func (m *MapMob) pickAttackSlot(now time.Time, mods *mobMods, inReach func(int, 
 		if !inReach(slot, reach) {
 			continue
 		}
-		if routineSpell && (declinedSpell || !rollSpell()) {
+		if routineSpell && hasBasic && (declinedSpell || !rollSpell()) {
 			declinedSpell = true
 			continue
 		}
 		return uint8(slot), true, declinedSpell
 	}
 	return 0, false, declinedSpell
+}
+
+func (m *MapMob) hasBasicAttack() bool {
+	for _, a := range m.def.Attacks {
+		if a.OK == 0 {
+			continue
+		}
+		if a.Type == 0 || db.MustDefs().NPCSkill(a.Type) == nil || m.AI == 36 && a.Type == 175 {
+			return true
+		}
+	}
+	return false
 }
 
 // useSlot starts a slot's cooldown and the next attack time. A mob heal

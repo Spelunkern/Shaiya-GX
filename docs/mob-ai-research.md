@@ -85,7 +85,8 @@ the basic attack, and it selected the top spell again at its exact deadline.
 GX gives eligible routine spells (`Attackok` 1 or 2) a single 50% roll per
 attack decision. On a failed roll, the mob can still use a basic or conditional
 attack. If only routine spells are available, it waits for the ordinary attack
-retry. A skipped spell stays ready. HP- and target-conditioned actions and
+retry. A skipped spell stays ready. Mobs whose slots are all spells (Greendieta
+Seraphim, 1259) skip the roll, since there is no plain attack to vary with. HP- and target-conditioned actions and
 explicit scripted casts keep their authored rules.
 
 ### Generic cases, 0–9

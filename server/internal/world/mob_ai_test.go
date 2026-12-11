@@ -157,6 +157,11 @@ func TestRoutineMobSpellSelection(t *testing.T) {
 	m.CurrentHP = 500
 	check(readyAt, 5, true, 1, true, false, 1)
 
+	// With only spells, as Greendieta Seraphim, there is nothing to vary with.
+	m.def.Attacks = [3]db.MobAttack{{Type: 610, OK: 1}, {Type: 611, OK: 1}}
+	m.slotReadyAt = [3]time.Time{}
+	check(readyAt, 5, false, 1, true, false, 0)
+
 	h.mob.AggroTarget = h.players[0].CharacterID
 	h.skill(611)
 	if len(h.tick.Attacks) != 1 || h.tick.Attacks[0].SkillID != 611 {
