@@ -63,6 +63,7 @@ func (s *Session) skillAttack(k db.CharacterSkill, def *db.SkillDef, target uint
 	if def.TargetType != targetTypeEnemiesNearCaster {
 		mob, ok := MobByID(ch.MapID, target)
 		if !ok || mob.CurrentHP == 0 {
+			s.sendSkillMessage(k.SkillID, 317)
 			return
 		}
 		if mobFriendly(db.MustDefs().Mobs[mob.MobID], s.faction) {

@@ -162,3 +162,71 @@ func TestSkillClipFloorBlocksEarlyRepeat(t *testing.T) {
 		t.Fatal("a basic attack kept the previous skill floor")
 	}
 }
+
+func TestRejectedSkillRestoresPreviousCadence(t *testing.T) {
+	tableCadence(t)
+	a := inputApp()
+	a.state.SelfID = 1
+	a.state.Self.Speed = &proto.CharacterSpeed{Attack: 9}
+	a.state.Skills[1] = proto.LearnedSkill{ID: 90, Level: 1, Number: 1}
+	a.skillDefs = map[sdata.SkillKey]sdata.Skill{{ID: 90, Level: 1}: {Effect: 4, Target: 2}}
+	a.clock = 8
+	a.markCombatAction()
+	a.wv.attackMoveUntil = 8.8
+	a.clock = 10
+	if !a.prepareSkillMovement(proto.UseSkillPacket(1, 1, true)) {
+		t.Fatal("request blocked")
+	}
+	a.state.LastSkillFailure = proto.SkillFailure{Skill: 90, Message: 317}
+	a.confirmedSkills(proto.GXSkillFailure)
+	if a.skills.lastActionAt != 8 || !a.skills.actionKnown || a.wv.attackMoveUntil != 8.8 || !a.combatActionReady() {
+		t.Fatalf("previous cadence not restored: %+v", a.skills)
+	}
+}
+
+func TestSkillResultCadenceDistinguishesRefusalAndMiss(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		result   uint8
+		target   uint32
+		rejected bool
+	}{
+		{"invalid target", 11, 0, true}, {"targetless failure", 3, 0, true}, {"real miss", 3, 2, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := inputApp()
+			a.clock = 10
+			a.state.SelfID = 1
+			a.state.Self.Speed = &proto.CharacterSpeed{Attack: 9}
+			a.state.Skills[1] = proto.LearnedSkill{ID: 90, Level: 1, Number: 1}
+			a.skillDefs = map[sdata.SkillKey]sdata.Skill{{ID: 90, Level: 1}: {Effect: 4, Target: 2}}
+			if !a.prepareSkillMovement(proto.UseSkillPacket(1, 1, true)) {
+				t.Fatal("request blocked")
+			}
+			a.state.LastSkill = proto.SkillResult{Source: 1, Target: tc.target, ID: 90, Level: 1, Result: tc.result}
+			a.confirmedSkills(proto.SkillUseNoTarget)
+			if a.skills.actionKnown == tc.rejected {
+				t.Fatalf("incorrect cadence for result %d", tc.result)
+			}
+		})
+	}
+}
+
+func TestOldSkillRefusalDoesNotUndoNewAction(t *testing.T) {
+	a := inputApp()
+	a.clock = 10
+	a.state.SelfID = 1
+	a.state.Self.Speed = &proto.CharacterSpeed{Attack: 9}
+	a.state.Skills[1] = proto.LearnedSkill{ID: 90, Level: 1, Number: 1}
+	a.skillDefs = map[sdata.SkillKey]sdata.Skill{{ID: 90, Level: 1}: {Effect: 4, Target: 2}}
+	if !a.prepareSkillMovement(proto.UseSkillPacket(1, 1, true)) {
+		t.Fatal("request blocked")
+	}
+	a.clock = 12
+	a.markCombatAction()
+	a.state.LastSkillFailure = proto.SkillFailure{Skill: 90, Message: 317}
+	a.confirmedSkills(proto.GXSkillFailure)
+	if a.skills.lastActionAt != 12 || !a.skills.actionKnown {
+		t.Fatal("old refusal undid newer action")
+	}
+}

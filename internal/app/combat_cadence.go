@@ -13,6 +13,56 @@ import (
 // network latency and its own tick no longer add to every cycle.
 const skillSendEarly = .15
 
+type skillActionState struct {
+	id                       uint16
+	skillAt, actionAt, floor float64
+	known                    bool
+}
+
+type skillReservation struct {
+	id                      uint16
+	at                      float64
+	previous                skillActionState
+	previousMove, moveUntil float64
+}
+
+func (a *App) skillActionSnapshot() skillActionState {
+	v := &a.skills
+	return skillActionState{v.lastSkillID, v.lastSkillAt, v.lastActionAt, v.actionFloor, v.actionKnown}
+}
+
+// A request reserves the shared cadence immediately for responsive input.
+// Only a refusal can undo it; a real cast that misses still consumes cadence.
+func (a *App) finishSkillReservation(id uint16, rejected bool) {
+	v := &a.skills
+	for i, r := range v.reservations {
+		if r.id != id {
+			continue
+		}
+		if rejected {
+			// If another request followed this one, its saved state must skip
+			// the rejected reservation as well.
+			for _, later := range v.reservations[i+1:] {
+				if later.previous.id == r.id && later.previous.skillAt == r.at {
+					later.previous = r.previous
+				}
+				if later.previousMove == r.moveUntil {
+					later.previousMove = r.previousMove
+				}
+			}
+			if v.lastSkillID == r.id && v.lastSkillAt == r.at && v.lastActionAt == r.at {
+				p := r.previous
+				v.lastSkillID, v.lastSkillAt, v.lastActionAt, v.actionFloor, v.actionKnown = p.id, p.skillAt, p.actionAt, p.floor, p.known
+				if a.wv != nil && a.wv.attackMoveUntil == r.moveUntil {
+					a.wv.attackMoveUntil = r.previousMove
+				}
+			}
+		}
+		v.reservations = append(v.reservations[:i], v.reservations[i+1:]...)
+		return
+	}
+}
+
 func (a *App) combatActionReady() bool { return a.actionReadyWithin(0) }
 
 func (a *App) actionReadyWithin(early float64) bool {

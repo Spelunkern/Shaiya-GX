@@ -13,10 +13,14 @@ func (a *App) confirmedSkills(op proto.Opcode) {
 	switch op {
 	case proto.SkillCastStarted:
 		c, cast := a.state.LastCast, &a.revolver.cast
+		if c.Source == a.state.SelfID {
+			a.finishSkillReservation(c.ID, false)
+		}
 		if cast.deadline != 0 && c.Source == a.state.SelfID && cast.skill == (sdata.SkillKey{ID: c.ID, Level: c.Level}) {
 			cast.preparing, cast.deadline = true, a.clock+15
 		}
 	case proto.GXSkillFailure:
+		a.finishSkillReservation(a.state.LastSkillFailure.Skill, true)
 		if cast := a.revolver.cast; cast.deadline != 0 && cast.skill.ID == a.state.LastSkillFailure.Skill {
 			a.revolver.cast = revolverCast{}
 		}
@@ -60,6 +64,9 @@ func (a *App) confirmedSkills(op proto.Opcode) {
 		return
 	}
 	r := a.state.LastSkill
+	if r.Source == a.state.SelfID {
+		a.finishSkillReservation(r.ID, r.Result > 4 || r.Result == 3 && r.Target == 0)
+	}
 	a.confirmRevolver(r)
 	// 0..3 are hit/critical/miss, 4 announces an area/multi-hit cast.
 	// A failed targetless once-skill can also return 3, without starting reuse.

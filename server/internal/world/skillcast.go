@@ -191,6 +191,9 @@ func (s *Session) handleUseSkill(op packet.Opcode, p []byte) {
 	s.cancelVehicleCast()
 	if s.ridingVehicle() || s.cast != nil || s.cannotAct() || s.evolutionGrant != 0 {
 		s.log.Printf("GX Server World rejected skill use (mounted, casting, stunned or asleep) character_id=%d", ch.ID)
+		if k, _, ok := s.knownSkill(number); ok {
+			s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
+		}
 		return
 	}
 	k, def, ok := s.knownSkill(number)
@@ -203,6 +206,7 @@ func (s *Session) handleUseSkill(op packet.Opcode, p []byte) {
 
 func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.SkillDef, target, evolution uint32, p []byte) {
 	if !s.attackMovementAllowed() {
+		s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
 		return
 	}
 	ch := s.char
@@ -260,10 +264,12 @@ func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.Skil
 	stats := s.stats()
 	if s.cannotAct() || stats.Disabled[min(int(def.Kind), 2)] > 0 {
 		s.log.Printf("GX Server World rejected skill use: category disabled skill_id=%d", k.SkillID)
+		s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
 		return
 	}
 	if sp, mp := s.skillCosts(def, &stats); stats.CurrentMP < mp || stats.CurrentSP < sp {
 		s.log.Printf("GX Server World rejected skill use: not enough MP/SP skill_id=%d", k.SkillID)
+		s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
 		return
 	}
 	castTarget := target
@@ -290,6 +296,7 @@ func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.Skil
 			}
 		}
 		if !ok {
+			s.sendSkillMessage(k.SkillID, 317)
 			return
 		}
 		if !s.inUserSkillRange(p, def) {
@@ -320,6 +327,7 @@ func (s *Session) beginSkill(op packet.Opcode, k db.CharacterSkill, def *db.Skil
 		}
 		mob, ok := MobByID(ch.MapID, target)
 		if !ok || mob.CurrentHP == 0 {
+			s.sendSkillMessage(k.SkillID, 317)
 			return
 		}
 		if mobFriendly(db.MustDefs().Mobs[mob.MobID], s.faction) {
@@ -437,6 +445,7 @@ func (s *Session) resolveSkillDefinition(target uint32, k db.CharacterSkill, def
 		castPos = cast.targetPos
 	}
 	if isPotential(def) {
+		s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
 		return // triggers by itself (tickPotentials); it cannot be cast
 	}
 	if !s.definitionReady(def) {
@@ -449,15 +458,18 @@ func (s *Session) resolveSkillDefinition(target uint32, k db.CharacterSkill, def
 	}
 	if !s.attackMovementAllowed() {
 		s.log.Printf("GX Server World skill release refused: airborne skill_id=%d prepared=%t", k.SkillID, castPos != nil)
+		s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
 		return
 	}
 	stats := s.stats()
 	if s.cannotAct() || stats.Disabled[min(int(def.Kind), 2)] > 0 {
 		s.log.Printf("GX Server World rejected skill use: category disabled skill_id=%d", k.SkillID)
+		s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
 		return
 	}
 	if sp, mp := s.skillCosts(def, &stats); stats.CurrentMP < mp || stats.CurrentSP < sp {
 		s.log.Printf("GX Server World rejected skill use: not enough MP/SP skill_id=%d", k.SkillID)
+		s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
 		return
 	}
 	if kind := formOf(def); kind == proto.FormMonsterCopy || kind == proto.FormDisguise {
@@ -481,6 +493,7 @@ func (s *Session) resolveSkillDefinition(target uint32, k db.CharacterSkill, def
 		s.skillField(k, def, stats, castPos != nil)
 	default:
 		s.log.Printf("GX Server World rejected skill use: effect %d not usable skill_id=%d", def.TypeEffect, k.SkillID)
+		s.sendSkillMessage(k.SkillID, proto.MsgCannotUseSkill)
 	}
 }
 

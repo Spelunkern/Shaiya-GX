@@ -153,6 +153,8 @@ func (a *App) prepareSkillMovement(p []byte) bool {
 		return false
 	}
 	keepTravel := a.wv.travel && a.skillKeepsTravel(p)
+	previous := a.skillActionSnapshot()
+	previousMove := a.wv.attackMoveUntil
 	if !a.stopForAttack() {
 		return false
 	}
@@ -163,6 +165,7 @@ func (a *App) prepareSkillMovement(p []byte) bool {
 	a.markCombatAction()
 	a.skills.actionFloor = a.skillClipFloor(k.ID, d)
 	a.skills.lastSkillID, a.skills.lastSkillAt = k.ID, a.clock
+	a.skills.reservations = append(a.skills.reservations, &skillReservation{id: k.ID, at: a.clock, previous: previous, previousMove: previousMove, moveUntil: a.wv.attackMoveUntil})
 	a.markRevolverSent(p)
 	return true
 }

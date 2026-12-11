@@ -23,6 +23,7 @@ type skillsView struct {
 	lastActionAt        float64
 	actionFloor         float64 // the last skill clip: the next action waits for it to end
 	actionKnown         bool
+	reservations        []*skillReservation
 	queuedSkill         *queuedSkill
 	open, pending       bool
 	drag                shortcutDrag

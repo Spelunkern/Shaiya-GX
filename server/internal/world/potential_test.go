@@ -108,7 +108,11 @@ func TestPotentialCannotBeCast(t *testing.T) {
 	s.skills = []db.CharacterSkill{{SkillID: 25, Level: 1, Number: 1}}
 	s.resolveSkill(0, 1, 0x0511, nil)
 	s.char.CurrentHP = s.stats().MaxHP
-	if s.hasBuff(25) || len(s.skillCooldowns) != 0 || len(wire) != 0 {
+	if s.hasBuff(25) || len(s.skillCooldowns) != 0 {
 		t.Fatal("a Potential was cast")
+	}
+	failure, err := proto.DecodeSkillFailure(waitWorldPacket(t, wire, proto.GXSkillFailure))
+	if err != nil || failure.Skill != 25 || failure.Message != proto.MsgCannotUseSkill {
+		t.Fatalf("missing refusal: %+v, %v", failure, err)
 	}
 }
