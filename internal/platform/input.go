@@ -97,6 +97,18 @@ type Input struct {
 // Held reports whether a letter key or an arrow ('<' '>' '^' 'v') is down.
 func (in *Input) Held(k rune) bool { return strings.ContainsRune(in.Down, k) }
 
+// WithoutKeyboard drops every keyboard signal, including the held and pressed
+// physical keys that WithBindings turns back into movement and hotkeys, while
+// keeping the pointer. A text field that owns the keyboard hands the rest of
+// the game this view.
+func (in Input) WithoutKeyboard() Input {
+	in.Chars, in.CharRepeats, in.Keys, in.Actions = nil, nil, nil, nil
+	in.KeyPresses, in.charKeys, in.keyReleases, in.heldKeys = nil, nil, nil, 0
+	in.Down, in.Released = "", ""
+	in.Space, in.Shift, in.ActionHeld = false, false, 0
+	return in
+}
+
 func (in *Input) HasKey(k Key) bool {
 	for _, x := range in.Keys {
 		if x == k {

@@ -107,3 +107,21 @@ func TestNumberRowActionRouting(t *testing.T) {
 		}
 	}
 }
+
+func TestWithoutKeyboardLeavesNothingForBindings(t *testing.T) {
+	var bindings KeyBindings
+	in := Input{
+		physical:   true,
+		MouseX:     40,
+		Down:       "W",
+		Chars:      []rune("w"),
+		charKeys:   []PhysicalKey{glfw.KeyW},
+		KeyPresses: []PhysicalKey{glfw.KeyW},
+		heldKeys:   bindingKeyBit(glfw.KeyW),
+		Actions:    []int{0},
+	}
+	got := in.WithoutKeyboard().WithBindings(bindings)
+	if got.Down != "" || len(got.Chars) != 0 || len(got.Actions) != 0 || got.ActionHeld != 0 || got.MouseX != 40 {
+		t.Fatalf("keyboard survived: %+v", got)
+	}
+}
