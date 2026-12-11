@@ -222,6 +222,9 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 			position := &a.inventoryUI.Position
 			if _, _, docked := a.inventoryDockOrigin(w, h); docked {
 				position = &a.inventory.servicePosition
+				if a.warehouseOpen() {
+					position = &a.inventory.warehousePosition
+				}
 			}
 			if startFrame(position, x, y, ui.InventoryWidth, ui.InventoryHeight, func() bool { return a.inventoryUI.FreeAt(in.MouseX, in.MouseY, w, h, a.inventory.bag) }) {
 				return true, true
@@ -585,6 +588,7 @@ func (a *App) layoutPositions() map[string]*ui.WindowPosition {
 	}
 	if a.inventoryUI != nil {
 		out["inventory"] = &a.inventoryUI.Position
+		out["warehouse_inventory"] = &a.inventory.warehousePosition
 	}
 	if a.skillBook != nil {
 		out["skills"] = &a.skillBook.Position

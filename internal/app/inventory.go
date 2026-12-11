@@ -12,7 +12,8 @@ import (
 )
 
 type inventoryView struct {
-	servicePosition                          ui.WindowPosition // temporary placement during a merchant or warehouse visit
+	servicePosition                          ui.WindowPosition // temporary placement during a merchant or auction visit
+	warehousePosition                        ui.WindowPosition // where the bag sits beside the warehouse; saved with the layout
 	open, selected, pending                  bool
 	bag                                      uint8
 	hover                                    [2]uint8
