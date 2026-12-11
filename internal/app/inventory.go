@@ -85,7 +85,7 @@ func (a *App) updateInventory(in *platform.Input, w, h int) bool {
 	if v.pending || a.shop.pending {
 		return captured
 	}
-	if v.selected && !a.state.Self.Dead {
+	if v.selected && !a.state.Self.Dead && !a.itemBusy(v.source) {
 		for _, r := range in.Chars {
 			if r == 'u' || r == 'U' {
 				a.useInventoryItem(v.source)
@@ -95,7 +95,7 @@ func (a *App) updateInventory(in *platform.Input, w, h int) bool {
 	}
 
 	merchant := a.state.Entities[a.shop.npcID]
-	if v.selected && v.source[0] != 0 && merchant != nil && merchant.NpcType == 1 && !a.auctionBoard(a.shop.npcID) && !a.shop.overlay() {
+	if v.selected && v.source[0] != 0 && !a.itemBusy(v.source) && merchant != nil && merchant.NpcType == 1 && !a.auctionBoard(a.shop.npcID) && !a.shop.overlay() {
 		for _, r := range in.Chars {
 			if r == 'v' || r == 'V' {
 				a.sellItem(v.source, 1)
@@ -107,7 +107,7 @@ func (a *App) updateInventory(in *platform.Input, w, h int) bool {
 	// Right click places linking materials at the forge. Elsewhere it equips
 	// equipment or uses the item.
 	if in.RightPressed && v.hovered && !a.state.Self.Dead {
-		if it, ok := a.state.Inventory[v.hover]; ok {
+		if it, ok := a.state.Inventory[v.hover]; ok && !a.itemBusy(v.hover) {
 			if a.selectBlacksmithLapisItem(v.hover, it) {
 				return true
 			}
@@ -120,7 +120,7 @@ func (a *App) updateInventory(in *platform.Input, w, h int) bool {
 		return true
 	}
 	if in.Pressed && v.hovered && !a.state.Self.Dead {
-		if _, ok := a.state.Inventory[v.hover]; ok {
+		if _, ok := a.state.Inventory[v.hover]; ok && !a.itemBusy(v.hover) {
 			v.pressItem(v.hover, in)
 		}
 	}
@@ -143,7 +143,7 @@ func (a *App) updateInventory(in *platform.Input, w, h int) bool {
 		}
 		if hit {
 			switch {
-			case dragged && key != v.source:
+			case dragged && key != v.source && !a.itemBusy(key) && !a.itemBusy(v.source):
 				if a.world == nil {
 					return captured
 				}
@@ -204,7 +204,11 @@ func (a *App) drawInventory(w, h int) {
 			a.sprites.Draw(a.white, float32(cx), float32(cy), float32(size), float32(size), 0, 0, 1, 1, [4]float32{1, .8, .2, .3})
 		}
 		if d := a.itemsItem(it.Type, it.TypeID); d != nil {
-			a.drawItemIcon(d, cx, cy, size, white, &it)
+			tint := white
+			if a.itemBusy(key) {
+				tint = itemBusyTint
+			}
+			a.drawItemIcon(d, cx, cy, size, tint, &it)
 			a.drawItemCooldown(it, cx, cy, size)
 		}
 		if a.itemCount(it.Type, it.TypeID, it.Count) > 0 {
