@@ -219,6 +219,9 @@ func (a *App) updateNPCQuest(in *platform.Input, w, h int, e *game.Entity) bool 
 		a.npcQuestUI.RewardSelected = -1
 		a.npcQuestUI.ResetDescriptionScroll()
 	}
+	if action.Accept {
+		a.playUI()
+	}
 	if action.Accept && v.result != nil {
 		if next := a.npcQuestFollowUp(v.result, e); next != 0 {
 			*v = npcQuestView{npc: e.ID, selected: next, followUp: true}

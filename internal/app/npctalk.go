@@ -134,8 +134,10 @@ func (a *App) updateNPCTalk(in *platform.Input, w, h int, e *game.Entity) bool {
 	case closed || in.CloseOnEscape():
 		a.closeNPC()
 	case service:
+		a.playUI()
 		a.enterNPCService(e)
 	case quest && len(entries) > 0:
+		a.playUI()
 		// FUN_004cf800 takes the first applicable quest of the NPC.
 		a.shop.talk, a.shop.questMode = false, true
 		a.npcQuest = npcQuestView{npc: e.ID, selected: entries[0].id, ending: entries[0].ending}

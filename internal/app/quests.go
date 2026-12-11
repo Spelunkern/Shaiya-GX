@@ -127,6 +127,9 @@ func (a *App) confirmedQuest(p []byte) {
 			}
 			a.questStartedAt[id] = time.Now()
 			delete(a.questSnapshotAt, id)
+			if a.wv != nil {
+				a.playUISound("bgm_quest01.wav") // 0x575bc0
+			}
 			if a.msg.Get(219) != "" {
 				a.systemMessage(3, 219, nil)
 			} else {

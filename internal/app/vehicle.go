@@ -85,11 +85,11 @@ func (a *App) confirmedVehicle(p []byte) {
 					actor.CancelCast()
 				}
 				if v.State == proto.VehicleDriver {
-					a.startMountAppearance(v)
+					a.startMountAppearance(v, true)
 				}
 			}
 			if v.State == proto.VehicleOff && previous.State >= proto.VehicleDriver {
-				a.startMountAppearance(previous)
+				a.startMountAppearance(previous, false)
 			}
 		}
 		if v.ID != a.state.SelfID {
@@ -170,12 +170,17 @@ func mountAppearanceSound(race, model uint8) string {
 	}
 	return ""
 }
-func (a *App) startMountAppearance(v proto.VehicleState) {
+
+// startMountAppearance is the change into or out of a mount. Only mounting
+// (0x417cc0) adds the creature's roar; leaving it (0x417ee0) does not.
+func (a *App) startMountAppearance(v proto.VehicleState, mounting bool) {
 	pos, ok := a.effectPosition(v.ID)
 	if !ok {
 		return
 	}
-	a.playSound(mountAppearanceSound(v.Race, v.Model), pos[0], pos[2])
+	if mounting {
+		a.playSound(mountAppearanceSound(v.Race, v.Model), pos[0], pos[2])
+	}
 	a.playSound("ef_dmg_transf01.wav", pos[0], pos[2])
 	if a.assets == nil || len(a.wv.impacts) >= 32 {
 		return
