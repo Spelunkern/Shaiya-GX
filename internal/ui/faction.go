@@ -18,8 +18,7 @@ func FactionPanel(w, h, country int) (int, int) {
 }
 
 // FactionScreen preserves the two native confirmations before 0x0109.
-// The two 3D flags (Loing_In_Flage_high / F_Flog01_L VANI) and the Select.EFT
-// sequences 0..3 remain pending; the pick cue is played by the owner.
+// The banners and Select.EFT effects live in scene.FactionStage.
 type FactionScreen struct {
 	bg, center                 *render.Texture
 	panels                     [2]*render.Texture
@@ -32,6 +31,26 @@ type FactionScreen struct {
 	// Picked is set when a click chooses a country panel; the owner plays the
 	// native cue (0x47d5e0 ui_skillnew001.wav) and clears it.
 	Picked bool
+	// Staged moves the backdrop and the country panels to the 3D pass, where
+	// the original draws them before its banners and effects.
+	Staged bool
+}
+
+// BackdropLayer is one image of the country screen in pixels from the top left.
+type BackdropLayer struct {
+	Tex        *render.Texture
+	X, Y, W, H int
+	Panel      bool
+}
+
+// Backdrop lists the layers drawn behind the banners.
+func (v *FactionScreen) Backdrop(w, h int) []BackdropLayer {
+	layers := []BackdropLayer{{Tex: v.bg, W: w, H: h}}
+	for i := range 2 {
+		x, y := FactionPanel(w, h, i)
+		layers = append(layers, BackdropLayer{Tex: v.panels[i], X: x, Y: y, W: 256, H: 664, Panel: true})
+	}
+	return layers
 }
 
 func NewFaction(t Textures, msg text.SysMsg) (*FactionScreen, error) {
@@ -52,6 +71,13 @@ func NewFaction(t Textures, msg text.SysMsg) (*FactionScreen, error) {
 	v.cancel = Button{Tex: ld.get("cancel_button.png"), DrawW: 128, DrawH: 32, HitW: 65, HitH: 25, UV: FourRowUV}
 	v.Reset()
 	return v, ld.err
+}
+
+// SetStaged is nil-safe for callers that leave the country screen.
+func (v *FactionScreen) SetStaged(on bool) {
+	if v != nil {
+		v.Staged = on
+	}
 }
 func (v *FactionScreen) Reset() {
 	v.Selected, v.held, v.step, v.Busy = -1, -1, 0, false
@@ -126,10 +152,12 @@ func (v *FactionScreen) Update(in *platform.Input, w, h int) int {
 }
 func (v *FactionScreen) Draw(s render.QuadDrawer, f *Font, w, h int) {
 	v.controls(w, h)
-	s.Draw(v.bg, 0, 0, float32(w), float32(h), 0, 0, 1, 1, white)
-	for i := 0; i < 2; i++ {
-		x, y := FactionPanel(w, h, i)
-		s.Draw(v.panels[i], float32(x), float32(y), 256, 664, 0, 0, 1, 664.0/1024, white)
+	if !v.Staged {
+		s.Draw(v.bg, 0, 0, float32(w), float32(h), 0, 0, 1, 1, white)
+		for i := 0; i < 2; i++ {
+			x, y := FactionPanel(w, h, i)
+			s.Draw(v.panels[i], float32(x), float32(y), 256, 664, 0, 0, 1, 664.0/1024, white)
+		}
 	}
 	x, y := w/2-145, h/2-202
 	s.Draw(v.center, float32(x), float32(y), 286, 462, 0, 0, 286.0/512, 462.0/512, white)

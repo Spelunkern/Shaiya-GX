@@ -8,6 +8,8 @@ import (
 )
 
 func (a *App) releaseMenuScenes() {
+	a.factionStage.Close()
+	a.factionStage = nil
 	a.login3.Close()
 	a.login3 = nil
 	for _, w := range a.worlds {

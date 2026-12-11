@@ -202,6 +202,7 @@ type App struct {
 	appearanceEdit                      *appearanceEdit
 	skillBook                           *ui.SkillBook
 	factionUI                           *ui.FactionScreen
+	factionStage                        *scene.FactionStage
 	accountMessage                      *ui.Message
 	account                             accountAction
 	rename                              characterRename
@@ -847,6 +848,7 @@ func (a *App) drawFrame(w, h int) error {
 	if a.screen == screenWorld {
 		a.drawWorldView(sw, sh)
 	}
+	a.drawFactionStage(w, h)
 	if a.screen == screenCharacters && a.state != nil && (a.state.Phase == game.PhaseCharSelect || a.state.Phase == game.PhaseLoading) {
 		fury := a.state.Faction.Faction == 1
 		if a.creating {

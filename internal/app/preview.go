@@ -355,6 +355,15 @@ func (a *App) Preview(name string) error {
 		a.state.Phase = game.PhaseFaction
 		a.screen = screenCharacters
 		a.factionUI.Reset()
+	case "faction-pick":
+		a.state = game.New()
+		a.state.Phase = game.PhaseFaction
+		a.screen = screenCharacters
+		a.factionUI.Reset()
+		a.factionUI.Selected = 0
+		a.factionStage = scene.LoadFactionStage(a.assets)
+		a.factionStage.Pick(0)
+		a.factionStage.Update(.6)
 	case "login":
 		a.login.ID.Text, a.login.Password.Text = "admin1", "secret"
 	case "login-settled":

@@ -114,6 +114,7 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 		if a.factionUI.Picked {
 			a.factionUI.Picked = false
 			a.playUISound("ui_skillnew001.wav")
+			a.factionStage.Pick(a.factionUI.Selected)
 		}
 		if choice == ui.FactionExit {
 			a.backToLogin("")
