@@ -18,7 +18,8 @@ func FactionPanel(w, h, country int) (int, int) {
 }
 
 // FactionScreen preserves the two native confirmations before 0x0109.
-// Flags/Select.EFT and the presentation animation remain pending.
+// The two 3D flags (Loing_In_Flage_high / F_Flog01_L VANI) and the Select.EFT
+// sequences 0..3 remain pending; the pick cue is played by the owner.
 type FactionScreen struct {
 	bg, center                 *render.Texture
 	panels                     [2]*render.Texture
@@ -28,6 +29,9 @@ type FactionScreen struct {
 	msg                        text.SysMsg
 	Selected, step, held       int
 	Busy                       bool
+	// Picked is set when a click chooses a country panel; the owner plays the
+	// native cue (0x47d5e0 ui_skillnew001.wav) and clears it.
+	Picked bool
 }
 
 func NewFaction(t Textures, msg text.SysMsg) (*FactionScreen, error) {
@@ -103,7 +107,7 @@ func (v *FactionScreen) Update(in *platform.Input, w, h int) int {
 	}
 	if in.Clicked {
 		if hovered >= 0 && hovered == v.held {
-			v.Selected = hovered
+			v.Selected, v.Picked = hovered, true
 		}
 		v.held = -1
 	}
