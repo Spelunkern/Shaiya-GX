@@ -307,6 +307,8 @@ func (a *App) dropPersonalMarketItem(in *platform.Input, w, h int) bool {
 		a.personalMarketNotice(444, nil)
 	} else if !ok || item.Count == 0 || itemtype.Real(item.Type) == 27 {
 		a.personalMarketNotice(443, nil)
+	} else if d := a.itemsItem(item.Type, item.TypeID); d != nil && d.ReqOG != 0 {
+		a.personalMarketNotice(443, nil)
 	} else if a.state.MyShop.Slots[index].Used {
 		a.personalMarketNotice(445, nil)
 	} else {

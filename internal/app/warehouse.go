@@ -46,6 +46,10 @@ func (a *App) guildBankAllowed(source, destination [2]uint8) bool {
 		if !ok {
 			return false
 		}
+		// A taken bag slot swaps its item into the guild bank.
+		if in, ok := a.state.Inventory[destination]; ok && destination[0] != proto.GuildBankBag && a.refuseBound(in, 1) {
+			return false
+		}
 		// World checks the configured slot limit for the current banker level.
 		if destination[0] != proto.GuildBankBag && item.Type != 94 {
 			def := a.itemsItem(item.Type, item.TypeID)
@@ -79,9 +83,11 @@ func (a *App) guildBankAllowed(source, destination [2]uint8) bool {
 		a.questMessageID(12211)
 		return false
 	}
-	def := a.itemsItem(item.Type, item.TypeID)
-	if def == nil || def.ReqOG != 0 {
+	if a.itemsItem(item.Type, item.TypeID) == nil {
 		a.questMessageID(12212)
+		return false
+	}
+	if a.refuseBound(item, 1) {
 		return false
 	}
 	return true
@@ -224,6 +230,10 @@ func (a *App) moveWarehouseItem(source, destination [2]uint8) {
 		}
 		a.bank.guildPending = true
 		a.bank.sourceMove, a.bank.destMove = source, destination
+	} else if source[0] != proto.WarehouseBag && destination[0] == proto.WarehouseBag && a.refuseBound(a.state.Inventory[source], 2) {
+		a.bank.selected, a.bank.dragging = false, false
+		a.inventory.cancelItemPointer()
+		return
 	} else if source[0] == proto.WarehouseBag && destination[0] != proto.WarehouseBag {
 		// Game.exe 0x49f4ce reports native SysMsg 303 in error channel 17.
 		it := a.state.Warehouse[source[1]]

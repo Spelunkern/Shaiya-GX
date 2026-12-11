@@ -382,7 +382,7 @@ func (s *Session) handleTradeAdd(bag, slot uint8, count uint16, dest uint8) {
 	// 0x0A06: count 1..stack, not a quest item (real type 27), not offered
 	// twice.
 	it := s.items[i]
-	if count == 0 || count > it.Count || realType(it.Type) == 27 {
+	if count == 0 || count > it.Count || realType(it.Type) == 27 || itemBound(it) != 0 {
 		return
 	}
 	if t := tradeFor(s.char.ID); t != nil {

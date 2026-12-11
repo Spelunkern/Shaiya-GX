@@ -563,6 +563,9 @@ func (s *Session) handleDropItem(p []byte) {
 		return
 	}
 	it := s.items[i]
+	if itemBound(it) != 0 {
+		return
+	}
 	n := req
 	if n == 0 || n > it.Count {
 		n = it.Count

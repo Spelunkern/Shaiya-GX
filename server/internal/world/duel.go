@@ -434,7 +434,7 @@ func (s *Session) duelAddItem(bag, slot uint8, count uint16, wslot uint8) {
 		return
 	}
 	it := s.items[i]
-	if realType(it.Type) == 27 || it.Count < count {
+	if realType(it.Type) == 27 || itemBound(it) != 0 || it.Count < count {
 		return
 	}
 	for _, pk := range me.duel.picks {

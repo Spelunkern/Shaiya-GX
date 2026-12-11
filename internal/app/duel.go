@@ -232,6 +232,9 @@ func (a *App) updateDuelDrag(in *platform.Input, w, h int) bool {
 			return true
 		}
 	}
+	if a.refuseBound(item, 1) {
+		return true
+	}
 	if item.Count > 1 {
 		a.duel.quantity = &exchangeQuantity{partner: a.state.Duel.Opponent, source: source, item: item, slot: uint8(slot)}
 		a.quantityUI.Open(in.MouseX, in.MouseY, w, h, int(item.Count))

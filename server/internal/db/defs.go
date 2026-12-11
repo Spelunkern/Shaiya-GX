@@ -46,7 +46,7 @@ type ItemDef struct {
 	Server                                 uint8
 	Count                                  uint16
 	ReqVg                                  int16 // linking hammer bonus points / extraction hammer success percent
-	ReqOg                                  uint8 // stItemInfo byOG: not storable in the guild bank
+	ReqOg                                  uint8 // stItemInfo byOG: 1 account bound, 2 character bound
 	ExpAbsorb                              uint8 // Items.Exp: damage absorbed while equipped
 }
 

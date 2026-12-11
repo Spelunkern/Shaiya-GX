@@ -342,6 +342,9 @@ func (a *App) auctionSource(x, y, w, h int) bool {
 		return false
 	}
 	a.inventory.cancelItemPointer()
+	if a.refuseBound(item, 1) {
+		return true
+	}
 	if item.Count > 1 {
 		v.quantity = &item
 		a.quantityUI.Open(x, y, w, h, int(item.Count))

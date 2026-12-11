@@ -224,6 +224,10 @@ func (s *Session) guildBankWithdraw(g *guild, rank, src, bag, slot uint8) {
 	if ch.Money < fee {
 		return
 	}
+	// The swap would deposit the bag item.
+	if j := findItem(s.items, bag, slot); j >= 0 && (realType(s.items[j].Type) == 27 || itemBound(s.items[j]) != 0) {
+		return
+	}
 	taken := *it
 	g.bank[src] = nil
 	var into *db.Item

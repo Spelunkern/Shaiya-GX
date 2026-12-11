@@ -236,7 +236,7 @@ func (s *Session) handleMyShop(op packet.Opcode, p []byte) {
 			return
 		}
 		i := findItem(s.items, bag, slot)
-		if i < 0 || realType(s.items[i].Type) == 27 || s.items[i].Count == 0 {
+		if i < 0 || realType(s.items[i].Type) == 27 || itemBound(s.items[i]) != 0 || s.items[i].Count == 0 {
 			return
 		}
 		for _, o := range s.shop.slots {

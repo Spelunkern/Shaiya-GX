@@ -150,7 +150,7 @@ func (s *warehousePlan) warehouseDeposit(srcBag, srcSlot, dest uint8) []byte {
 		return buildBagToBag(srcBag, srcSlot, nil, WarehouseBag, dest, d)
 	}
 	src := s.items[si]
-	if realType(src.Type) == 27 {
+	if realType(src.Type) == 27 || itemBound(src) >= characterBound {
 		// CUser::ItemBagToBank: quest items stay in the bags.
 		var d *db.Item
 		if di >= 0 {
