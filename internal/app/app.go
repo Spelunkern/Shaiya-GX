@@ -1113,48 +1113,10 @@ func (a *App) backToLoginID(id int) { a.backToLogin(a.tr(id)) }
 // one table.
 func (a *App) tr(id int) string { return a.msg.Lookup(id) }
 
-func (a *App) backToLogin(msg string) {
-	a.teleportDeparture = teleportDeparture{}
-	a.teleportArrivalEcho = proto.MapPosition{}
-	a.gmMapArrival = gmClickArrival{}
-	a.cancelConnection()
-	a.clearMapLoading()
-	a.menuOpen, a.menuPending = false, false
-	a.targetEffects = targetEffectsView{}
-	a.state = nil
-	hadWorld := a.wv != nil
-	a.releaseWorld()
-	leavingRoster := a.screen == screenCharacters
-	if leavingRoster {
-		a.releaseMenuScenes()
-	}
-	if hadWorld || leavingRoster {
-		a.sweepActorAssets(true)
-	}
-	if a.world != nil {
-		a.world.Close()
-		a.world = nil
-	}
-	a.uiHidden = false
-	a.creating = false
-	a.account = accountAction{}
-	a.playerFeedback = a.playerFeedback[:0]
-	if a.accountMessage != nil {
-		a.accountMessage.Visible = false
-	}
-	a.rename = characterRename{}
-	a.relog = relogState{}
-	if a.relogMessage != nil {
-		a.relogMessage.Visible = false
-	}
-	if a.renameMessage != nil {
-		a.renameMessage.Visible = false
-	}
-	a.chatOpen = false
-	a.chatItems = nil
-	if a.factionUI != nil {
-		a.factionUI.Reset()
-	}
+// resetCharacterViews closes every window and pending dialog that belongs to
+// the character being left, on logout and on relog to the character list.
+// NPC and item ids repeat after reentering, so a kept window would act again.
+func (a *App) resetCharacterViews() {
 	a.inventory = inventoryView{}
 	a.teleportStone = teleportStoneView{}
 	a.summonRune = summonRuneView{}
@@ -1198,6 +1160,57 @@ func (a *App) backToLogin(msg string) {
 		a.exchangeInvite.Visible = false
 	}
 	a.npcQuest = npcQuestView{}
+	a.house.npc, a.house.confirm = 0, 0
+	for _, box := range []*ui.Message{a.house.confirmBox, a.gemConfirm, a.appearanceConfirm, a.marketConfirm} {
+		if box != nil {
+			box.Visible = false
+		}
+	}
+}
+
+func (a *App) backToLogin(msg string) {
+	a.teleportDeparture = teleportDeparture{}
+	a.teleportArrivalEcho = proto.MapPosition{}
+	a.gmMapArrival = gmClickArrival{}
+	a.cancelConnection()
+	a.clearMapLoading()
+	a.menuOpen, a.menuPending = false, false
+	a.targetEffects = targetEffectsView{}
+	a.state = nil
+	hadWorld := a.wv != nil
+	a.releaseWorld()
+	leavingRoster := a.screen == screenCharacters
+	if leavingRoster {
+		a.releaseMenuScenes()
+	}
+	if hadWorld || leavingRoster {
+		a.sweepActorAssets(true)
+	}
+	if a.world != nil {
+		a.world.Close()
+		a.world = nil
+	}
+	a.uiHidden = false
+	a.creating = false
+	a.account = accountAction{}
+	a.playerFeedback = a.playerFeedback[:0]
+	if a.accountMessage != nil {
+		a.accountMessage.Visible = false
+	}
+	a.rename = characterRename{}
+	a.relog = relogState{}
+	if a.relogMessage != nil {
+		a.relogMessage.Visible = false
+	}
+	if a.renameMessage != nil {
+		a.renameMessage.Visible = false
+	}
+	a.chatOpen = false
+	a.chatItems = nil
+	if a.factionUI != nil {
+		a.factionUI.Reset()
+	}
+	a.resetCharacterViews()
 	a.screen = screenLogin
 	a.login.Message = msg
 	a.login.Focus = 1

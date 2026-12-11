@@ -194,6 +194,7 @@ func (a *App) applyWorldPacket(p []byte) {
 		a.clearMapLoading()
 		a.screen = screenCharacters
 		a.releaseWorld()
+		a.resetCharacterViews()
 		a.sweepActorAssets(true)
 	}
 	if ev.Op == proto.AccountFaction && a.factionUI != nil {
