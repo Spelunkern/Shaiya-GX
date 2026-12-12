@@ -148,3 +148,9 @@ testdata/
 /docs/*
 !/docs/wiki/
 /server/docs/
+
+# One-off maintenance tools are kept locally.
+/cmd/itempatch/
+/cmd/skillpatch/
+/cmd/preparetransport/
+/server/cmd/gx_export_catalogs/

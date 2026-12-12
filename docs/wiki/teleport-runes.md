@@ -26,19 +26,3 @@ member's private instance when the guild has purchased and enabled its house.
 Edit the two destinations in `TeleportRunes.ini` and restart GX World.
 Migration 47 restores the five item indices in SQLite.
 
-To carry over a customized installation from the gatekeeper-based version,
-stage its server catalog using the command below. This extracts both faction
-destinations to `TeleportRunes.ini` and removes the five former transport
-gatekeepers from the staged `NpcQuest.SData`.
-
-```sh
-go run ./cmd/preparetransport \
-  -npc /path/to/server/data/game/NpcQuest.SData \
-  -out /path/to/new-server-staging-directory
-```
-
-Run the same command against the client NPC catalog separately to preserve
-its localized strings. Pass `-items /path/to/client/data/Item/Item.SData`
-to stage the matching client item indices too. With backups in place, install
-the staged files in their respective client and server data directories.
-Use the INI extracted from the server catalog for GX World.

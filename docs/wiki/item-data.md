@@ -97,11 +97,7 @@ The forge catalog contains the Type44 and Type100 variants of numbered linking
 hammers, common and operator hammers, extraction hammers and lapisias. Lapisias stack to
 255; existing player quantities are not rewritten or automatically merged.
 
-`cmd/itempatch` applies a supplied CSV to a native Item.SData, preserving every unrelated
-record byte. It supports encrypted input and writes a plaintext native table
-accepted by the client. Use a distinct output file, verify it, then install it
-atomically with the client stopped. Original archives and client assets are not
-part of the source repository.
+Original archives and client assets are not part of the source repository.
 
 [apply_forge_rules.py](https://github.com/Spelunkern/Shaiya-GX/blob/7e81d95e2590e5b64a01a4db3696fbac9d2e3aac/tools/apply_forge_rules.py) applies the specified SQL ReqVg and Count fields plus the names and Special values of the two Cash Mall GM hammers,
 creates SQLite backups in an explicit directory, updates a seed manifest when

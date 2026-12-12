@@ -58,12 +58,9 @@ original archive directory and `SHAIYA_DATA` to your active loose-data directory
 
 ```sh
 go run ./cmd/assets -data "$ORIGINAL_CLIENT" png cl.tga "$SHAIYA_DATA/interface/cl.png"
-go run ./cmd/skillpatch -spear-wind-spin-only -input "$SHAIYA_DATA/Character/Skill.SData" -output "$SHAIYA_DATA/Character/Skill.v18.SData"
 ```
 
-Back up `Character/Skill.SData`, then replace it with the generated
-`Skill.v18.SData` under the original filename. The light uses `interface/cl.png`
-and the skill catalog enables spears for Enhance Wind Spin.
+The light uses `interface/cl.png`.
 
 ## Optional maintainer packaging
 

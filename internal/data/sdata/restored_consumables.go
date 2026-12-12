@@ -21,7 +21,7 @@ func InertItemBox(id uint32) bool {
 }
 
 // NormalizeRestoredConsumables adapts native definitions when loading either
-// an older data pack or one already cleaned with itempatch.
+// an older data pack or one already cleaned.
 func NormalizeRestoredConsumables(items map[ItemKey]*Item) {
 	for key, item := range items {
 		id := uint32(key.Type)*1000 + uint32(key.TypeID)

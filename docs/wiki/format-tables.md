@@ -189,10 +189,7 @@ or numeric value absent from the tables has no documented GX behavior.
 
 The temporary EP5 level 50–60 player rows (340–366 except 357) are retired
 from the shipped test catalog. Their gameplay handlers and the GX Studio
-controls remain available for authoring skills. For an older asset pack,
-`go run ./cmd/skillpatch -ep5-test-skills-only -input Skill.SData -output Skill.clean.SData`
-blanks the imported player ranks while keeping group indices stable. Use
-distinct input/output files and apply this only to the retired trial data.
+controls remain available for authoring skills.
 The linked skill guide
 covers timing, edge cases and examples. Skill targeting and effects
 
