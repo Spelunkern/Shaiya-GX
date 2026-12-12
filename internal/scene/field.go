@@ -262,6 +262,9 @@ func (w *World) DrawOpaque(s *render.Scene3D) int {
 	}
 	beforeTerrain := render.DrawCalls()
 	for _, sec := range w.Sections {
+		if s.SunCapturing() {
+			break
+		}
 		drawSection(s, sec)
 	}
 	terrainDraws += render.DrawCalls() - beforeTerrain

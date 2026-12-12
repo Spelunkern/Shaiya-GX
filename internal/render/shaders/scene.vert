@@ -55,6 +55,7 @@ layout(location=8) flat out uint vEffectTexture;
 #ifdef GX_TERRAIN_OVERLAY
 layout(location=7) flat out int vTerrainOverlay;
 #endif
+layout(location=9) out vec4 vSun;
 void main() {
 #ifdef GX_EQUIPMENT_BATCH
  vEffectTexture = instanceTexture & 15u;
@@ -101,6 +102,7 @@ void main() {
 	gl_ClipDistance[0] = dot(wm * local, clipPlane);
 #endif
 	vDepth = (mv * local).z;
+	vSun = gx.sunMatrix * (wm * local);
 	vec3 n = normalize((wm * vec4(nrm, 0.0)).xyz);
 	vDiffuse = lit == 1 ? clamp(ambient + max(0.0, dot(n, -normalize(lightDir))), 0.0, 1.0) : 1.0;
 }

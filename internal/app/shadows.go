@@ -9,7 +9,7 @@ import (
 // Own Shadows: the local character always casts the projected silhouette.
 // Other actors are handled by drawOtherShadows (blob_shadows.go).
 func (a *App) selfShadowActor() *scene.Character {
-	if !a.clientSettings().Shadows || a.state.Self.Concealed {
+	if !a.clientSettings().Shadows || a.state.Self.Concealed || a.sunShadowsActive() {
 		return nil
 	}
 	v := a.wv

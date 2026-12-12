@@ -176,6 +176,7 @@ var configFields = func() []iniField {
 
 		boolField("GX", "ANTI_ALIASING", func(s *ui.ClientSettings) *bool { return &s.AntiAliasing }, false),
 		boolField("GX", "OTHER_SHADOWS", func(s *ui.ClientSettings) *bool { return &s.OtherShadows }, false),
+		boolField("GX", "DYNAMIC_SHADOWS", func(s *ui.ClientSettings) *bool { return &s.DynamicShadows }, false),
 		boolField("GX", "MOB_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MobEffects }, false),
 		boolField("GX", "VSYNC", func(s *ui.ClientSettings) *bool { return &s.VSync }, false),
 		// 0 or 120; any older nonzero limit reads as the cap.

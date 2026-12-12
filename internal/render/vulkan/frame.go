@@ -70,6 +70,7 @@ type SpriteOptions struct {
 // Frame records GX scene and UI draws for a fixed-size target. Reset it
 // before recording a new frame.
 type Frame struct {
+	sunShadow                   *SpriteTexture
 	distortion, distortionPhase float32
 	distortionSeed              uint32
 
@@ -218,6 +219,7 @@ func (f *Frame) Close() {
 }
 
 func (f *Frame) Reset() {
+	f.sunShadow = nil
 	if f.pending != nil {
 		if err := f.pending.wait(); err != nil {
 			f.RecordError(err)
@@ -1330,3 +1332,9 @@ func (f *Frame) output() attachment {
 	}
 	return f.target.color
 }
+
+// SetSunShadow is the depth texture this frame's receivers sample.
+func (f *Frame) SetSunShadow(t *SpriteTexture) { f.sunShadow = t }
+
+// SunShadow returns the texture given to SetSunShadow.
+func (f *Frame) SunShadow() *SpriteTexture { return f.sunShadow }

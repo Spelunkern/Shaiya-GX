@@ -277,6 +277,12 @@ owner such as fireworks or NPC quest markers. Checked Cape/Helmet boxes mean vis
 stored hide flags remain compatible with existing settings. Changes preview live, Cancel restores them, Reset restores defaults, and OK
 persists them. Opening Options remains nonmodal.
 
+Dynamic Shadows (off by default) casts shadows from the sun over outdoor maps:
+map objects, characters and monsters cast them; the ground, objects and actors
+receive them. It covers 120 units around the player and replaces Own and Other
+Shadows while active. Dungeons keep the original shadows. It needs about 100
+MiB of extra video memory and some frame time.
+
 Other Shadows uses the batched ground blob for visible remote players,
 NPCs and monsters. Own Shadows controls the local silhouette. Remote
 player capes stop rendering and simulating beyond 30 camera units.

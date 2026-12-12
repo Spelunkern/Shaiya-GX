@@ -215,6 +215,11 @@ func (s *Scene3D) vulkanUniforms(world, mv, mvp M4, style vulkanSceneStyle, clip
 		WaterFlags:         style.waterFlags,
 		ReflectionViewport: style.waterViewport,
 		Projector:          style.projector,
+		SunMatrix:          s.SunMatrix,
+		SunParams:          [4]float32{0, s.SunStrength, s.sunBias, 0},
+	}
+	if s.sunCapture {
+		uniforms.SunParams = [4]float32{1, 0, 0, 0}
 	}
 	if style.lit {
 		uniforms.MaterialFlags[1] = 1

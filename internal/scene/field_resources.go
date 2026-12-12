@@ -396,6 +396,9 @@ func (s *fieldStream) drawWithClipCulling(r *render.Scene3D, clipCulling bool) i
 		}
 	}
 	for _, batch := range s.visibleTerrain {
+		if r.SunCapturing() {
+			break
+		}
 		drawTerrainBatch(r, batch)
 	}
 

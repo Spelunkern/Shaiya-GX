@@ -35,7 +35,7 @@ type shadowCaster struct {
 func (a *App) drawOtherShadows() {
 	v := a.wv
 	s := a.scene3d
-	if v == nil || v.world == nil || s.Shadow || s.ClipPlane != ([4]float32{}) || !a.clientSettings().OtherShadows {
+	if v == nil || v.world == nil || s.Shadow || s.ClipPlane != ([4]float32{}) || !a.clientSettings().OtherShadows || a.sunShadowsActive() {
 		return
 	}
 	frustum := render.ViewFrustum(s.View, s.VisibilityProjection())

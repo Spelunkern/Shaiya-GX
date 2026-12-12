@@ -86,6 +86,7 @@ type ClientSettings struct {
 	OtherSkillEffects, OtherEnchantEffects bool
 	MobEffects                             bool
 	OtherShadows                           bool // Shadows is Own Shadows
+	DynamicShadows                         bool // sun shadow map; replaces both above outdoors
 	AntiAliasing                           bool // MSAA 4x, the only GX antialiasing mode
 	VSync                                  bool
 	FPSCap                                 bool // limits the game to FPSCapLimit
@@ -335,6 +336,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 			m.Settings.Shadows, m.Settings.Water, m.Settings.SkillEffects = true, true, true
 			m.Settings.EnchantEffects, m.Settings.MapEffects = true, true
 			m.Settings.OtherShadows = true
+			m.Settings.DynamicShadows = defaults.DynamicShadows
 			m.Settings.Glow, m.Settings.Brightness, m.Settings.Details, m.Settings.VisualDistance = 2, 2, 2, 2
 			m.Settings.HideCloak, m.Settings.HideHelmet = false, false
 			m.Settings.HideOtherCloak, m.Settings.HideOtherHelmet = false, false
@@ -460,7 +462,7 @@ func (m *GameMenu) checks() []menuCheck {
 			{left, row(3), &s.SkillEffects}, {right, row(3), &s.OtherSkillEffects},
 			{left, row(4), &s.EnchantEffects}, {right, row(4), &s.OtherEnchantEffects},
 			{left, row(5), &s.MapEffects}, {right, row(5), &s.Water},
-			{left, row(6), &s.MobEffects},
+			{left, row(6), &s.MobEffects}, {right, row(6), &s.DynamicShadows},
 			{left, row(7), &s.AntiAliasing},
 			{vsyncX, vsyncY, &s.VSync},
 			{vsyncX, fpsCapY, &s.FPSCap}}
@@ -513,6 +515,14 @@ func (m *GameMenu) Draw(s render.QuadDrawer, f *Font, w, h int, solid ...*render
 		}
 		f.Draw(s, modeLabel, x+displayBoxX+4, y+resolutionY, white, 61)
 		m.displayButton.Draw(s)
+		// The other boxes and labels are part of the frame art: borrow the box
+		// of the first row for this option.
+		if tex != nil {
+			const size = 18
+			u, v := float32(156-1)/float32(tex.W), float32(404+graphicsShift-1)/float32(tex.H)
+			s.Draw(tex, float32(x+156-1), float32(y+404+graphicsShift+24*6-1), size, size, u, v, u+size/float32(tex.W), v+size/float32(tex.H), white)
+		}
+		f.Draw(s, Tr(12412), x+dynamicShadowsLabelX, y+404+graphicsShift+24*6+2, white, dynamicShadowsLabelW)
 		f.Draw(s, screenModeLabel(m.Settings.ScreenMode), x+displayBoxX+4, y+screenRowY, white, 61)
 		m.screen.button.Draw(s)
 		if m.DisplayError != "" {

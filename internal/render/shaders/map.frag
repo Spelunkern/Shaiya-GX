@@ -1,5 +1,7 @@
 #version 450 core
 #include "scene_uniforms.glsl"
+#include "sun_shadow.glsl"
+layout(location=7) in vec4 vSun;
 
 #ifdef GX_MAP_BATCH
 layout(set=1,binding=0) uniform sampler2D mapTextures[16];
@@ -32,6 +34,8 @@ void main() {
     if (mode == 4) c.rgb *= texture(tex1, vUV2).rgb;
     else if (lit != 0) c.rgb *= vDiffuse;
 #endif
+    if (gx.sunParams.x > 0.0) { frag = sunPackDepth(gl_FragCoord.z); return; }
+    c.rgb *= sunVisibility(vSun);
     if (fogRange.y > fogRange.x) {
         float f = clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0);
         c.rgb = mix(fogColor, c.rgb, f);

@@ -43,6 +43,7 @@ type worldView struct {
 	localActions                [ui.TotalActionSlots]uint8 // zero means empty; otherwise panel index + 1
 	localActionDrag             subActionDrag
 	shadow                      *render.ShadowMap
+	sunShadow                   render.SunShadow
 	shadowAttempted             bool
 	reflectedShadow             *render.ShadowMap
 	reflectedShadowAttempted    bool
@@ -990,6 +991,11 @@ func (a *App) drawWorldView(w, h int) {
 			}
 		}
 	}
+	if !settings.DynamicShadows {
+		v.sunShadow.Delete()
+	} else if a.sunShadowsActive() && !underwater {
+		a.captureSunShadows()
+	}
 	beforeReflection := render.DrawCalls()
 	v.draws.ReflectedTerrain = 0
 	if v.waterReflection != nil && waterVisible && !underwater {
@@ -1094,6 +1100,7 @@ func (a *App) drawWorldView(w, h int) {
 	s.WaterBelow = false
 	s.SetTerrainHalo(nil, render.V3{})
 	s.End()
+	s.ClearSun()
 	v.sunFlare.update(v.world, eye, s.View, s.SkyProj, far, float32(a.frameDT), v.world.Sky != nil)
 	a.drawCollisionView()
 	if a.editorPreview {
@@ -1400,6 +1407,7 @@ func (a *App) releaseWorld() {
 		a.wv.remoteAssets.Close()
 		a.wv.crowdBatch.Delete()
 		a.wv.shadow.Delete()
+		a.wv.sunShadow.Delete()
 		a.wv.blobs.mesh.Delete()
 		a.wv.releaseWaterReflection(a.scene3d)
 		if a.scene3d != nil {

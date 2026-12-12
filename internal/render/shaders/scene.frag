@@ -24,6 +24,8 @@ layout(binding=3) uniform sampler2D waterReflection;
 layout(binding=4) uniform sampler2D waterBackground;
 layout(binding=5) uniform sampler2D waterNormalA;
 layout(binding=6) uniform sampler2D waterNormalB;
+#include "sun_shadow.glsl"
+layout(location=9) in vec4 vSun;
 VARYING(0) in vec2 vUV;
 VARYING(1) in vec2 vUV2;
 VARYING(2) in float vDiffuse;
@@ -45,6 +47,19 @@ void main() {
 #ifdef GX_FRAGMENT_CLIP
  if (vClipDistance < 0.0) discard;
 #endif
+ if (gx.sunParams.x > 0.0) {
+  #if defined(GX_SKIN_BATCH)
+  if (vSkinAlphaRef >= 0.0 && texture(skinBatchTextures[vSkinSlot], vUV).a <= vSkinAlphaRef) discard;
+  #elif defined(GX_EQUIPMENT_BATCH)
+  if (vEquipmentAlpha >= 0.0 && texture(effectTextures[vEffectTexture], vUV).a <= vEquipmentAlpha) discard;
+  #elif defined(GX_CLOTH_BATCH)
+  if (alphaRef >= 0.0 && texture(effectTextures[vEffectTexture], vUV).a <= alphaRef) discard;
+  #else
+  if (alphaRef >= 0.0 && texture(tex0, vUV).a <= alphaRef) discard;
+  #endif
+  frag = sunPackDepth(gl_FragCoord.z);
+  return;
+ }
  if (mode == 13) {
   frag = vEffectColor;
   return;
@@ -165,6 +180,7 @@ void main() {
  if (mode == 9 || mode == 10) {
   c.a = mode == 9 ? tint.a : vEffectColor.a;
  }
+	if (mode == 0 || mode == 1 || mode == 4 || mode == 9 || mode == 10) c.rgb *= sunVisibility(vSun);
 	if (fogRange.y > fogRange.x) {
 		float f = clamp((fogRange.y - vDepth) / (fogRange.y - fogRange.x), 0.0, 1.0);
 		c.rgb = mix(fogColor, c.rgb, f);

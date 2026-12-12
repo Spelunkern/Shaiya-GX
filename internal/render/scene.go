@@ -28,6 +28,10 @@ type Scene3D struct {
 	terrainHalo                        terrainHalo
 	View, Proj, SkyProj                M4
 	LightDir                           V3
+	SunMatrix                          M4
+	SunStrength                        float32
+	sunCapture                         bool
+	sunBias                            float32
 	Ambient                            float32
 	CharacterAmbient                   float32 // optional UI preview fill; zero keeps native character lighting
 	FogColor                           V3

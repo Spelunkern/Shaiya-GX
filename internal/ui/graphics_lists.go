@@ -18,6 +18,8 @@ const (
 	displayPopupY                  = resolutionY + 16
 	vsyncX, vsyncY                 = 168, 77
 	fpsCapY                        = 100
+	dynamicShadowsLabelX           = 176
+	dynamicShadowsLabelW           = 100
 	screenRowY, displayErrorY      = 100, 121
 )
 
