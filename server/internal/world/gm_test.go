@@ -642,3 +642,47 @@ func TestGMBlessActivatesOnlyWithoutBlessing(t *testing.T) {
 		t.Fatalf("/bless during a blessing changed country %d: count=%d", 1-c, other)
 	}
 }
+
+func TestGMAutoCureRepeatsUntilTurnedOff(t *testing.T) {
+	s, packets := potentialSession(t)
+	s.isAdmin = true
+	hurt := func() {
+		s.char.CurrentHP = 1
+		s.buffs = []ActiveBuff{{ID: 9871, Effect: typeEffectDebuff}}
+		s.skillCooldowns = map[uint16]time.Time{30: time.Now().Add(time.Minute)}
+	}
+	now := time.Now()
+	for _, on := range []string{"/autocure", "/자동치료"} {
+		for _, off := range []string{"/noautocure", "/자동치료해제"} {
+			if !s.handleGMCommand(on) {
+				t.Fatal(on, "escaped to public chat")
+			}
+			hurt()
+			now = now.Add(time.Second)
+			s.tickAutoCure(now)
+			if st := s.stats(); st.CurrentHP != st.MaxHP || len(s.buffs) != 0 || len(s.skillCooldowns) != 0 {
+				t.Fatal(on, "did not cure")
+			}
+			hurt()
+			s.tickAutoCure(now.Add(autoCureEvery / 2))
+			if s.char.CurrentHP != 1 {
+				t.Fatal("cured before the repeat delay")
+			}
+			if !s.handleGMCommand(off) {
+				t.Fatal(off, "escaped to public chat")
+			}
+			s.tickAutoCure(now.Add(time.Second))
+			if s.char.CurrentHP != 1 {
+				t.Fatal(off, "left auto cure on")
+			}
+		}
+	}
+	for len(packets) > 0 {
+		<-packets
+	}
+	s.isAdmin, s.gmAutoCure = false, true
+	s.tickAutoCure(now.Add(time.Hour))
+	if s.char.CurrentHP != 1 || len(packets) != 0 {
+		t.Fatal("auto cure ran without GM rights")
+	}
+}

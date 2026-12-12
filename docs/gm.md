@@ -12,6 +12,8 @@ A GM can preview rain with `/weather 1` or snow with `/weather 2`. The preview l
 
 `/cure` restores HP, MP and SP, clears active debuffs, and resets skill, consumable and mount cooldowns.
 
+`/autocure` repeats `/cure` every 100 ms without messages, as in the original, until `/noautocure` or the next character selection. Korean aliases: `/자동치료`, `/자동치료해제`.
+
 Clicking the map or minimap as a GM moves the character directly. The destination
 map still loads when it changes. The click skips the portal effect and keeps the
 current camera mode and orbit. If the landing is inside a portal, it activates

@@ -14,7 +14,8 @@ func Parse(text string) (string, []string, bool) {
 	}
 	command := strings.ToLower(fields[0])
 	switch command {
-	case "/set", "/iclear", "/turbo", "/char", "/attack", "/getitem", "/mmake", "/nmake", "/cmove", "/cure", "/amove", "/asummon", "/weather", "/notice", "/bots", "/mera", "/nera", "/kill", "/bless":
+	case "/set", "/iclear", "/turbo", "/char", "/attack", "/getitem", "/mmake", "/nmake", "/cmove", "/cure", "/amove", "/asummon", "/weather", "/notice", "/bots", "/mera", "/nera", "/kill", "/bless",
+		"/autocure", "/noautocure", "/자동치료", "/자동치료해제":
 		return command, fields[1:], true
 	}
 	return "", nil, false

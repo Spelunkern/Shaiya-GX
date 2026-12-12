@@ -214,6 +214,11 @@ func (s *Session) handleGMCommand(text string) bool {
 			break
 		}
 		err = s.gmCure()
+	// The original toggles print nothing and ignore extra words.
+	case "/autocure", "/자동치료":
+		s.gmAutoCure = true
+	case "/noautocure", "/자동치료해제":
+		s.gmAutoCure = false
 	case "/iclear":
 		if len(args) != 0 {
 			s.gmReply("Usage: /iclear")
@@ -675,21 +680,49 @@ func (s *Session) gmCure() error {
 	if s.dead {
 		return fmt.Errorf("you are dead")
 	}
-	s.removeEffectsInternal(func(b *ActiveBuff) bool { return b.Effect == typeEffectDebuff }, "GM cure", true)
-	s.refillPools()
+	s.gmRestore(true)
 	s.persist()
+	s.gmReply("GM: restored HP, MP and SP and cleared all debuffs and cooldowns.")
+	return nil
+}
+
+// autoCureEvery is the repeat delay of the original /autocure loop
+// (Game.exe 0x4778d0, more than 100 ms), which sends /cure for the GM itself
+// and clears its reuse timers.
+const autoCureEvery = 100 * time.Millisecond
+
+func (s *Session) tickAutoCure(now time.Time) {
+	if !s.isAdmin || !s.gmAutoCure || s.dead || now.Before(s.gmAutoCureAt) {
+		return
+	}
+	s.gmAutoCureAt = now.Add(autoCureEvery)
+	s.gmRestore(false)
+}
+
+// gmRestore is the effect of /cure. Unless always is set it only reports and
+// stores what changed, so the automatic repeat costs nothing while idle.
+func (s *Session) gmRestore(always bool) {
+	s.removeEffectsInternal(func(b *ActiveBuff) bool { return b.Effect == typeEffectDebuff }, "GM cure", true)
 	st := s.stats()
-	s.send(buildCurrentHitpoints(&st), "0x0521 GM cure")
+	if always || st.CurrentHP < st.MaxHP || st.CurrentMP < st.MaxMP || st.CurrentSP < st.MaxSP {
+		s.char.CurrentHP, s.char.CurrentMP, s.char.CurrentSP = st.MaxHP, st.MaxMP, st.MaxSP
+		st = s.stats()
+		s.send(buildCurrentHitpoints(&st), "0x0521 GM cure")
+	}
+	skills := len(s.skillCooldowns) > 0
 	for id := range s.skillCooldowns {
 		s.sendSkillCooldown(id, 0, 0)
 	}
 	clear(s.skillCooldowns)
-	clear(s.itemCooldowns)
 	vehicleMu.Lock()
+	_, vehicle := vehicleCooldowns[s.char.ID]
 	delete(vehicleCooldowns, s.char.ID)
 	vehicleMu.Unlock()
-	s.send(packet.New(packet.Opcode(proto.GXItemCooldownReset)).MustFinish(), "GM item cooldown reset")
-	s.persistSkillDelays()
-	s.gmReply("GM: restored HP, MP and SP and cleared all debuffs and cooldowns.")
-	return nil
+	if always || vehicle || len(s.itemCooldowns) > 0 {
+		clear(s.itemCooldowns)
+		s.send(packet.New(packet.Opcode(proto.GXItemCooldownReset)).MustFinish(), "GM item cooldown reset")
+	}
+	if always || skills {
+		s.persistSkillDelays()
+	}
 }

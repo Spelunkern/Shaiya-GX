@@ -68,6 +68,8 @@ type Session struct {
 	gmTurbo           bool
 	gmImmune          bool
 	gmConcealed       bool
+	gmAutoCure        bool
+	gmAutoCureAt      time.Time
 	lastGMModeAt      time.Time
 	elements          elementRuntime
 	socialChecked     time.Time
@@ -538,6 +540,7 @@ func (s *Session) tick(idle bool) {
 	s.tickPlayerMovement(now)
 	s.tickOxygen(now)
 	s.recoveryTick()
+	s.tickAutoCure(now)
 	s.syncQuestNPCCatalog(false)
 	s.syncQuestMobCatalog(false)
 	if time.Since(s.lastQuestCheck) >= 5*time.Second {
@@ -687,7 +690,7 @@ func (s *Session) handshake(f []byte) error {
 			return fmt.Errorf("account authorization changed")
 		}
 		s.account = a
-		s.gmTurbo = false
+		s.gmTurbo, s.gmAutoCure = false, false
 		s.faction, s.isAdmin = a.Country, a.Admin
 		if !isValidFaction(s.faction) {
 			s.faction = FactionNone
@@ -916,6 +919,7 @@ func (s *Session) selectCharacter(id uint32) {
 	s.elements = elementRuntime{}
 	// GMs start transparent and unattackable (the original admin switches).
 	s.gmConcealed, s.gmImmune = s.isAdmin, s.isAdmin
+	s.gmAutoCure = false
 	s.buffs, err = restoreBuffs(id, s.log)
 	if err != nil {
 		failed("load buffs", err)

@@ -6,6 +6,7 @@ This log records delivered changes and data-package updates. Client data is host
 
 - Clicking a product in an NPC shop no longer buys it, as in the original. Drag it onto the bag to buy.
 - A dragged shop item is half transparent, as in the original.
+- GMs have the original `/autocure` and `/noautocure` commands: `/cure` repeats until turned off.
 
 ## gx-v0.1.33
 
