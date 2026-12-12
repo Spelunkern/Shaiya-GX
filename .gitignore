@@ -42,7 +42,6 @@ __pycache__/
 *.svmap
 *.wav
 *.ogg
-!internal/audio/testdata/tone.ogg
 *.mp3
 *.7z
 *.zip
@@ -139,3 +138,8 @@ gx-studio.ini
 /docs/*-research.md
 /server/docs/modernization.md
 /server/docs/persistence-audit.md
+
+# Automated tests and their fixtures are kept locally.
+*_test.go
+testdata/
+/internal/testworld/

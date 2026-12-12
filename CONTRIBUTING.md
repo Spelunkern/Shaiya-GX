@@ -27,20 +27,20 @@ For parity work, explain the original behavior, GX's current behavior and the ev
 1. Read [README](README.md), [build instructions](docs/building.md), [architecture](docs/architecture.md) and the component's status/parity notes.
 2. Install Go 1.27.4, an x64 C compiler and the documented platform dependencies.
 3. Develop primarily on Linux and build with `tools/build.sh`. Use `tools/build.ps1` for the supported Windows target.
-4. Run `go vet ./...`, `go test ./...` and, for server changes, `go test -tags integration ./server/... -count=1`.
+4. Run `go vet ./...`.
 5. Use compatible loose client `data/` locally; see [data formats](docs/data-formats.md) for importing archives. Server maps and the requested test DB are included; client game data is not.
 
 ## Scope and design
 
-Keep modules small, readable and focused. The server is authoritative for combat, inventory and persistence. Client prediction is presentation/movement only. Preserve packet bytes and original asset interpretation; document deliberate visual adaptations and known differences. Gameplay corrections must be grounded in original behavior and supported by evidence/tests. Personal rule changes and unrelated visual redesigns do not belong in the shared foundation.
+Keep modules small, readable and focused. The server is authoritative for combat, inventory and persistence. Client prediction is presentation/movement only. Preserve packet bytes and original asset interpretation; document deliberate visual adaptations and known differences. Gameplay corrections must be grounded in original behavior and supported by evidence. Personal rule changes and unrelated visual redesigns do not belong in the shared foundation.
 
 SQLite is the primary production database, with embedded operation for straightforward deployment. Keep storage inside `server/internal/db` and avoid spreading SQL/backend-specific assumptions through gameplay or UI code.
 
-## Tests and evidence
+## Evidence
 
-Use unit tests for behavioral changes and isolated integration tests for wire/storage behavior. For UI/rendering changes provide comparable captures and describe the scene, resolution and data version. Use disposable fixtures for end-to-end client/server probes. Never aim tests at a personal or production runtime. Run the [local verification suite](docs/building.md#local-verification) on the supported platforms relevant to the change.
+Tests are not part of this repository and contributions do not need them. Verify gameplay changes against the original behavior and, for UI/rendering changes, provide comparable captures describing the scene, resolution and data version. Never probe a personal or production runtime.
 
-Report what was actually tested. Call out skipped tests, Wine versus native Windows, GPU/driver limitations and remaining parity gaps. Full visual and gameplay parity requires tests with local game data.
+Report what was actually tested. Call out Wine versus native Windows, GPU/driver limitations and remaining parity gaps. Full visual and gameplay parity requires tests with local game data.
 
 ## Data and publication policy
 

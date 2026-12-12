@@ -28,9 +28,8 @@ its movement for mobs and guards:
 - Spawns keep the svmap X/Z and are rejected on blocked tiles.
 
 The open list is indexed by tile key instead of scanned; each key is open at
-most once, so results are unchanged. Vectors produced by executing the
-original instructions (4096 line and 1536 A* cases) are in
-`server/internal/world/testdata/svnav/`.
+most once, so results are unchanged. Behaviour was checked against vectors produced by
+executing the original instructions (4096 line and 1536 A* cases).
 
 X/Z obey only the mask. Heights follow the original client (Game.exe
 `0x44ea80`, `0x4312a0`, `0x44e9e0`): it computes every monster height itself,

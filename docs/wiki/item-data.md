@@ -115,9 +115,7 @@ existing personal runtime are separate targets and must be named explicitly.
 From the repository root with the documented Go toolchain:
 
 ```sh
-go test ./...
 go vet ./...
-go test -tags integration ./server/... -count=1
 ```
 
 The forge regressions cover exact costs, level/Vg independence, additive hammers,

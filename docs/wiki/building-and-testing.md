@@ -54,12 +54,10 @@ Run from the repository root:
 
 ```sh
 go vet -tags vulkan ./...
-go test -tags vulkan ./...
-go test -tags integration ./server/... -count=1
 ```
 
-The Linux and Windows build scripts also run unit tests. Packaging, font
-preparation and additional verification tools are maintained locally.
+Automated tests are maintained locally, as are packaging, font preparation and
+additional verification tools.
 
 ## External font package
 
@@ -75,14 +73,6 @@ the build, OS, CPU and physical RAM. The log records the API after successful
 graphics initialization. Run with `-verbose` for detailed startup diagnostics.
 
 Place the converted loose `data/` directory beside the Shaiya GX executable, or set `SHAIYA_DATA` / `-data` to that directory. The game no longer reads SAH/SAF. See [data formats and conversion](data-formats.md). The client loads external fonts from `data/fonts/`. Official client packages include the pinned external pack with its coverage manifest and licenses.
-
-```sh
-GX_VULKAN_TEST=1 SHAIYA_DATA=/path/to/ShaiyaGX/data \
-  go test -tags 'vulkan integration' ./internal/app \
-  -run 'TestVulkanLoginFormPixelParity|TestUnderwaterViewTransitionsVulkan|TestDungeonClickMoveSelectsFloorVulkan' -count=1 -v
-```
-
-The internal N2 probe exercises end-to-end client/server behavior on Linux with a disposable SQLite database and isolated ports. Public integration tests live in `internal/app` and `server/`.
 
 ## Package a portable server
 
