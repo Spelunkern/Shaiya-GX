@@ -15,6 +15,7 @@ const TotalActionSlots = ActionSlots * ActionPages
 
 type ActionSlot struct {
 	Badge            ItemBadge
+	Stroke           ItemStroke
 	Icon             *render.Texture
 	UV               UV
 	Label            string
@@ -307,6 +308,7 @@ func (b *ActionBar) DrawBar(bar int, s *render.Sprites, f *Font, blank *render.T
 		}
 		cx, cy := b.cellOrigin(bar, cell, w, h)
 		u := slot.UV
+		slot.Stroke.Draw(s, cx, cy, 32, 1)
 		s.Draw(slot.Icon, float32(cx), float32(cy), 32, 32, u.U0, u.V0, u.U1, u.V1, white)
 		slot.Badge.Draw(s, cx, cy, 32, white)
 		DrawSkillLevel(s, f, cx, cy, slot.Level)

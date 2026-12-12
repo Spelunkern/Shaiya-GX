@@ -570,6 +570,7 @@ func (a *App) actionBarSlots() [ui.TotalActionSlots]ui.ActionSlot {
 			slot.CooldownDuration = itemCooldownDuration(d)
 			if file, uv, ok := ui.ItemIcon(it.Type, d.Icon); ok {
 				slot.Icon, slot.UV = a.assets.Texture("interface/"+file), uv
+				slot.Stroke = a.itemStroke(d)
 			}
 		}
 	}

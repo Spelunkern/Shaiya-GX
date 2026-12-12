@@ -57,6 +57,6 @@ func (a *App) drawShopDrag() {
 	}
 	it := def.Items[v.dragIndex]
 	if d := a.itemsItem(it.Type, it.TypeID); d != nil {
-		a.drawItemIcon(d, a.lastMouseX-16, a.lastMouseY-16, 32, [4]float32{1, 1, 1, .85})
+		a.drawItemIcon(d, a.lastMouseX-16, a.lastMouseY-16, 32, [4]float32{1, 1, 1, .5}) // 0x508d00: 0x7fffffff
 	}
 }
