@@ -36,7 +36,7 @@ DDS stores texture properties, pixels and authored mipmaps. GX completes missing
 
 `DDS ` at 0, header size at 4, height at 12, width at 16, mip count at 28, pixel-format flags at 80, FourCC at 84, bit count at 88, masks at 92/96/100/104. The supported level payload starts at 128. Block levels use 8 bytes per 4×4 DXT1 block and 16 bytes for DXT2/3/4/5.
 
-Run `tools/complete-model-mips.sh DATA_DIR OUTPUT_DIR` to stage only changed
+Run `go run ./cmd/assets -data DATA_DIR complete-model-mips OUTPUT_DIR` to stage only changed
 DDS files with their paths relative to the client data folder. The output
 directory must be new. Optional paths after it limit the scan to specific
 model textures. Pass `--apply` instead of an output directory to update a

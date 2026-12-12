@@ -46,17 +46,6 @@ __pycache__/
 *.7z
 *.zip
 
-# Local Spanish research/handoff notes. Public documentation is English.
-/docs/directivas.md
-/docs/continuar.md
-/docs/discrepancias.md
-/docs/ui.md
-/docs/controles.md
-/docs/protocolo.md
-/docs/apariencia.md
-/docs/efectos.md
-/docs/reconstruccion-ui.md
-
 # Case variants used by original archives.
 *.SAH
 *.SAF
@@ -94,19 +83,13 @@ __pycache__/
 /server/logs/
 /server/internal/world/logs/
 /server/tools/refs/
-/server/docs/images/
 /out/
 
 # Project screenshot used in the README.
 !/screenshot.png
 
-# Cumulative draft patch notes, published only on request.
-/docs/patch-notes-local.md
-
 # Private font experiments are never included in source or release builds.
 /internal/ui/fonts/local/*
-
-# Generated server geometry belongs in distributables, not source history.
 
 # GX Studio portable backups and interrupted-save state stay private.
 backups/
@@ -114,30 +97,7 @@ backups/
 pending-save.json
 gx-studio.ini
 
-# Private developer tools. Keep older locations ignored for existing checkouts.
-/.local/tools/
-/tools/ghidra/
-/server/tools/ghidra/
-/tools/forge_smoke.py
-/tools/guild_smoke.py
-/tools/measure_client.py
-/tools/n2_mounts.py
-/tools/n2_smoke.py
-/tools/play.py
-/tools/protomap.py
-/tools/raid_smoke.py
-/tools/sysmsg_codemod.py
-/tools/terrain_oracle.py
-
 /cmd/shaiya/rsrc_windows_amd64.syso
-
-# Maintainer notes and agent instructions stay local.
-/AGENTS.md
-/docs/resoluciones.md
-/docs/progress.md
-/docs/*-research.md
-/server/docs/modernization.md
-/server/docs/persistence-audit.md
 
 # Automated tests and their fixtures are kept locally.
 *_test.go
@@ -154,3 +114,7 @@ testdata/
 /cmd/skillpatch/
 /cmd/preparetransport/
 /server/cmd/gx_export_catalogs/
+/tools/complete-model-mips.sh
+
+# The change log is kept locally; release notes are on GitHub.
+/CHANGELOG.md
