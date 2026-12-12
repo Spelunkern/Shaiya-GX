@@ -1,6 +1,6 @@
 # Texture, audio, font and archive formats
 
-[Format catalog](data-formats.md) · [Runtime data and import](../../docs/data-formats.md)
+[Format catalog](data-formats.md) · [Runtime data and import](data-formats.md)
 
 ![GX gameplay with the minimap, interface icons and text shown over the 3D scene](../../screenshot.png)
 

@@ -54,19 +54,19 @@ opt out with `RAPTURE_FALL_DAMAGE=false`): target ID and actual damage
 (`uint32` each; 10 bytes including opcode, 12 including the server length).
 Native `0x0521` still supplies health. The server never accepts client-reported
 fall distances/damage. SysMsg 5 reports the confirmed amount. See
-[GX fall rules](../fall-damage.md) for thresholds, exemptions and respawn policy.
+[GX fall rules](fall-damage.md) for thresholds, exemptions and respawn policy.
 
 `0x7F0D` carries functional ladder intent and authoritative actor state. Requests
 contain guide index (uint16) and mode (uint8); replies prepend actor ID (uint32).
 Modes are detach/hold/ascend/descend (0–3). Existing native movement framing and
-flags are unchanged. See [functional ladders](../ladders.md) for controls,
+flags are unchanged. See functional ladders for controls,
 collision validation, catalog generation and synchronization.
 
 Native selected-target effects use `0x030B` snapshots and `0x030C/0x030D`
 application/removal layouts. GX requests the selected visible actor through
 `0x7F0F` (kind uint8 + target uint32). Server-only `0x7F0E` carries skill ID and
 native SysMsg ID (uint16 each) for localized reach/obstacle refusals. See
-[skill targeting and effects](../skill-targeting-and-effects.md) for exact fields.
+skill targeting and effects for exact fields.
 
 Revision `0x11122209` is required by gx-v0.1.10, including the authoritative
 mount state. GX `0x7F10` separates MON index zero, race, speed, seat count,

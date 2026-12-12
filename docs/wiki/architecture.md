@@ -42,7 +42,7 @@ The root Go module owns `server/cmd`, `server/internal`, `server/data` and serve
 
 `gx_login` handles authentication/session handoff; `gx_world` owns maps, entities, combat and persistence. `gx_console` provides terminal process control. Build outputs are under `server/build`; runtime, data and logs stay relative to that server installation. Compatibility environment names and database filenames are preserved. The advertised name is GX Server.
 
-SQLite is the primary production database, using embedded storage without a separate database service. Storage remains behind `server/internal/db`. The included seed deliberately contains the author's shared test accounts and gameplay state; a mutable copy is created only when absent. Portables attach to GX releases. See [server operations](server.md) and [storage](../server/docs/sqlite.md).
+SQLite is the primary production database, using embedded storage without a separate database service. Storage remains behind `server/internal/db`. The included seed deliberately contains the author's shared test accounts and gameplay state; a mutable copy is created only when absent. Portables attach to GX releases. See [server operations](server-operations.md) and [storage](server-storage.md).
 
 ## Detailed server reference
 

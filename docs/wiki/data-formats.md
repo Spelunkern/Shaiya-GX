@@ -176,7 +176,7 @@ arrow and `MiniMap/<MapNum>.png` previews. CFG coordinates refer to its original
 Outdoor FLD geometry uses the original finest four-triangle fan per eight-unit
 square, preserving corner/centre samples and reconstructing unused intermediate
 heights. Mesh, height queries and shadow receivers share this surface. See
-[terrain reverse engineering](../../docs/terrain.md) for original addresses and validation.
+terrain reverse engineering for original addresses and validation.
 
 
 ### Map effect libraries
@@ -265,7 +265,7 @@ asset import produces them alongside the other interface resources.
 
 Item Mall runtime data uses the native binary `Cash.SData` table and SQL
 ProductList on the server, with byte quantities up to 255. The asset importer
-preserves Cash.SData. See [cash catalog](../../docs/cash-catalog.md).
+preserves Cash.SData. See [cash catalog](item-mall.md).
 
 
 ## Outdoor resources

@@ -50,7 +50,7 @@ Source, build instructions and third-party font sources: https://github.com/Spel
 ## Updating existing client data
 
 Update GX Server and the client together and preserve the existing server runtime database.
-See the [gx-v0.1.24 upgrade guide](../releases/gx-v0.1.24-upgrade.md).
+See the [gx-v0.1.24 upgrade guide](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 To update an older installation with the GitHub binaries, close the client and
 run the following commands from a source checkout. Set `ORIGINAL_CLIENT` to the
@@ -87,4 +87,4 @@ preceding session). The log starts with the system specifications and records
 failures. Use `-verbose` for detailed graphics and resource diagnostics.
 Read-only installations fall back to the user cache or
 temporary directory. Blocking errors display the diagnostic location; see
-[troubleshooting](wiki/troubleshooting.md#startup-and-incomplete-interface-resources).
+[troubleshooting](troubleshooting.md).

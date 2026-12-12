@@ -130,7 +130,7 @@ character state, buffs, skill delays and quest counters in one transaction.
 World handoff tickets store a token digest and expire from the runtime.
 The local `gx_console account upgrade-legacy` command hashes legacy password
 rows in place and reports conversion and reset counts. See the
-[SQLite production guide](../../server/docs/sqlite.md) for disk-backed load
+SQLite production guide for disk-backed load
 validation, administration and backups.
 
 ## Transaction contracts

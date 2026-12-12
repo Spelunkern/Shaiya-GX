@@ -26,8 +26,8 @@ These pages follow the current development branch. See the [binary update instru
 - [Monster sizes](monster-sizes.md) covers the original scale codes, target widths and examples.
 - [Combat stats and damage](combat-stats.md) covers the live damage, critical,
   accuracy, evasion and higher-level monster rules.
-- [Combat, world and interface changes in v0.1.17](../releases/gx-v0.1.17.md).
-- [gx-v0.1.24 patch notes](../releases/gx-v0.1.24.md) and [upgrade guide](../releases/gx-v0.1.24-upgrade.md).
+- [Combat, world and interface changes in v0.1.17](https://github.com/Spelunkern/Shaiya-GX/releases).
+- [gx-v0.1.24 patch notes](https://github.com/Spelunkern/Shaiya-GX/releases) and [upgrade guide](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 
 - [Map rules, weather and progression](map-rules.md): map access and respawn,

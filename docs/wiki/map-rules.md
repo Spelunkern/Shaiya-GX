@@ -32,7 +32,7 @@ does: straight lines are sampled tile by tile, and blocked lines use the
 original grid A* and chase trail. Field masks are almost entirely open;
 dungeon masks hold the wall limits. World holds no floor geometry: the
 client places mobs on its floor. Players own their collision on the client.
-See the [locomotion guide](../mob-navigation.md).
+See the locomotion guide.
 
 ## Portal volumes
 

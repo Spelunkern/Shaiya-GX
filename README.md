@@ -8,7 +8,7 @@ GX is written in Go for its readable syntax and straightforward development
 workflow. The client renders with Vulkan 1.3 on Linux and Windows. The server uses SQLite as its embedded
 database.
 
-See the [build guide](docs/building.md) to get started. GX Studio is the
+See the [build guide](docs/wiki/building-and-testing.md) to get started. GX Studio is the
 companion editor for game data and maps.
 
 ![A player exploring a village in Shaiya GX](screenshot.png)
@@ -36,10 +36,10 @@ distributable GX Server, development database and server maps.
 GX changes frequently, so we recommend keeping your build up to date.
 [GitHub Releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest)
 provides binary updates for an existing installation. Follow the
-[portable setup and upgrade guide](docs/client-portable.md) to apply
+[portable setup and upgrade guide](docs/wiki/client-portable.md) to apply
 updates while preserving your game data and server database.
 
-[First-run guide](docs/quickstart.md) · [Minimum hardware](#minimum-hardware)
+[First-run guide](docs/wiki/quickstart.md) · [Minimum hardware](#minimum-hardware)
 
 ## Community
 
@@ -53,8 +53,8 @@ choose to use it.
 
 ## Documentation
 
-- [Build and test GX](docs/building.md)
-- [Run and maintain GX Server](docs/server.md)
+- [Build and test GX](docs/wiki/building-and-testing.md)
+- [Run and maintain GX Server](docs/wiki/server-operations.md)
 - [Explore the project wiki](https://github.com/Spelunkern/Shaiya-GX/wiki)
 - [Look up game packets and wire formats](https://github.com/Spelunkern/Shaiya-GX/wiki/Game-Packets)
 

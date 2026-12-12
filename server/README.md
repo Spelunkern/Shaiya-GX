@@ -15,12 +15,12 @@ On Windows use `server/tools/build.ps1`. Portable Linux/Windows archives, includ
 
 **SQLite is the primary production database, with embedded operation for straightforward deployment and distribution.** The distributed seed retains the author's current test accounts, characters, items and definitions. First startup copies it into an independent mutable runtime; updates preserve existing runtime state.
 
-Read [first run](../docs/quickstart.md), [build instructions](../docs/building.md), [operations](../docs/server.md), [storage](docs/sqlite.md), [distribution](docs/distribution.md) and [parity notes](docs/original-parity.md). Keep existing `RAPTURE_*` environment variables and `rapture.sqlite` filenames for compatibility. Source copyright/license is preserved in [LICENSE](LICENSE).
+Read [first run](../docs/wiki/quickstart.md), [build instructions](../docs/wiki/building-and-testing.md), [operations](../docs/wiki/server-operations.md), [storage](../docs/wiki/server-storage.md), distribution and parity notes. Keep existing `RAPTURE_*` environment variables and `rapture.sqlite` filenames for compatibility. Source copyright/license is preserved in [LICENSE](LICENSE).
 
-GM role and the six server-authorized commands are documented in [GM controls](../docs/gm.md).
+GM role and the six server-authorized commands are documented in [GM controls](../docs/wiki/gm-commands.md).
 
 Mobs move over the original `data/maps/` walk masks; World holds no map
-geometry. See [locomotion authority](../docs/mob-navigation.md).
+geometry. See locomotion authority.
 
 The [common GX Wiki server reference](https://github.com/Spelunkern/Shaiya-GX/wiki/Server-Architecture)
 documents the complete server structure, every package, SQLite transactions,

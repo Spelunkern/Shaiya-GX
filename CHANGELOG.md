@@ -64,7 +64,7 @@ This log records delivered changes and data-package updates. Client data is host
 
 ## gx-v0.1.21 — 2026-11-26
 
-[Patch notes](docs/releases/gx-v0.1.21.md) · [Upgrade guide](docs/releases/gx-v0.1.21-upgrade.md).
+[Patch notes](https://github.com/Spelunkern/Shaiya-GX/releases) · [Upgrade guide](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 - Move the data editor to the independent [GX Studio](https://github.com/Spelunkern/GX-Studio) project. Client builds and new GX packages omit the retired Go editor.
 - Restore field and dungeon mob movement, immediate death animations, player idle variations and stable chat bubbles.
@@ -74,7 +74,7 @@ This log records delivered changes and data-package updates. Client data is host
 
 ## gx-v0.1.16
 
-[Patch notes](docs/releases/gx-v0.1.16.md) · [Upgrade guide](docs/releases/gx-v0.1.16-upgrade.md).
+[Patch notes](https://github.com/Spelunkern/Shaiya-GX/releases) · [Upgrade guide](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 - Add underwater oxygen and drowning, and improve ground contact, jumps and dungeon transitions.
 - Restore equipment speed bonuses after revival, keep Status values current and fix warehouse dragging.
@@ -82,14 +82,14 @@ This log records delivered changes and data-package updates. Client data is host
 
 ## gx-v0.1.15 — 2026-11-21
 
-[Patch notes](docs/releases/gx-v0.1.15.md) · [Upgrade guide](docs/releases/gx-v0.1.15-upgrade.md).
+[Patch notes](https://github.com/Spelunkern/Shaiya-GX/releases) · [Upgrade guide](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 - Restore portal trigger volumes, original consumable effects, cape emblems and character feedback.
 - Update guild founding, ranking battles, user options, combat audio and the schema-35 development seed.
 
 ## gx-v0.1.14 — 2026-11-20
 
-[Patch notes](docs/releases/gx-v0.1.14.md) · [Upgrade guide](docs/releases/gx-v0.1.14-upgrade.md).
+[Patch notes](https://github.com/Spelunkern/Shaiya-GX/releases) · [Upgrade guide](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 - Add personal markets, guild house rates, larger raids, shared loot and Perfect Party experience.
 - Expand quest rules and add Transformation, Disguise, Evolution and Soul Burn. Update combat formulas, periodic effects and resource drains.
@@ -98,7 +98,7 @@ This log records delivered changes and data-package updates. Client data is host
 
 ## gx-v0.1.13 — 2026-11-19
 
-[Patch notes](docs/releases/gx-v0.1.13.md) · [Discord summary](docs/releases/gx-v0.1.13-discord.md) · [Upgrade guide](docs/releases/gx-v0.1.13-upgrade.md).
+[Patch notes](https://github.com/Spelunkern/Shaiya-GX/releases) · [Discord summary](https://github.com/Spelunkern/Shaiya-GX/releases) · [Upgrade guide](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 - Add the realm-wide Auction House with transactional escrow, item-family filters, favorites, and claims.
 - Ship GX Studio with recoverable SData and SQLite catalog editing.
@@ -108,7 +108,7 @@ This log records delivered changes and data-package updates. Client data is host
 
 ## gx-v0.1.12 — 2026-11-17
 
-[Patch notes](docs/releases/gx-v0.1.12.md) · [Discord summary](docs/releases/gx-v0.1.12-discord.md) · [Upgrade guide](docs/releases/gx-v0.1.12-upgrade.md).
+[Patch notes](https://github.com/Spelunkern/Shaiya-GX/releases) · [Discord summary](https://github.com/Spelunkern/Shaiya-GX/releases) · [Upgrade guide](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 - Acknowledge every self cross-map placement so repeated teleports do not leave the server waiting for map load.
 - Share the initial-entry/transfer acknowledgement between graphical, CLI and protocol-fixture clients, with duplicate/foreign/malformed-packet coverage.
@@ -117,7 +117,7 @@ This log records delivered changes and data-package updates. Client data is host
 
 ## gx-v0.1.11 — 2026-11-16
 
-[Patch notes](docs/releases/gx-v0.1.11.md) · [Discord summary](docs/releases/gx-v0.1.11-discord.md) · [Upgrade guide](docs/releases/gx-v0.1.11-upgrade.md).
+[Patch notes](https://github.com/Spelunkern/Shaiya-GX/releases) · [Discord summary](https://github.com/Spelunkern/Shaiya-GX/releases) · [Upgrade guide](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 - Correct Wind Spin, Stinger, prepared casts, Blizzard, pools and original skill/item presentation.
 - Correct meteor/contact/spawn/corpse placement, combat stance, monster scale, quest drops and classic group-respawn timing.
@@ -131,7 +131,7 @@ This log records delivered changes and data-package updates. Client data is host
 
 ## gx-v0.1.10 — 2026-11-15
 
-[Brief patch notes](docs/releases/gx-v0.1.10.md) · [Upgrade and data requirements](docs/releases/gx-v0.1.10-upgrade.md).
+[Brief patch notes](https://github.com/Spelunkern/Shaiya-GX/releases) · [Upgrade and data requirements](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 - Complete authoritative single/two-seat mounts, native casting/appearance audio and effects, jumping, reverse walking and external racial bone bindings.
 - Restore four innate ITM glows, physical ranged projectiles, skill recovery/combos and original combat feedback.
@@ -141,7 +141,7 @@ This log records delivered changes and data-package updates. Client data is host
 
 ## gx-v0.1.9 — 2026-11-14
 
-[Patch notes](docs/releases/gx-v0.1.9.md). Authoritative terrain/dungeon movement,
+[Patch notes](https://github.com/Spelunkern/Shaiya-GX/releases). Authoritative terrain/dungeon movement,
 collision/navigation, jumping and speed rules; GM map teleport and OJ limit
 synchronization, with native client/server portables and 68-map physics resources.
 
@@ -150,11 +150,11 @@ synchronization, with native client/server portables and 68-map physics resource
 Resilient startup with interface placeholders, persistent diagnostics and visible
 blocking errors. Refresh the distributed development database and data download;
 rebuild native Linux/Windows client and server portables. The cumulative
-[Discord-sized patch notes](docs/releases/gx-v0.1.8.md) also summarize gx-v0.1.7.
+[Discord-sized patch notes](https://github.com/Spelunkern/Shaiya-GX/releases) also summarize gx-v0.1.7.
 
 ## gx-v0.1.7 — November 14, 2026
 
-[Full patch notes](docs/releases/gx-v0.1.7.md).
+[Full patch notes](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 - Stabilize coincident world surfaces and opaque NPC armor; preserve cutout foliage, terrain and authored geometry.
 - Allow Inventory, Status, Skills and Actions to remain open together with correct input ownership.
@@ -165,7 +165,7 @@ rebuild native Linux/Windows client and server portables. The cumulative
 
 ## gx-v0.1.6 — November 14, 2026
 
-[Full patch notes](docs/releases/gx-v0.1.6.md).
+[Full patch notes](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 - Complete native blacksmith workflows, directed recreation, elemental combat and item badges.
 - Add authoritative stealth, GM protection and map-wide quest metadata with event-driven client caching.
@@ -173,7 +173,7 @@ rebuild native Linux/Windows client and server portables. The cumulative
 
 ## gx-v0.1.5 — November 13, 2026
 
-[Full patch notes](docs/releases/gx-v0.1.5.md).
+[Full patch notes](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 - Publish native client/server builds with external Wine Tahoma and lazy Noto Unicode/colour-emoji fonts and licenses.
 - Restore environmental/map audio and its volume slider, water animations/effects and terrain footsteps.
@@ -184,7 +184,7 @@ rebuild native Linux/Windows client and server portables. The cumulative
 
 ## gx-v0.1.4 — November 13, 2026
 
-[Full accumulated patch notes](docs/releases/gx-v0.1.4.md).
+[Full accumulated patch notes](https://github.com/Spelunkern/Shaiya-GX/releases).
 
 ### Gameplay fixes
 

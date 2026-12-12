@@ -31,7 +31,7 @@ received takes effect before the next swing.
 
 Successful skill releases and consumable skill actions also reserve basic
 attack recovery using the table. Player skill recovery and per-skill reuse
-follow the separate [skill timing and effects](../skill-targeting-and-effects.md)
+follow the separate skill timing and effects
 rules. Stun, sleep, mounting and active cast preparation prohibit normal
 attacks. Beginning preparation stops autoattack and publishes attack speed as
 blocked until preparation ends or is cancelled.
@@ -41,7 +41,7 @@ a 200 ms loop that plays for two seconds, so neither length is the action time.
 After the 800 ms any skill follows under the ordinary rules; there is no combo
 exception.
 Stinger movement is server-authored and replicated by 0x7F11; ordinary movement
-cannot override it. See [skill timing and effects](../skill-targeting-and-effects.md).
+cannot override it. See skill timing and effects.
 
 ## Native item and skill fields
 
@@ -153,7 +153,7 @@ refreshes and malformed/rejected updates leave the cast intact. Idle packets
 cannot translate the caster horizontally during preparation. A real interruption restores the published attack speed,
 so the client does not remain stuck with the casting speed sentinel 255.
 
-See [prepared spells and area effects](../prepared-spells-and-area-effects.md)
+See prepared spells and area effects
 for native evidence and visual routing.
 
 An accepted hit is committed at release; subsequently leaving range does not

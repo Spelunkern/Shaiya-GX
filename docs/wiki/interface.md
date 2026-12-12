@@ -8,7 +8,7 @@ The interface is being reconstructed incrementally from original EP5 artwork and
 | HUD | Player portrait, resources, mob level colours, elemental target icon, selection dots, buffs/debuffs with applicable skill levels | Remaining target states and secondary indicators |
 | Action bars and skills | Three draggable/rotatable bars with five shared shortcut pages, drag and drop, original single-column skill book, confirmed reuse timers and native press feedback | Additional settings and complete state coverage |
 | Inventory | Equipment, bags, drag, left-click use, right-click equipment swaps, tooltips without zero sale prices and larger full-body preview | Remaining contexts and special dialogs |
-| Weapon enchantments | Original Weapon.Seff enchantments plus four ITM-selected innate EFT glows, equipped and remote models, both dual bindings | Full visual comparison across animations; see [weapon enchantments](weapon-enchantments.md) |
+| Weapon enchantments | Original Weapon.Seff enchantments plus four ITM-selected innate EFT glows, equipped and remote models, both dual bindings | Full visual comparison across animations; see weapon enchantments |
 | Cloaks | Original PC/CTL/3DC loading, equipment slot 7, all body families, native spring modes and animated attachment pins | Body/ground contact adapter, map wind and guild emblem overlay; full physical parity is not yet claimed |
 | Status | Allocation, EXP, current/max HP/MP/SP bars and native hover help for six attributes (SysMsg 5283–5288) | Native graph |
 | Chat | Phoenix geometry, external Tahoma with Unicode fallbacks, channel colours, persistent grey histories, single input row, six-channel picker and original SysMsg messages | Remaining special notices and complete state comparison |
@@ -599,7 +599,7 @@ lapis it already contains.
 
 Item Mall reads native `Cash.SData`; the server uses SQL ProductList. Purchases,
 gifts and claims use the original workflow without a catalog hash handshake.
-See [catalog format](cash-catalog.md).
+See [catalog format](item-mall.md).
 
 All three action bars can display any of the five shared shortcut pages. Use
 the arrows at the numbered end of each bar to change its page. The +/− buttons
@@ -644,7 +644,7 @@ rebuilding the stats from confirmed inventory updates.
 NPC service windows omit NPC names and generic greeting/context text. Portraits,
 functional instructions, quest objectives/rewards and destination names remain.
 
-The [feature wiki](wiki/README.md) documents current forge rules. Placed equipment
+The [feature wiki](README.md) documents current forge rules. Placed equipment
 and surviving consumable stacks remain after success or failure, with visible
 stack counts and click-to-remove references. Incompatible lapis drops are
 rejected with native SysMsg 62/63/64. Percent/gold information appears only in
@@ -738,9 +738,9 @@ static objects hide numbers and overhead text; characters do not.
 Physical bows, crossbows and javelins now use the original arrow/thrown weapon
 models for basic attacks and offensive physical skills. Recipient effects and
 numbers wait for arrival, and health bars follow the visible contact. See the
-[ranged-projectile guide](ranged-projectiles.md).
+ranged-projectile guide.
 
-See [skill targeting and effects](skill-targeting-and-effects.md) for friendly
+See skill targeting and effects for friendly
 self fallback, fast instant-skill chaining and native selected-target effect icons.
 
 

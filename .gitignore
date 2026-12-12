@@ -143,3 +143,8 @@ gx-studio.ini
 *_test.go
 testdata/
 /internal/testworld/
+
+# Only the wiki sources are published; other documentation is kept locally.
+/docs/*
+!/docs/wiki/
+/server/docs/

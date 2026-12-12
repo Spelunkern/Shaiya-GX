@@ -194,7 +194,7 @@ controls remain available for authoring skills. For an older asset pack,
 blanks the imported player ranks while keeping group indices stable. Use
 distinct input/output files and apply this only to the retired trial data.
 The linked skill guide
-covers timing, edge cases and examples. [Skill targeting and effects](../skill-targeting-and-effects.md)
+covers timing, edge cases and examples. Skill targeting and effects
 
 ### NPC and quest catalog
 
@@ -257,7 +257,7 @@ INI files use `[section]` headers and `key=value` assignments.
 The original WorldMap CFG has a `[WorldMap]` count, then numbered
 sections with `Country`, `MapNum`, four `Click_` bounds and the two
 `ImgPos_` coordinates in the 512×512 world-map image space. The runtime
-uses the converted [INI](#ini). [Runtime data guide](../../docs/data-formats.md)
+uses the converted [INI](#ini). [Runtime data guide](data-formats.md)
 
 ## TXT
 

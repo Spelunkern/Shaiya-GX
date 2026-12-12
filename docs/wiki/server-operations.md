@@ -68,7 +68,7 @@ applied on startup to the runtime, with versions recorded in
 `GX_SchemaMigrations`. The current source applies migrations through version
 23. File-backed catalogs load from `data/game`. The former definition
 tables remain available for exporting a customized database. See the
-[file-backed catalog guide](../server.md#file-backed-game-catalogs).
+file-backed catalog guide.
 
 Use [GX Studio](gx-studio.md) for supported catalogs and verify the chosen
 database path before editing. Restart GX World to reload changed definitions.
@@ -114,7 +114,7 @@ world server is rebuilt and restarted.
 
 The static Item Mall catalog loads from SQL `PS_GameDefs_ProductList`. The
 client presents native `Cash.SData`; keep both catalogs aligned. See
-[cash catalog](cash-catalog.md). Balances, transactions and gifts use SQL.
+[cash catalog](item-mall.md). Balances, transactions and gifts use SQL.
 
 Blacksmith previews use the read-only GX forge quote (`0x7F03`), with request
 serial, live inventory slot references and material count. Replies supply the
@@ -128,7 +128,7 @@ free-cost environment override. GX World loads `ItemEnchant.ini` from `data/game
 cap is +20. `MaxLevel` configures both equipment types and
 `WeaponMaxLevel` or `DefenseMaxLevel` can override it up to +49.
 Back up `ItemEnchant.ini` before editing it. Restart GX World to load the changes.
-The client receives the server bonus tables for its tooltips. See the [feature wiki](wiki/README.md) for exact rules,
+The client receives the server bonus tables for its tooltips. See the [feature wiki](README.md) for exact rules,
 item content fields, extraction, recreation and drop persistence.
 
 ## Monster health
@@ -140,7 +140,7 @@ attacks or skill effects retain their own rules; they are not passive recovery.
 
 GX fall damage is **enabled by default**, with half the previous damage curve.
 Set `RAPTURE_FALL_DAMAGE=false` in the environment or `.local/runtime.env`, then
-restart the world server to opt out. See [the complete fall rules](../fall-damage.md).
+restart the world server to opt out. See [the complete fall rules](fall-damage.md).
 
 ## Modernized runtime and administration
 
