@@ -283,6 +283,10 @@ receive them. It covers 120 units around the player and replaces Own and Other
 Shadows while active. Dungeons keep the original shadows. It needs about 100
 MiB of extra video memory and some frame time.
 
+Realistic Water (off by default) colours outdoor water by its depth, ripples
+it, fades it out at the shore and adds the sun's glint. Water Surface still
+controls the scene reflection. Seen from below, water is unchanged.
+
 Other Shadows uses the batched ground blob for visible remote players,
 NPCs and monsters. Own Shadows controls the local silhouette. Remote
 player capes stop rendering and simulating beyond 30 camera units.

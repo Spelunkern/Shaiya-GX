@@ -210,6 +210,24 @@ func (f *Font) DrawButtonLabel(s render.QuadDrawer, text string, x, y, width int
 	f.Draw(s, text, x+(width-f.Width(text))/2, y, tint, 0)
 }
 
+// DrawPanelLabel draws like the option art rows: bold by a second strike one
+// pixel right, 1.5 px tracking and a drop shadow.
+func (f *Font) DrawPanelLabel(s render.QuadDrawer, text string, x, y int) {
+	for _, pass := range []struct {
+		d   float32
+		ink [4]float32
+	}{{1, [4]float32{0, 0, 0, 220.0 / 255}}, {0, [4]float32{226.0 / 255, 222.0 / 255, 214.0 / 255, 1}}} {
+		pen := float32(x)
+		for _, r := range text {
+			c := string(r)
+			at := float32(int(pen + .5))
+			f.drawText(s, c, at+pass.d, float32(y)+pass.d, 1, pass.ink, 0, false)
+			f.drawText(s, c, at+pass.d+1, float32(y)+pass.d, 1, pass.ink, 0, false)
+			pen += float32(f.Width(c)) + 1.5
+		}
+	}
+}
+
 // DrawOutlined follows Phoenix's black-outlined fixed-pixel nameplates.
 func (f *Font) DrawOutlined(s render.QuadDrawer, text string, x, y int, tint [4]float32) {
 	for _, offset := range [][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
