@@ -118,7 +118,18 @@ func TestPanelsAgainstRapture(t *testing.T) {
 		t.Fatal("shop page control did not reach purchased product")
 	}
 	mcx, mcy, _ := ui.MarketCell(index % ui.MarketPageSize)
-	click(mx+mcx+1, my+mcy+1, false)
+	// A four-pixel drag stays cancelled on return. The next press tolerates jitter.
+	px, py := mx+mcx+1, my+mcy+1
+	press := platform.Input{MouseX: px, MouseY: py, Pressed: true, MouseDown: true}
+	a.worldControls(&press, 1024, 768)
+	a.worldControls(&platform.Input{MouseX: px + 4, MouseY: py, MouseDown: true}, 1024, 768)
+	a.worldControls(&platform.Input{MouseX: px, MouseY: py, MouseDown: true}, 1024, 768)
+	out := a.worldControls(&platform.Input{MouseX: px, MouseY: py, Clicked: true}, 1024, 768)
+	if out.Clicked || a.shop.dragging || a.shop.pending || a.shop.quantity != nil || st.Details.Money != money {
+		t.Fatal("returning a catalog drag to its source failed to cancel the purchase")
+	}
+	a.worldControls(&press, 1024, 768)
+	a.worldControls(&platform.Input{MouseX: px + 3, MouseY: py, Clicked: true}, 1024, 768)
 	if !a.shop.pending {
 		t.Fatal("inventory prevented the shop click")
 	}
@@ -277,7 +288,8 @@ func TestPanelsAgainstRapture(t *testing.T) {
 		t.Fatal("native shop close did not end conversation")
 	}
 	send(proto.LogoutPacket())
-	ack(func() bool { return st.Phase == game.PhaseCharSelect })
+	// The server's logout countdown alone takes the full panel ack timeout.
+	wait(func() bool { return st.Phase == game.PhaseCharSelect })
 }
 
 // Run before fixture character creation: the account has no faction yet.
