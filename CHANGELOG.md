@@ -5,7 +5,7 @@ This log records delivered changes and data-package updates. Client data is host
 ## Unreleased
 
 - Clicking a product in an NPC shop no longer buys it, as in the original. Drag it onto the bag to buy.
-- Item icons show the original name-grade colour around them, also visible through a dragged shop item.
+- A dragged shop item is half transparent, as in the original.
 
 ## gx-v0.1.33
 

@@ -84,18 +84,12 @@ func (a *App) itemBadge(d *sdata.Item, instance *proto.InventoryItem) ui.ItemBad
 	}
 	return ui.ItemBadge{Tex: a.assets.Texture("interface/enemy_elemental.png"), UV: uv}
 }
-func (a *App) itemStroke(d *sdata.Item) ui.ItemStroke {
-	return ui.ItemStroke{Tex: a.assets.Texture("interface/icon/icon_stroke_dds.png"), Grade: d.NameGrade()}
-}
 func (a *App) drawItemIcon(d *sdata.Item, x, y, size int, tint [4]float32, instances ...*proto.InventoryItem) {
 	for i := range instances {
 		instances[i] = withoutCloakGems(instances[i])
 	}
 	if file, uv, ok := ui.ItemIcon(d.Type, d.Icon); ok {
 		if tex := a.assets.Texture("interface/" + file); tex != nil {
-			if size >= 24 { // the small quest and chat glyphs have no stroke
-				a.itemStroke(d).Draw(a.sprites, x, y, size, min(1, 2*tint[3]))
-			}
 			a.sprites.Draw(tex, float32(x), float32(y), float32(size), float32(size), uv.U0, uv.V0, uv.U1, uv.V1, tint)
 			var instance *proto.InventoryItem
 			if len(instances) > 0 {

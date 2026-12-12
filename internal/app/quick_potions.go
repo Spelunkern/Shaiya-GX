@@ -235,7 +235,6 @@ func (a *App) drawQuickPotionDrag() {
 	if d := a.itemsItem(binding.Type, binding.TypeID); d != nil {
 		if file, uv, ok := ui.ItemIcon(binding.Type, d.Icon); ok {
 			if tex := a.assets.Texture("interface/" + file); tex != nil {
-				a.itemStroke(d).Draw(a.sprites, a.lastMouseX-16, a.lastMouseY-16, 32, 1)
 				a.sprites.Draw(tex, float32(a.lastMouseX-16), float32(a.lastMouseY-16), 32, 32, uv.U0, uv.V0, uv.U1, uv.V1, [4]float32{1, 1, 1, .85})
 			}
 		}
@@ -255,7 +254,6 @@ func (a *App) drawQuickPotions(w, h int) {
 		}
 		if file, uv, ok := ui.ItemIcon(binding.Type, d.Icon); ok {
 			slots[i].Icon, slots[i].UV = a.assets.Texture("interface/"+file), uv
-			slots[i].Stroke = a.itemStroke(d)
 		}
 		if _, it, ok := a.quickPotionItem(i); ok {
 			slots[i].Count = a.itemCount(it.Type, it.TypeID, it.Count)

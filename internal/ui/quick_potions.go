@@ -43,7 +43,6 @@ func drawQuickSlots(s *render.Sprites, f *Font, frame, blank *render.Texture, x,
 			if potions && slot.Count == 0 {
 				tint = [4]float32{.45, .45, .45, .65}
 			}
-			slot.Stroke.Draw(s, cx, cy, 32, 1)
 			s.Draw(slot.Icon, float32(cx), float32(cy), 32, 32, u.U0, u.V0, u.U1, u.V1, tint)
 		}
 		if slot.Cooldown > 0 {
