@@ -156,6 +156,27 @@ func BenchmarkWaterVisibilityReal(b *testing.B) {
 	}
 }
 
+func TestSwimmingHeldOverShoreCrest(t *testing.T) {
+	// Map 1 at (720, 262) pushes the swimmer's feet up to -1.39.
+	const crest = float32(-1.39)
+	const exit = SwimEntryY + SwimHoldBand
+	w := &World{WLD: &world.WLD{MapSize: 4}, side: 3, step: 2,
+		heights: []float32{-2, crest, exit, -2, crest, exit, -2, crest, exit}, water: &waterSurface{}}
+	if w.SwimmingHeld(2, crest, 0, false) {
+		t.Fatal("the crest alone started swimming")
+	}
+	held := w.SwimmingHeld(0, SwimSurfaceY, 0, false)
+	if !held || !w.SwimmingHeld(2, crest, 0, held) {
+		t.Fatal("ground contact inside the hold band interrupted swimming")
+	}
+	if w.SwimmingHeld(4, exit, 0, true) {
+		t.Fatal("swimming continued past the shore threshold")
+	}
+	if w.SwimmingHeld(2, crest+.05, 0, true) || w.SwimmingHeld(0, crest, 0, true) {
+		t.Fatal("an airborne character kept the swim pose")
+	}
+}
+
 func TestWaterFootstepChecksTerrainAndImmersion(t *testing.T) {
 	w := &World{WLD: &world.WLD{MapSize: 4}, side: 3, step: 2,
 		heights: []float32{.5, -.5, -3, .5, -.5, -3, .5, -.5, -3}, water: &waterSurface{}}

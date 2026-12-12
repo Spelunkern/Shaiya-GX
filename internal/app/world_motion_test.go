@@ -7,11 +7,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Spelunkern/Shaiya-GX/internal/data/archive"
+	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/netx"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
+	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 	"github.com/Spelunkern/Shaiya-GX/internal/session"
 )
 
@@ -50,6 +53,30 @@ func TestSwimmingDirectionFollowsPitchOnlyForForwardAndBack(t *testing.T) {
 	}
 	if d := swimDirection(horizontal, render.V3{0, -.1, 1}, true, false); d[1] != 0 {
 		t.Fatalf("small downward pitch should stay level: %v", d)
+	}
+}
+
+func TestRiseInWaterNeverPushesSwimmerThroughShore(t *testing.T) {
+	arc, err := archive.OpenDirectory(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer arc.Close()
+	// A submerged ridge at -1.44 between two deeper sections at -2.
+	layout := &world.WLD{Layout: "World.wtr", MapSize: 4,
+		Heights: []uint16{9900, 9928, 9900, 9900, 9928, 9900, 9900, 9928, 9900}}
+	w, err := scene.LoadWorldPhysics(&scene.Assets{Arc: arc}, layout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := &worldView{world: w, pos: render.V3{0, -1.8, 2}}
+	if !v.riseInWater(1.0/60) || v.pos[1] <= -1.8 {
+		t.Fatal("submerged swimmer did not rise")
+	}
+	crest := render.V3{2, w.Height(2, 2), 2}
+	v.place(crest)
+	if !v.swimming() || v.riseInWater(1.0/60) || v.pos != crest {
+		t.Fatalf("rising on the ridge moved the swimmer from %v to %v", crest, v.pos)
 	}
 }
 

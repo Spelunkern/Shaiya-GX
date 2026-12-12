@@ -219,7 +219,8 @@ func swimDirection(horizontal render.V3, view render.V3, forward, backward bool)
 }
 
 func (v *worldView) riseInWater(dt float32) bool {
-	if v.world == nil || !v.swimming() {
+	// A shallow ridge can already support the swimmer above the surface target.
+	if v.world == nil || !v.swimming() || v.pos[1] >= scene.SwimSurfaceY {
 		return false
 	}
 	pos := v.pos
