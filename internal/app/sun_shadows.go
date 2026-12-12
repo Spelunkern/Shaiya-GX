@@ -19,8 +19,8 @@ func (a *App) captureSunShadows() {
 		return
 	}
 	center := render.V3{v.self.World[12], v.self.World[13], v.self.World[14]}
-	// Cloud cover weakens the sun.
-	strength := .44 * (1 - .6*min(v.weather.blend, 1))
+	// Cloud cover softens the shadows; they stay readable in rain and snow.
+	strength := .44 * (1 - .25*min(v.weather.blend, 1))
 	s.ClearSun()
 	s.CaptureSun(&v.sunShadow, sunShadowLight, center, strength, func() {
 		v.world.DrawOpaque(s)
