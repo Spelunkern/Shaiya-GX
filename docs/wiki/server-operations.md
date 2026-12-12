@@ -138,10 +138,6 @@ Monsters do not regenerate health passively, regardless of the legacy
 spawn/respawn still starts with its defined maximum health. Explicit healing
 attacks or skill effects retain their own rules; they are not passive recovery.
 
-GX fall damage is **enabled by default**, with half the previous damage curve.
-Set `RAPTURE_FALL_DAMAGE=false` in the environment or `.local/runtime.env`, then
-restart the world server to opt out. See [the complete fall rules](fall-damage.md).
-
 ## Modernized runtime and administration
 
 Both controllers use authenticated loopback shutdown before platform fallback.

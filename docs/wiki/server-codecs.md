@@ -522,6 +522,20 @@ func ComposePacket(runeBag, runeSlot, itemBag, itemSlot uint8) []byte {
 
 </details>
 
+## compulsion
+
+[internal/proto/compulsion.go](../../internal/proto/compulsion.go#L1)
+
+<details><summary>Types and codecs</summary>
+
+```go
+func ForcedMovementDetail[T ~uint8 | ~uint16](detail T) bool {
+	return detail >= SkillDetailCompulsion && detail <= SkillDetailFear
+}
+```
+
+</details>
+
 ## detect
 
 [internal/proto/detect.go](../../internal/proto/detect.go#L1)
@@ -1067,6 +1081,82 @@ func ExchangeConfirmPacket(confirm bool) []byte {
 
 </details>
 
+## exchange secure
+
+[internal/proto/exchange_secure.go](../../internal/proto/exchange_secure.go#L1)
+
+<details><summary>Types and codecs</summary>
+
+```go
+type ExchangeSnapshot struct {
+	Money uint32
+	Items [ExchangeSlots]ExchangeItem
+}
+```
+
+```go
+func ExchangeProof(token [ExchangeTokenSize]byte, idA, idB uint32, a, b ExchangeSnapshot) [ExchangeProofSize]byte {
+	if idA > idB {
+		idA, idB, a, b = idB, idA, b, a
+	}
+	data := append([]byte("GX exchange offer v1\x00"), token[:]...)
+	for _, entry := range []struct {
+		id    uint32
+		offer ExchangeSnapshot
+	}{{idA, a}, {idB, b}} {
+		data = binary.LittleEndian.AppendUint32(data, entry.id)
+		data = binary.LittleEndian.AppendUint32(data, entry.offer.Money)
+		for _, it := range entry.offer.Items {
+			data = append(data, it.Type, it.TypeID)
+			data = binary.LittleEndian.AppendUint16(data, it.Count)
+			data = binary.LittleEndian.AppendUint16(data, it.Quality)
+			data = append(data, it.Gems[:]...)
+			var craft [21]byte
+			copy(craft[:], it.Craft)
+			data = append(data, craft[:]...)
+		}
+	}
+	digest := sha256.Sum256(data)
+	var proof [ExchangeProofSize]byte
+	copy(proof[:], token[:])
+	copy(proof[ExchangeTokenSize:], digest[:])
+	return proof
+}
+```
+
+```go
+func ExchangeReadyProofPacket(value uint8, proof [ExchangeProofSize]byte) []byte {
+	w := NewWriter(ExchangeReady)
+	w.U8(value)
+	w.Raw(proof[:])
+	return w.Bytes()
+}
+```
+
+```go
+func ExchangeConfirmProofPacket(value bool, proof [ExchangeProofSize]byte) []byte {
+	w := NewWriter(ExchangeConfirm)
+	if value {
+		w.U8(1)
+	} else {
+		w.U8(0)
+	}
+	w.Raw(proof[:])
+	return w.Bytes()
+}
+```
+
+```go
+func ExchangeUpdateRevision(p []byte) (uint64, bool) {
+	if len(p) != 4+ExchangeRevisionSize {
+		return 0, false
+	}
+	return binary.LittleEndian.Uint64(p[4+ExchangeTokenSize:]), true
+}
+```
+
+</details>
+
 ## experience
 
 [internal/proto/experience.go](../../internal/proto/experience.go#L1)
@@ -1082,39 +1172,6 @@ func DecodeExperienceGain(p []byte) (ExperienceGain, error) {
 	r := NewReader(p)
 	gain := ExperienceGain{Base: r.U32(), Perfect: r.U32()}
 	return gain, r.Err()
-}
-```
-
-</details>
-
-## fall damage
-
-[internal/proto/fall_damage.go](../../internal/proto/fall_damage.go#L1)
-
-<details><summary>Types and codecs</summary>
-
-```go
-type EnvironmentalDamage struct{ Target, Amount uint32 }
-```
-
-```go
-type FallDamage = EnvironmentalDamage
-```
-
-```go
-func DecodeFallDamage(p []byte) (FallDamage, error) {
-	return decodeEnvironmentalDamage(p, "fall")
-}
-```
-
-```go
-func decodeEnvironmentalDamage(p []byte, cause string) (v EnvironmentalDamage, err error) {
-	if len(p) != 10 {
-		return v, fmt.Errorf("%s damage: expected 10 bytes, got %d", cause, len(p))
-	}
-	r := NewReader(p)
-	v.Target, v.Amount = r.U32(), r.U32()
-	return v, r.Err()
 }
 ```
 
@@ -1483,8 +1540,14 @@ func GMMapTeleportPacket(mapID uint16, u, v float32) []byte {
 ```
 
 ```go
+func GMMapClickPacket(mapID uint16, u, v float32) []byte {
+	return append(GMMapTeleportPacket(mapID, u, v), 1)
+}
+```
+
+```go
 func DecodeGMMapTeleport(p []byte) (mapID uint16, u, v float32, err error) {
-	if len(p) != 12 || Op(p) != GXGMMapTeleport {
+	if (len(p) != 12 && (len(p) != 13 || p[12] != 1)) || Op(p) != GXGMMapTeleport {
 		return 0, 0, 0, fmt.Errorf("invalid GM map request")
 	}
 	mapID = binary.LittleEndian.Uint16(p[2:4])
@@ -1494,6 +1557,39 @@ func DecodeGMMapTeleport(p []byte) (mapID uint16, u, v float32, err error) {
 		err = fmt.Errorf("invalid GM map coordinate")
 	}
 	return
+}
+```
+
+```go
+func GMMapLandingPacket(at MapPosition) []byte {
+	w := NewWriter(GXGMMapTeleport)
+	w.U32(at.ID)
+	w.U16(at.MapID)
+	w.F32(at.X)
+	w.F32(at.Y)
+	w.F32(at.Z)
+	return w.Bytes()
+}
+```
+
+```go
+func DecodeGMMapLanding(p []byte) (MapPosition, bool) {
+	if len(p) != 20 || Op(p) != GXGMMapTeleport {
+		return MapPosition{}, false
+	}
+	at, err := DecodeMapPosition(p)
+	return at, err == nil
+}
+```
+
+```go
+func DecodeGMMapLandingNotice(p []byte) (at MapPosition, rollback, ok bool) {
+	if len(p) == 21 && p[20] == 1 {
+		at, ok = DecodeGMMapLanding(p[:20])
+		return at, true, ok
+	}
+	at, ok = DecodeGMMapLanding(p)
+	return at, false, ok
 }
 ```
 
@@ -2375,6 +2471,26 @@ func DecodeLadderState(p []byte) (v LadderState, err error) {
 
 </details>
 
+## loading
+
+[internal/proto/loading.go](../../internal/proto/loading.go#L1)
+
+<details><summary>Types and codecs</summary>
+
+```go
+func LoadingPacket(on bool) []byte {
+	w := NewWriter(GXLoading)
+	if on {
+		w.U8(1)
+	} else {
+		w.U8(0)
+	}
+	return w.Bytes()
+}
+```
+
+</details>
+
 ## login
 
 [internal/proto/login.go](../../internal/proto/login.go#L1)
@@ -2720,6 +2836,28 @@ func MallClaimPacket(slot uint8) []byte {
 
 </details>
 
+## mob element
+
+[internal/proto/mob_element.go](../../internal/proto/mob_element.go#L1)
+
+<details><summary>Types and codecs</summary>
+
+```go
+func DecodeMobElement(p []byte) (id uint32, element uint8, err error) {
+	if len(p) != 7 {
+		return 0, 0, fmt.Errorf("invalid GX mob element length")
+	}
+	r := NewReader(p)
+	id, element = r.U32(), r.U8()
+	if element > 8 {
+		return 0, 0, fmt.Errorf("invalid GX mob element %d", element)
+	}
+	return id, element, r.Err()
+}
+```
+
+</details>
+
 ## mob speech
 
 [internal/proto/mob_speech.go](../../internal/proto/mob_speech.go#L1)
@@ -2760,6 +2898,14 @@ func DecodeMobSpeech(p []byte) (MobSpeech, error) {
 	return speech, nil
 }
 ```
+
+</details>
+
+## money
+
+[internal/proto/money.go](../../internal/proto/money.go#L1)
+
+<details><summary>Types and codecs</summary>
 
 </details>
 
@@ -3064,64 +3210,6 @@ func DecodeOJLimits(p []byte) ([]OJLimit, error) {
 		out = append(out, v)
 	}
 	return out, nil
-}
-```
-
-</details>
-
-## oxygen
-
-[internal/proto/oxygen.go](../../internal/proto/oxygen.go#L1)
-
-<details><summary>Types and codecs</summary>
-
-```go
-type OxygenPhase uint8
-```
-
-```go
-type OxygenStatus struct {
-	Phase       OxygenPhase
-	RemainingMS uint16
-}
-```
-
-```go
-func OxygenPacket(v OxygenStatus) []byte {
-	w := NewWriter(GXOxygen)
-	w.U8(uint8(v.Phase))
-	w.U16(v.RemainingMS)
-	return w.Bytes()
-}
-```
-
-```go
-func DecodeOxygen(p []byte) (OxygenStatus, error) {
-	r := NewReader(p)
-	v := OxygenStatus{Phase: OxygenPhase(r.U8()), RemainingMS: r.U16()}
-	if Op(p) != GXOxygen || r.Err() != nil || r.Remaining() != 0 ||
-		v.Phase > OxygenRefilling || v.RemainingMS > uint16(OxygenCapacity.Milliseconds()) ||
-		v.Phase == OxygenHidden && v.RemainingMS != 0 {
-		return OxygenStatus{}, fmt.Errorf("invalid oxygen status")
-	}
-	return v, nil
-}
-```
-
-```go
-func DecodeDrowningDamage(p []byte) (EnvironmentalDamage, error) {
-	return decodeEnvironmentalDamage(p, "drowning")
-}
-```
-
-```go
-func DecodeDrowningDeath(p []byte) (uint32, error) {
-	r := NewReader(p)
-	id := r.U32()
-	if Op(p) != GXDrowningDeath || r.Err() != nil || r.Remaining() != 0 {
-		return 0, fmt.Errorf("invalid drowning death")
-	}
-	return id, nil
 }
 ```
 
@@ -3580,7 +3668,7 @@ func DecodePortalResult(p []byte) (PortalResult, error) {
 
 ```go
 func PortalMessageID(code uint8) int {
-	ids := [...]int{8038, 8039, 8040, 8041, 8042, 0, 8044, 8047, 8045, 6600, 6601, 6602, 6603}
+	ids := [...]int{8038, 8039, 8040, 8041, 8042, 0, 8044, 8047, 8045, 6600, 6601, 6602, 6603, 311}
 	if int(code) < len(ids) {
 		return ids[code]
 	}
@@ -5553,12 +5641,16 @@ func MovePacket(motion uint8, dir uint16, x, y, z float32) []byte {
 
 ```go
 func ChatPacket(channel uint8, admin bool, text string) []byte {
-	ops := [...]Opcode{ChatNormal, ChatWorld, ChatGuild, ChatParty, ChatShout}
+	ops := [...]Opcode{ChatNormal, ChatWorld, ChatGuild, ChatParty}
 	admins := [...]Opcode{ChatNormalAdmin, ChatWorldAdmin, 0xF104, 0xF105}
 	var op Opcode
 	switch {
 	case channel == ChannelRaid:
 		op = ChatRaid
+	case channel == ChannelArea:
+		op = ChatMap
+	case channel == ChannelShout:
+		op = ChatShout
 	case admin && int(channel) < len(admins):
 		op = admins[channel]
 	case !admin && int(channel) < len(ops):

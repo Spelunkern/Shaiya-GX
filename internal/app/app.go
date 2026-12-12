@@ -332,7 +332,6 @@ type App struct {
 
 	clock     float64
 	uiClickAt float64
-	oxygenAt  float64
 	frameDT   float64
 
 	connection *connectionAttempt

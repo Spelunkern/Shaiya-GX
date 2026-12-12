@@ -8,11 +8,11 @@ Existing runtime databases are preserved.
 
 GM characters display a light-blue `(GM)` prefix (`#66CCFF`) beside their white
 world name when visible to the viewer. GMs start transparent and unattackable
-(`/char on`, `/attack on`; these never protect from drowning or fall damage, and only `/turbo` cancels fall damage); skill-based stealth follows the ordinary faction
+(`/char on`, `/attack on`); skill-based stealth follows the ordinary faction
 visibility rules. Stored character names are unchanged. Turbo starts disabled
 for GM sessions. When enabled, the client
 multiplies movement speed by 12, including backward movement, mounts and
-swimming. World skips the horizontal speed limit and fall damage for that GM.
+swimming. World skips the horizontal speed limit for that GM.
 Map bounds, collision, gravity, immobilization and death still apply.
 
 `/char on|off` and `/attack on|off` are the original admin switches (Game.exe
@@ -36,7 +36,7 @@ are on at every GM login; turbo is off.
 | `/iclear` | Permanently deletes the issuing character's carried items (bags 1–5). Equipped items, mounts, other characters and account storage are preserved. |
 | `/char on` / `/char off` | Makes your character transparent / visible to non-GM players (original `bVisible`). |
 | `/attack on` / `/attack off` | Makes you unattackable / attackable again (original `bAttackable`). |
-| `/turbo` | Toggles turbo for the issuing GM's session and reports the current fall-damage and speed rules. |
+| `/turbo` | Toggles turbo for the issuing GM's session and reports the current speed rules. |
 | `/mera` | Aims at your current target (no argument needed; the old `t` still works). Kills the targeted monster with no drop, experience or kill credit. A monster with a common respawn comes back after its normal respawn time. |
 | `/mera <range>` | The same for every living monster within `<range>` units of you on this map (1 to 1000), for example `/mera 100`. |
 | `/nera` | Removes the targeted NPC from its map until the server restarts (an ordinary svmap NPC returns then). |
@@ -99,8 +99,7 @@ Camera collision still applies.
 
 ## Practical examples
 
-Use `/turbo` again to restore the normal movement speed limit and the server's
-fall-damage setting. Turbo resets on the next session.
+Use `/turbo` again to restore the normal movement speed limit. Turbo resets on the next session.
 
 `/getitem 25 1 255` requests 255 units of Type 25, ID 1. Arguments are separate
 integers, not the packed item ID 25001. The request uses the selected definition's

@@ -180,13 +180,3 @@ func sqliteURIPath(path string) string {
 	}
 	return path
 }
-
-// FallDamageEnabled defaults to the GX landing rule; an explicit false opts out.
-func FallDamageEnabled() bool {
-	value := os.Getenv("RAPTURE_FALL_DAMAGE")
-	if value == "" {
-		return true
-	}
-	enabled, _ := strconv.ParseBool(value)
-	return enabled
-}

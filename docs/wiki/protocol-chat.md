@@ -35,11 +35,11 @@ Routes normal chat within 30 world units. The server identifies the speaker by c
 
 Declarations: [packet.ChatNormal](../../server/internal/packet/packet.go#L143), [proto.ChatNormal](../../internal/proto/opcodes.go#L127).
 
-**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L77), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L76)
+**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L77), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L79)
 
 **S→C serializers:** [buildChatByID (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L152)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L27)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L27)
 
 ### Wire layouts and validation
 
@@ -64,7 +64,7 @@ func buildChatByID(op packet.Opcode, senderID uint32, message string) []byte {
 
 <details><summary>DecodeChatByID — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L382)
+[Source definition](../../internal/proto/world.go#L388)
 
 **Field operations in source order** — `r.U32()` → `r.Text()`.
 
@@ -103,9 +103,9 @@ case packet.ChatNormal, packet.ChatNormalAdmin:
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:76</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:79</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L76)
+[Source branch](../../server/internal/world/dispatch.go#L79)
 
 ```go
 case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin, packet.ChatWorldAdmin,
@@ -115,9 +115,9 @@ case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -152,11 +152,11 @@ Sends and delivers a private whisper with the named recipient or sender.
 
 Declarations: [packet.ChatWhisper](../../server/internal/packet/packet.go#L193), [proto.ChatWhisper](../../internal/proto/opcodes.go#L180).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L79)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L82)
 
-**S→C serializers:** [buildWhisper (server/internal/world/chat.go)](../../server/internal/world/chat.go#L133)
+**S→C serializers:** [buildWhisper (server/internal/world/chat.go)](../../server/internal/world/chat.go#L137)
 
-**Client receive paths:** [audience (internal/game/chat_protection.go)](../../internal/game/chat_protection.go#L110), [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L46), [recentWhisperRecipients (internal/app/chat.go)](../../internal/app/chat.go#L222), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L334)
+**Client receive paths:** [audience (internal/game/chat_protection.go)](../../internal/game/chat_protection.go#L110), [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L46), [recentWhisperRecipients (internal/app/chat.go)](../../internal/app/chat.go#L223), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L360)
 
 ### Wire layouts and validation
 
@@ -164,7 +164,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>buildWhisper — server/internal/world/chat.go</summary>
 
-[Source definition](../../server/internal/world/chat.go#L133)
+[Source definition](../../server/internal/world/chat.go#L137)
 
 **Field operations in source order** — `w.U8(direction)` → `w.FixedString(name, 21)`.
 
@@ -182,7 +182,7 @@ func buildWhisper(direction uint8, name, message string) []byte {
 
 <details><summary>WhisperPacket — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L129)
+[Source definition](../../internal/proto/world.go#L135)
 
 **Field operations in source order** — `w.Fixed(target, 21, true)` → `w.Text(text)`.
 
@@ -202,7 +202,7 @@ func WhisperPacket(target, text string) []byte {
 
 <details><summary>DecodeWhisper — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L396)
+[Source definition](../../internal/proto/world.go#L402)
 
 **Field operations in source order** — `r.U8()` → `r.Fixed(21)` → `r.Text()`.
 
@@ -229,7 +229,7 @@ type Chat struct {
 
 <details><summary>handleWhisper — server/internal/world/chat.go</summary>
 
-[Source definition](../../server/internal/world/chat.go#L111)
+[Source definition](../../server/internal/world/chat.go#L115)
 
 ```go
 func (s *Session) handleWhisper(p []byte) {
@@ -242,7 +242,7 @@ func (s *Session) handleWhisper(p []byte) {
 		return
 	}
 	t := FindPlayerByName(target)
-	if t == nil || t.CharacterID == s.char.ID || t.Faction() != s.faction || db.SocialBlocked(t.CharacterID, s.char.ID) {
+	if t == nil || t.CharacterID == s.char.ID || !canWhisperAcrossFactions(s.faction, t.Faction(), s.char.MapID, t.MapID()) || db.SocialBlocked(t.CharacterID, s.char.ID) {
 		s.send(buildChatError(1), "0x1106 whisper target not found")
 		return
 	}
@@ -259,9 +259,9 @@ func (s *Session) handleWhisper(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:79</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:82</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L79)
+[Source branch](../../server/internal/world/dispatch.go#L82)
 
 ```go
 case packet.ChatWhisper:
@@ -281,9 +281,9 @@ case proto.ChatWhisper:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -307,9 +307,9 @@ case proto.ChatWhisper:
 
 </details>
 
-<details><summary>recentWhisperRecipients — internal/app/chat.go:222</summary>
+<details><summary>recentWhisperRecipients — internal/app/chat.go:223</summary>
 
-[Source branch](../../internal/app/chat.go#L222)
+[Source branch](../../internal/app/chat.go#L223)
 
 ```go
 if line.Op == proto.ChatWhisper && line.Sender != "" && !line.ChatProtected &&
@@ -320,9 +320,9 @@ if line.Op == proto.ChatWhisper && line.Sender != "" && !line.ChatProtected &&
 
 </details>
 
-<details><summary>chatEntry — internal/app/chat.go:334</summary>
+<details><summary>chatEntry — internal/app/chat.go:360</summary>
 
-[Source branch](../../internal/app/chat.go#L334)
+[Source branch](../../internal/app/chat.go#L360)
 
 ```go
 case proto.ChatWhisper:
@@ -344,11 +344,11 @@ Routes trade chat to the speaker's faction and GM recipients, identifying the sp
 
 Declarations: [packet.ChatWorld](../../server/internal/packet/packet.go#L144), [proto.ChatWorld](../../internal/proto/opcodes.go#L128).
 
-**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L80), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L76)
+**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L80), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L79)
 
 **S→C serializers:** [buildChatByName (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L163)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L36), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L343)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L36), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L369)
 
 ### Wire layouts and validation
 
@@ -377,7 +377,7 @@ func buildChatByName(op packet.Opcode, sender, message string) []byte {
 
 <details><summary>DecodeChatByName — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L389)
+[Source definition](../../internal/proto/world.go#L395)
 
 **Field operations in source order** — `r.Fixed(21)` → `r.Text()`.
 
@@ -416,9 +416,9 @@ case packet.ChatWorld, packet.ChatWorldAdmin:
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:76</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:79</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L76)
+[Source branch](../../server/internal/world/dispatch.go#L79)
 
 ```go
 case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin, packet.ChatWorldAdmin,
@@ -428,9 +428,9 @@ case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -458,9 +458,9 @@ case proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatWorldShout, prot
 
 </details>
 
-<details><summary>chatEntry — internal/app/chat.go:343</summary>
+<details><summary>chatEntry — internal/app/chat.go:369</summary>
 
-[Source branch](../../internal/app/chat.go#L343)
+[Source branch](../../internal/app/chat.go#L369)
 
 ```go
 case proto.ChatWorld:
@@ -477,11 +477,11 @@ Sends and delivers guild chat.
 
 Declarations: [packet.ChatGuild](../../server/internal/packet/packet.go#L192), [proto.ChatGuild](../../internal/proto/opcodes.go#L179).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L164)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L167)
 
 **S→C serializers:** [guildChat (server/internal/world/guild.go)](../../server/internal/world/guild.go#L278)
 
-**Client receive paths:** [audience (internal/game/chat_protection.go)](../../internal/game/chat_protection.go#L108), [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L36), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L341)
+**Client receive paths:** [audience (internal/game/chat_protection.go)](../../internal/game/chat_protection.go#L108), [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L36), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L367)
 
 ### Wire layouts and validation
 
@@ -512,7 +512,7 @@ func (s *Session) guildChat(message string, items proto.ChatItems) {
 
 <details><summary>DecodeChatByName — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L389)
+[Source definition](../../internal/proto/world.go#L395)
 
 **Field operations in source order** — `r.Fixed(21)` → `r.Text()`.
 
@@ -539,9 +539,9 @@ type Chat struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:164</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:167</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L164)
+[Source branch](../../server/internal/world/dispatch.go#L167)
 
 ```go
 case packet.ChatGuild:
@@ -567,9 +567,9 @@ case proto.ChatGuild:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -597,9 +597,9 @@ case proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatWorldShout, prot
 
 </details>
 
-<details><summary>chatEntry — internal/app/chat.go:341</summary>
+<details><summary>chatEntry — internal/app/chat.go:367</summary>
 
-[Source branch](../../internal/app/chat.go#L341)
+[Source branch](../../internal/app/chat.go#L367)
 
 ```go
 case proto.ChatGuild:
@@ -616,11 +616,11 @@ Sends and delivers party chat.
 
 Declarations: [packet.ChatParty](../../server/internal/packet/packet.go#L76), [proto.ChatParty](../../internal/proto/opcodes.go#L60).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L150)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L153)
 
 **S→C serializers:** [buildChatByID (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L152)
 
-**Client receive paths:** [audience (internal/game/chat_protection.go)](../../internal/game/chat_protection.go#L106), [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L27), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L332)
+**Client receive paths:** [audience (internal/game/chat_protection.go)](../../internal/game/chat_protection.go#L106), [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L27), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L358)
 
 ### Wire layouts and validation
 
@@ -645,7 +645,7 @@ func buildChatByID(op packet.Opcode, senderID uint32, message string) []byte {
 
 <details><summary>DecodeChatByID — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L382)
+[Source definition](../../internal/proto/world.go#L388)
 
 **Field operations in source order** — `r.U32()` → `r.Text()`.
 
@@ -672,9 +672,9 @@ type Chat struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:150</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:153</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L150)
+[Source branch](../../server/internal/world/dispatch.go#L153)
 
 ```go
 case packet.ChatParty:
@@ -700,9 +700,9 @@ case proto.ChatParty:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -729,9 +729,9 @@ case proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin:
 
 </details>
 
-<details><summary>chatEntry — internal/app/chat.go:332</summary>
+<details><summary>chatEntry — internal/app/chat.go:358</summary>
 
-[Source branch](../../internal/app/chat.go#L332)
+[Source branch](../../internal/app/chat.go#L358)
 
 ```go
 case proto.ChatParty:
@@ -752,7 +752,7 @@ Declarations: [packet.ChatError](../../server/internal/packet/packet.go#L145), [
 
 **S→C serializers:** [buildChatError (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L174)
 
-**Client receive paths:** [SystemPane (internal/game/chat_style.go)](../../internal/game/chat_style.go#L7), [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L52), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L326)
+**Client receive paths:** [SystemPane (internal/game/chat_style.go)](../../internal/game/chat_style.go#L7), [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L52), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L352)
 
 ### Wire layouts and validation
 
@@ -817,9 +817,9 @@ case 0, proto.ChatError:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -852,9 +852,9 @@ case proto.ChatError:
 
 </details>
 
-<details><summary>chatEntry — internal/app/chat.go:326</summary>
+<details><summary>chatEntry — internal/app/chat.go:352</summary>
 
-[Source branch](../../internal/app/chat.go#L326)
+[Source branch](../../internal/app/chat.go#L352)
 
 ```go
 if c.Op == proto.ChatError && c.MessageID != 0 && messages.Get(c.MessageID) != "" {
@@ -872,11 +872,11 @@ Routes shout chat within 100 world units and enforces a per-sender cooldown.
 
 Declarations: [packet.ChatShout](../../server/internal/packet/packet.go#L194), [proto.ChatShout](../../internal/proto/opcodes.go#L181).
 
-**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L83), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L76)
+**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L83), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L79)
 
 **S→C serializers:** [buildChatByID (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L152)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L27), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L345)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L27), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L371)
 
 ### Wire layouts and validation
 
@@ -899,9 +899,42 @@ func buildChatByID(op packet.Opcode, senderID uint32, message string) []byte {
 
 </details>
 
+<details><summary>ChatPacket — internal/proto/world.go</summary>
+
+[Source definition](../../internal/proto/world.go#L111)
+
+**Field operations in source order** — `w.Text(text)`.
+
+```go
+func ChatPacket(channel uint8, admin bool, text string) []byte {
+	ops := [...]Opcode{ChatNormal, ChatWorld, ChatGuild, ChatParty}
+	admins := [...]Opcode{ChatNormalAdmin, ChatWorldAdmin, 0xF104, 0xF105}
+	var op Opcode
+	switch {
+	case channel == ChannelRaid:
+		op = ChatRaid
+	case channel == ChannelArea:
+		op = ChatMap
+	case channel == ChannelShout:
+		op = ChatShout
+	case admin && int(channel) < len(admins):
+		op = admins[channel]
+	case !admin && int(channel) < len(ops):
+		op = ops[channel]
+	default:
+		return nil
+	}
+	w := NewWriter(op)
+	w.Text(text)
+	return w.Bytes()
+}
+```
+
+</details>
+
 <details><summary>DecodeChatByID — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L382)
+[Source definition](../../internal/proto/world.go#L388)
 
 **Field operations in source order** — `r.U32()` → `r.Text()`.
 
@@ -944,9 +977,9 @@ case packet.ChatShout:
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:76</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:79</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L76)
+[Source branch](../../server/internal/world/dispatch.go#L79)
 
 ```go
 case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin, packet.ChatWorldAdmin,
@@ -956,9 +989,9 @@ case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -985,9 +1018,9 @@ case proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin:
 
 </details>
 
-<details><summary>chatEntry — internal/app/chat.go:345</summary>
+<details><summary>chatEntry — internal/app/chat.go:371</summary>
 
-[Source branch](../../internal/app/chat.go#L345)
+[Source branch](../../internal/app/chat.go#L371)
 
 ```go
 case proto.ChatShout, proto.ChatWorldShout:
@@ -1004,11 +1037,11 @@ The GX client understands the legacy world shout delivery. The world recognizes 
 
 Declarations: [packet.ChatWorldShout](../../server/internal/packet/packet.go#L195), [proto.ChatWorldShout](../../internal/proto/opcodes.go#L182).
 
-**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L90), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L76)
+**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L90), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L79)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L36), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L345)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L36), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L371)
 
 ### Wire layouts and validation
 
@@ -1016,7 +1049,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>DecodeChatByName — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L389)
+[Source definition](../../internal/proto/world.go#L395)
 
 **Field operations in source order** — `r.Fixed(21)` → `r.Text()`.
 
@@ -1056,9 +1089,9 @@ case packet.ChatWorldShout:
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:76</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:79</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L76)
+[Source branch](../../server/internal/world/dispatch.go#L79)
 
 ```go
 case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin, packet.ChatWorldAdmin,
@@ -1068,9 +1101,9 @@ case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -1098,9 +1131,9 @@ case proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatWorldShout, prot
 
 </details>
 
-<details><summary>chatEntry — internal/app/chat.go:345</summary>
+<details><summary>chatEntry — internal/app/chat.go:371</summary>
 
-[Source branch](../../internal/app/chat.go#L345)
+[Source branch](../../internal/app/chat.go#L371)
 
 ```go
 case proto.ChatShout, proto.ChatWorldShout:
@@ -1121,7 +1154,7 @@ Declarations: [proto.MobSpeechText](../../internal/proto/mob_speech.go#L6).
 
 **S→C serializers:** [buildMobAIMessage (server/internal/world/mob_ai_speech.go)](../../server/internal/world/mob_ai_speech.go#L26)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L13), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L88)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L13), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L88)
 
 ### Wire layouts and validation
 
@@ -1202,9 +1235,9 @@ type MobSpeech struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -1254,7 +1287,7 @@ Declarations: [proto.MobSpeechIndex](../../internal/proto/mob_speech.go#L7).
 
 **S→C serializers:** [buildMobAIMessage (server/internal/world/mob_ai_speech.go)](../../server/internal/world/mob_ai_speech.go#L26)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L13), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L92)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L13), [confirmedSystemChat (internal/app/system_chat.go)](../../internal/app/system_chat.go#L92)
 
 ### Wire layouts and validation
 
@@ -1335,9 +1368,9 @@ type MobSpeech struct {
 
 ### Dispatch and client processing
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -1381,11 +1414,11 @@ Routes area chat to players on the speaker's map, subject to faction filtering. 
 
 Declarations: [packet.ChatMap](../../server/internal/packet/packet.go#L146), [proto.ChatMap](../../internal/proto/opcodes.go#L130).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L76)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L79)
 
 **S→C serializers:** [buildChatByName (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L163)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L36), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L347)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L36), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L373)
 
 ### Wire layouts and validation
 
@@ -1412,9 +1445,42 @@ func buildChatByName(op packet.Opcode, sender, message string) []byte {
 
 </details>
 
+<details><summary>ChatPacket — internal/proto/world.go</summary>
+
+[Source definition](../../internal/proto/world.go#L111)
+
+**Field operations in source order** — `w.Text(text)`.
+
+```go
+func ChatPacket(channel uint8, admin bool, text string) []byte {
+	ops := [...]Opcode{ChatNormal, ChatWorld, ChatGuild, ChatParty}
+	admins := [...]Opcode{ChatNormalAdmin, ChatWorldAdmin, 0xF104, 0xF105}
+	var op Opcode
+	switch {
+	case channel == ChannelRaid:
+		op = ChatRaid
+	case channel == ChannelArea:
+		op = ChatMap
+	case channel == ChannelShout:
+		op = ChatShout
+	case admin && int(channel) < len(admins):
+		op = admins[channel]
+	case !admin && int(channel) < len(ops):
+		op = ops[channel]
+	default:
+		return nil
+	}
+	w := NewWriter(op)
+	w.Text(text)
+	return w.Bytes()
+}
+```
+
+</details>
+
 <details><summary>DecodeChatByName — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L389)
+[Source definition](../../internal/proto/world.go#L395)
 
 **Field operations in source order** — `r.Fixed(21)` → `r.Text()`.
 
@@ -1441,9 +1507,9 @@ type Chat struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:76</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:79</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L76)
+[Source branch](../../server/internal/world/dispatch.go#L79)
 
 ```go
 case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin, packet.ChatWorldAdmin,
@@ -1453,9 +1519,9 @@ case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -1483,9 +1549,9 @@ case proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatWorldShout, prot
 
 </details>
 
-<details><summary>chatEntry — internal/app/chat.go:347</summary>
+<details><summary>chatEntry — internal/app/chat.go:373</summary>
 
-[Source branch](../../internal/app/chat.go#L347)
+[Source branch](../../internal/app/chat.go#L373)
 
 ```go
 case proto.ChatMap:
@@ -1505,11 +1571,11 @@ Declarations: [packet.ChatRaid](../../server/internal/packet/packet.go#L147), [p
 
 Source notes: raid leader/sub-leader notice, shown as "[Union] <text>"
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L158)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L161)
 
 **S→C serializers:** [buildChatByID (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L152)
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L20), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L129)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L20), [applyWorldPacket (internal/app/world_packets.go)](../../internal/app/world_packets.go#L169)
 
 ### Wire layouts and validation
 
@@ -1534,7 +1600,7 @@ func buildChatByID(op packet.Opcode, senderID uint32, message string) []byte {
 
 <details><summary>ChatPacket — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L109)
+[Source definition](../../internal/proto/world.go#L111)
 
 **Field operations in source order** — `w.Text(text)`.
 
@@ -1567,7 +1633,7 @@ func ChatPacket(channel uint8, admin bool, text string) []byte {
 
 <details><summary>DecodeChatByID — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L382)
+[Source definition](../../internal/proto/world.go#L388)
 
 **Field operations in source order** — `r.U32()` → `r.Text()`.
 
@@ -1594,9 +1660,9 @@ type Chat struct {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:158</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:161</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L158)
+[Source branch](../../server/internal/world/dispatch.go#L161)
 
 ```go
 case packet.ChatRaid:
@@ -1609,9 +1675,9 @@ case packet.ChatRaid:
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -1636,9 +1702,9 @@ case proto.ChatRaid:
 
 </details>
 
-<details><summary>applyWorldPacket — internal/app/world_packets.go:129</summary>
+<details><summary>applyWorldPacket — internal/app/world_packets.go:169</summary>
 
-[Source branch](../../internal/app/world_packets.go#L129)
+[Source branch](../../internal/app/world_packets.go#L169)
 
 ```go
 if ev.Op == proto.ChatRaid {
@@ -1657,11 +1723,11 @@ Accepts legacy privileged normal chat only from a GM account. The world forwards
 
 Declarations: [packet.ChatNormalAdmin](../../server/internal/packet/packet.go#L216), [proto.ChatNormalAdmin](../../internal/proto/opcodes.go#L203).
 
-**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L77), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L76)
+**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L77), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L79)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L27), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L350)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L27), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L376)
 
 ### Wire layouts and validation
 
@@ -1669,7 +1735,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>DecodeChatByID — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L382)
+[Source definition](../../internal/proto/world.go#L388)
 
 **Field operations in source order** — `r.U32()` → `r.Text()`.
 
@@ -1708,9 +1774,9 @@ case packet.ChatNormal, packet.ChatNormalAdmin:
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:76</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:79</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L76)
+[Source branch](../../server/internal/world/dispatch.go#L79)
 
 ```go
 case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin, packet.ChatWorldAdmin,
@@ -1720,9 +1786,9 @@ case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -1749,9 +1815,9 @@ case proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin:
 
 </details>
 
-<details><summary>chatEntry — internal/app/chat.go:350</summary>
+<details><summary>chatEntry — internal/app/chat.go:376</summary>
 
-[Source branch](../../internal/app/chat.go#L350)
+[Source branch](../../internal/app/chat.go#L376)
 
 ```go
 case proto.ChatNormalAdmin:
@@ -1768,11 +1834,11 @@ Accepts legacy privileged world chat only from a GM account. The world forwards 
 
 Declarations: [packet.ChatWorldAdmin](../../server/internal/packet/packet.go#L217), [proto.ChatWorldAdmin](../../internal/proto/opcodes.go#L204).
 
-**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L80), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L76)
+**C→S receive adapters:** [handlePublicChat (server/internal/world/chat.go)](../../server/internal/world/chat.go#L80), [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L79)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
-**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1313), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L36), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L352)
+**Client receive paths:** [Apply (internal/game/state.go)](../../internal/game/state.go#L1327), [applyChatPacket (internal/game/state_chat_packets.go)](../../internal/game/state_chat_packets.go#L36), [chatEntry (internal/app/chat.go)](../../internal/app/chat.go#L378)
 
 ### Wire layouts and validation
 
@@ -1780,7 +1846,7 @@ These are the exact source serializers/decoders. Parameter names and assignments
 
 <details><summary>DecodeChatByName — internal/proto/world.go</summary>
 
-[Source definition](../../internal/proto/world.go#L389)
+[Source definition](../../internal/proto/world.go#L395)
 
 **Field operations in source order** — `r.Fixed(21)` → `r.Text()`.
 
@@ -1819,9 +1885,9 @@ case packet.ChatWorld, packet.ChatWorldAdmin:
 
 </details>
 
-<details><summary>dispatch — server/internal/world/dispatch.go:76</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:79</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L76)
+[Source branch](../../server/internal/world/dispatch.go#L79)
 
 ```go
 case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin, packet.ChatWorldAdmin,
@@ -1831,9 +1897,9 @@ case packet.ChatNormal, packet.ChatWorld, packet.ChatMap, packet.ChatNormalAdmin
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:1313</summary>
+<details><summary>Apply — internal/game/state.go:1327</summary>
 
-[Source branch](../../internal/game/state.go#L1313)
+[Source branch](../../internal/game/state.go#L1327)
 
 ```go
 case proto.MobSpeechText, proto.MobSpeechIndex, proto.ChatNormal, proto.ChatParty, proto.ChatShout, proto.ChatNormalAdmin, proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatRaid, proto.ChatWorldShout, proto.ChatWorldAdmin, proto.ChatWhisper, proto.ChatError:
@@ -1861,9 +1927,9 @@ case proto.ChatWorld, proto.ChatGuild, proto.ChatMap, proto.ChatWorldShout, prot
 
 </details>
 
-<details><summary>chatEntry — internal/app/chat.go:352</summary>
+<details><summary>chatEntry — internal/app/chat.go:378</summary>
 
-[Source branch](../../internal/app/chat.go#L352)
+[Source branch](../../internal/app/chat.go#L378)
 
 ```go
 case proto.ChatWorldAdmin:

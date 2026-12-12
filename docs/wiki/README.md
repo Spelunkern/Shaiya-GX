@@ -38,8 +38,6 @@ These pages follow the current development branch. See the [binary update instru
 
 - [Mounts](mounts.md): single/two-seat riding, native effects/audio, jumping,
   invitations, server boarding range and shared racial bones.ini.
-- [Fall damage](fall-damage.md): enabled by default, reduced curve, safe jumps,
-  server-owned landings and loss-free environmental death.
 
 
 - [Goddess blessing](goddess-blessing.md): faction counters, original tier effects,

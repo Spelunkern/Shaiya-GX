@@ -188,9 +188,9 @@ func (s *Session) handleGMCommand(text string) bool {
 		s.movement.budgetAt, s.movement.credit = time.Now(), 0
 		s.movement.speedCorrectionPending = false
 		if s.gmTurbo {
-			s.gmReply("GM: turbo enabled. Fall damage disabled. Server speed limits disabled.")
+			s.gmReply("GM: turbo enabled. Server speed limits disabled.")
 		} else {
-			s.gmReply("GM: turbo disabled. Fall damage follows server settings. Server speed limits restored.")
+			s.gmReply("GM: turbo disabled. Server speed limits restored.")
 		}
 	case "/amove", "/asummon":
 		if len(args) != 1 {

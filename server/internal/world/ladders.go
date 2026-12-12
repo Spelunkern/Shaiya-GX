@@ -78,7 +78,6 @@ func (s *Session) handleLadder(p []byte) {
 		}
 		m.ladder.Active = false
 		m.motion = 0
-		m.fallPeak = m.pos[1]
 		s.notifyLadder()
 		return
 	}

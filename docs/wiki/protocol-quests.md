@@ -31,7 +31,7 @@ Declarations: [packet.QuestList](../../server/internal/packet/packet.go#L134), [
 
 **S→C serializers:** [questListPackets (server/internal/world/quests.go)](../../server/internal/world/quests.go#L254)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L11), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L112)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L662), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L11), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L112)
 
 ### Wire layouts and validation
 
@@ -128,9 +128,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:652</summary>
+<details><summary>Apply — internal/game/state.go:662</summary>
 
-[Source branch](../../internal/game/state.go#L652)
+[Source branch](../../internal/game/state.go#L662)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
@@ -186,11 +186,11 @@ Requests quest acceptance and reports the start of the quest.
 
 Declarations: [packet.QuestStart](../../server/internal/packet/packet.go#L135), [proto.QuestStart](../../internal/proto/opcodes.go#L119).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L111)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L114)
 
 **S→C serializers:** [startQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L446)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L33), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L122)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L662), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L33), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L122)
 
 ### Wire layouts and validation
 
@@ -378,9 +378,9 @@ func (s *Session) handleQuestStart(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:111</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:114</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L111)
+[Source branch](../../server/internal/world/dispatch.go#L114)
 
 ```go
 case packet.QuestStart, packet.QuestStartAlt:
@@ -403,9 +403,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:652</summary>
+<details><summary>Apply — internal/game/state.go:662</summary>
 
-[Source branch](../../internal/game/state.go#L652)
+[Source branch](../../internal/game/state.go#L662)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
@@ -445,6 +445,9 @@ case proto.QuestStart:
 			}
 			a.questStartedAt[id] = time.Now()
 			delete(a.questSnapshotAt, id)
+			if a.wv != nil {
+				a.playUISound("bgm_quest01.wav") // 0x575bc0
+			}
 			if a.msg.Get(219) != "" {
 				a.systemMessage(3, 219, nil)
 			} else {
@@ -463,11 +466,11 @@ Requests quest completion and returns the outcome.
 
 Declarations: [packet.QuestEnd](../../server/internal/packet/packet.go#L136), [proto.QuestEnd](../../internal/proto/opcodes.go#L120).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L113)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L116)
 
 **S→C serializers:** [completeQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L618), [awardQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L720)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L60), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L150)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L662), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L60), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L153)
 
 ### Wire layouts and validation
 
@@ -726,9 +729,9 @@ func (s *Session) handleQuestEnd(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:113</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:116</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L113)
+[Source branch](../../server/internal/world/dispatch.go#L116)
 
 ```go
 case packet.QuestEnd:
@@ -751,9 +754,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:652</summary>
+<details><summary>Apply — internal/game/state.go:662</summary>
 
-[Source branch](../../internal/game/state.go#L652)
+[Source branch](../../internal/game/state.go#L662)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
@@ -781,9 +784,9 @@ case proto.QuestEnd:
 
 </details>
 
-<details><summary>confirmedQuest — internal/app/quests.go:150</summary>
+<details><summary>confirmedQuest — internal/app/quests.go:153</summary>
 
-[Source branch](../../internal/app/quests.go#L150)
+[Source branch](../../internal/app/quests.go#L153)
 
 ```go
 case proto.QuestEnd:
@@ -857,7 +860,7 @@ Accepts the alternate quest-start request form.
 
 Declarations: [packet.QuestStartAlt](../../server/internal/packet/packet.go#L137), [proto.QuestStartAlt](../../internal/proto/opcodes.go#L121).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L111)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L114)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -922,9 +925,9 @@ func (s *Session) handleQuestStart(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:111</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:114</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L111)
+[Source branch](../../server/internal/world/dispatch.go#L114)
 
 ```go
 case packet.QuestStart, packet.QuestStartAlt:
@@ -945,7 +948,7 @@ Declarations: [packet.QuestCounter](../../server/internal/packet/packet.go#L138)
 
 **S→C serializers:** [bumpQuestCounter (server/internal/world/quests.go)](../../server/internal/world/quests.go#L832), [questKillCount (server/internal/world/quests.go)](../../server/internal/world/quests.go#L851)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L42), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L140)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L662), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L42), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L143)
 
 ### Wire layouts and validation
 
@@ -1081,9 +1084,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:652</summary>
+<details><summary>Apply — internal/game/state.go:662</summary>
 
-[Source branch](../../internal/game/state.go#L652)
+[Source branch](../../internal/game/state.go#L662)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
@@ -1113,9 +1116,9 @@ case proto.QuestCounter:
 
 </details>
 
-<details><summary>confirmedQuest — internal/app/quests.go:140</summary>
+<details><summary>confirmedQuest — internal/app/quests.go:143</summary>
 
-[Source branch](../../internal/app/quests.go#L140)
+[Source branch](../../internal/app/quests.go#L143)
 
 ```go
 case proto.QuestCounter:
@@ -1139,7 +1142,7 @@ Declarations: [packet.QuestFinishedList](../../server/internal/packet/packet.go#
 
 **S→C serializers:** [questListPackets (server/internal/world/quests.go)](../../server/internal/world/quests.go#L254)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L22)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L662), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L22)
 
 ### Wire layouts and validation
 
@@ -1231,9 +1234,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:652</summary>
+<details><summary>Apply — internal/game/state.go:662</summary>
 
-[Source branch](../../internal/game/state.go#L652)
+[Source branch](../../internal/game/state.go#L662)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
@@ -1270,11 +1273,11 @@ Requests selection of a quest reward option and handles the corresponding result
 
 Declarations: [packet.QuestChoose](../../server/internal/packet/packet.go#L139), [proto.QuestChoose](../../internal/proto/opcodes.go#L123).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L115)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L118)
 
 **S→C serializers:** [completeQuest (server/internal/world/quests.go)](../../server/internal/world/quests.go#L618)
 
-**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L652), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L54), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L145)
+**Client receive paths:** [questMapStateChanged (internal/game/quest_map.go)](../../internal/game/quest_map.go#L13), [Apply (internal/game/state.go)](../../internal/game/state.go#L662), [applyQuestsPacket (internal/game/state_quests_packets.go)](../../internal/game/state_quests_packets.go#L54), [confirmedQuest (internal/app/quests.go)](../../internal/app/quests.go#L148)
 
 ### Wire layouts and validation
 
@@ -1424,9 +1427,9 @@ func (s *Session) handleQuestChoose(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:115</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:118</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L115)
+[Source branch](../../server/internal/world/dispatch.go#L118)
 
 ```go
 case packet.QuestChoose:
@@ -1449,9 +1452,9 @@ case proto.CharacterList, proto.CharacterDetails, proto.LevelUpSelf, proto.Chara
 
 </details>
 
-<details><summary>Apply — internal/game/state.go:652</summary>
+<details><summary>Apply — internal/game/state.go:662</summary>
 
-[Source branch](../../internal/game/state.go#L652)
+[Source branch](../../internal/game/state.go#L662)
 
 ```go
 case proto.QuestList, proto.QuestFinishedList, proto.QuestStart, proto.QuestCounter, proto.QuestChoose, proto.QuestEnd:
@@ -1475,9 +1478,9 @@ case proto.QuestChoose:
 
 </details>
 
-<details><summary>confirmedQuest — internal/app/quests.go:145</summary>
+<details><summary>confirmedQuest — internal/app/quests.go:148</summary>
 
-[Source branch](../../internal/app/quests.go#L145)
+[Source branch](../../internal/app/quests.go#L148)
 
 ```go
 case proto.QuestChoose:
@@ -1497,7 +1500,7 @@ Requests abandonment of an active quest.
 
 Declarations: [packet.QuestAbandon](../../server/internal/packet/packet.go#L140), [proto.QuestAbandon](../../internal/proto/opcodes.go#L124).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L117)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L120)
 
 **S→C serializers:** no direct mapping found; inspect source before assuming support or direction.
 
@@ -1541,9 +1544,9 @@ func (s *Session) handleQuestAbandon(p []byte) {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:117</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:120</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L117)
+[Source branch](../../server/internal/world/dispatch.go#L120)
 
 ```go
 case packet.QuestAbandon:

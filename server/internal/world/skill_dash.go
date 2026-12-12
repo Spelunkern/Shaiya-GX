@@ -73,7 +73,6 @@ func (s *Session) tickStinger() bool {
 		m := &s.movement
 		m.dashFrom, m.dashTo, m.dashUntil = mapgeometry.Position(d.From), next, time.Now().Add(2*time.Second)
 		m.packetAt = time.Now()
-		m.fallPeak = next[1]
 		s.sendToViewers(buildCharacterMove(s.char, 0, s.movement.direction), "Stinger complete")
 	}
 	return true

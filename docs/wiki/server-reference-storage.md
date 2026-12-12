@@ -10,6 +10,8 @@ Every production Go file is listed, including OS-specific alternatives. Signatur
 
 All authoritative SQLite access, definitions, migrations, guarded economy transactions and crash/session ownership.
 
+Tests: [account_session_test.go](../../server/internal/db/account_session_test.go), [auction_test.go](../../server/internal/db/auction_test.go), [cash_test.go](../../server/internal/db/cash_test.go), [character_creation_test.go](../../server/internal/db/character_creation_test.go), [chars_integration_test.go](../../server/internal/db/chars_integration_test.go), [consumable_links_test.go](../../server/internal/db/consumable_links_test.go), [defs_integration_test.go](../../server/internal/db/defs_integration_test.go), [economy_atomic_test.go](../../server/internal/db/economy_atomic_test.go), [gm_test.go](../../server/internal/db/gm_test.go), [group_write_test.go](../../server/internal/db/group_write_test.go), [isolation_test.go](../../server/internal/db/isolation_test.go), [keeps_test.go](../../server/internal/db/keeps_test.go), [legacy_backup_test.go](../../server/internal/db/legacy_backup_test.go), [mall_transaction_test.go](../../server/internal/db/mall_transaction_test.go), [migrations_test.go](../../server/internal/db/migrations_test.go), [mob_quest_test.go](../../server/internal/db/mob_quest_test.go), [production_integration_test.go](../../server/internal/db/production_integration_test.go), [quest_start_atomic_test.go](../../server/internal/db/quest_start_atomic_test.go), [skill_cleanup_test.go](../../server/internal/db/skill_cleanup_test.go), [snapshot_atomic_test.go](../../server/internal/db/snapshot_atomic_test.go), [social_test.go](../../server/internal/db/social_test.go), [sqlite_test.go](../../server/internal/db/sqlite_test.go).
+
 ### account.go
 
 [server/internal/db/account.go](../../server/internal/db/account.go#L1)
@@ -141,34 +143,34 @@ type AuctionClaim struct {
 
 [server/internal/db/chars.go](../../server/internal/db/chars.go#L1)
 
-Direct GX dependencies: `server/internal/config`.
+Direct GX dependencies: `internal/proto`, `server/internal/config`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`Character`](../../server/internal/db/chars.go#L16)<br>`type Character` | Character mirrors PS_GameData.dbo.Chars. CurrentHP/MP/SP are base values (see world.CharacterStats); Chars.HP/MP/SP store them. |
-| [`NewCharacter`](../../server/internal/db/chars.go#L41)<br>`type NewCharacter` | NewCharacter is a character to create: the client's request plus the starting stats, pools and position the world server derives for it. |
-| [`DeleteWindow`](../../server/internal/db/chars.go#L51)<br>`const DeleteWindow = 2 * time.Hour` | DeleteWindow is how long a deleted character stays restorable. |
+| [`Character`](../../server/internal/db/chars.go#L17)<br>`type Character` | Character mirrors PS_GameData.dbo.Chars. CurrentHP/MP/SP are base values (see world.CharacterStats); Chars.HP/MP/SP store them. |
+| [`NewCharacter`](../../server/internal/db/chars.go#L42)<br>`type NewCharacter` | NewCharacter is a character to create: the client's request plus the starting stats, pools and position the world server derives for it. |
+| [`DeleteWindow`](../../server/internal/db/chars.go#L52)<br>`const DeleteWindow = 2 * time.Hour` | DeleteWindow is how long a deleted character stays restorable. |
 | [`MoneyCap`](../../server/internal/db/chars.go#L55)<br>`const MoneyCap = proto.MoneyCap` | MoneyCap is the maximum character gold balance. |
-| [`BaseStatCap`](../../server/internal/db/chars.go#L58)<br>`const BaseStatCap = 32000` | BaseStatCap is the configured character base-stat limit, within the signed smallint character columns and SaveCharacter parameters. |
-| [`u16`](../../server/internal/db/chars.go#L60)<br>`func u16(v int64) uint16` | See the source definition and the subsystem ownership contract. |
-| [`CharactersForAccount`](../../server/internal/db/chars.go#L64)<br>`func CharactersForAccount(userUID uint32) ([]Character, error)` | CharactersForAccount lists live characters (usp_Read_Chars_R) plus those deleted within DeleteWindow, flagged PendingDelete. |
-| [`CharacterDetail`](../../server/internal/db/chars.go#L143)<br>`func CharacterDetail(userUID, charID uint32) (Character, error)` | CharacterDetail loads a playable character with usp_Read_Chars_Detail2_R (which also stamps JoinDate). It returns ErrNotFound unless the character belongs to userUID and is not deleted. |
-| [`readCharacterDetail`](../../server/internal/db/chars.go#L164)<br>`func readCharacterDetail(userUID, charID uint32) (Character, error)` | See the source definition and the subsystem ownership contract. |
-| [`CharacterIDInSlot`](../../server/internal/db/chars.go#L212)<br>`func CharacterIDInSlot(userUID uint32, slot uint8) (uint32, bool, error)` | CharacterIDInSlot runs usp_Read_CharSlots_R. |
-| [`NameTaken`](../../server/internal/db/chars.go#L230)<br>`func NameTaken(name string) (bool, error)` | NameTaken reports whether a live character, or one deleted within the restore window, already uses name. |
-| [`CreateCharacter`](../../server/internal/db/chars.go#L247)<br>`func CreateCharacter(account Account, nc NewCharacter) (uint32, error)` | CreateCharacter runs usp_Create_Char_R. The procedure itself rejects duplicate names (return -2) and fixes SkillPoint at 5. The parameters mirror the original CUser::ProcessCharacterCreate: level 1, no stat or skill points, Vg 200. |
-| [`CreateCharacterWithItems`](../../server/internal/db/chars.go#L253)<br>`func CreateCharacterWithItems(account Account, nc NewCharacter, items []Item) (uint32, error)` | CreateCharacterWithItems commits the character and initial inventory together. Slot/name validation is repeated under the writer lock, not trusted to callers. |
-| [`DeleteCharacter`](../../server/internal/db/chars.go#L310)<br>`func DeleteCharacter(userUID, charID uint32) (bool, error)` | DeleteCharacter runs usp_Delete_Char_E for a live character owned by userUID (Del=1, DeleteDate, guild membership removed). |
-| [`RestoreCharacter`](../../server/internal/db/chars.go#L342)<br>`func RestoreCharacter(userUID, charID uint32) (bool, error)` | RestoreCharacter undoes a deletion within DeleteWindow. The EP4.5 procedures have no restore; this is the inverse of usp_Delete_Char_E's Chars update. |
-| [`EnableRename`](../../server/internal/db/chars.go#L364)<br>`func EnableRename(charID uint32) error` | EnableRename runs Usp_Save_Char_EnableRename_E (name-change stone). |
-| [`RenameCharacter`](../../server/internal/db/chars.go#L370)<br>`func RenameCharacter(userUID, charID uint32, oldName, newName string) (bool, error)` | RenameCharacter commits a pending rename with usp_Update_Char_Rename and consumes one RenameCnt. |
-| [`MapForSave`](../../server/internal/db/chars.go#L414)<br>`var MapForSave` | MapForSave maps a world zone to the map stored in Chars.Map (the world replaces it so instanced zones save their real map). |
-| [`SaveCharacter`](../../server/internal/db/chars.go#L418)<br>`func SaveCharacter(ch *Character) error` | SaveCharacter persists level, points, stats, HP/MP/SP, position, exp, money and kill counters with usp_Save_Char_Info_E. |
-| [`writeCharacter`](../../server/internal/db/chars.go#L431)<br>`func writeCharacter(c context.Context, executor sqlExecutor, ch *Character) (sql.Result, error)` | See the source definition and the subsystem ownership contract. |
-| [`SaveAppearance`](../../server/internal/db/chars.go#L455)<br>`func SaveAppearance(charID uint32, hair, face, size, sex uint8) error` | SaveAppearance runs usp_Save_Char_BodyChg_E. |
-| [`CharacterByName`](../../server/internal/db/chars.go#L463)<br>`func CharacterByName(name string) (charID, userUID uint32, found bool, err error)` | CharacterByName finds a live character's account and id by name. |
-| [`CharacterByID`](../../server/internal/db/chars.go#L480)<br>`func CharacterByID(charID uint32) (Character, error)` | CharacterByID loads any live character regardless of account (used to credit an offline caster). |
-| [`execSQL`](../../server/internal/db/chars.go#L498)<br>`func execSQL(database, name string, args ...any) error` | See the source definition and the subsystem ownership contract. |
+| [`BaseStatCap`](../../server/internal/db/chars.go#L59)<br>`const BaseStatCap = 32000` | BaseStatCap is the configured character base-stat limit, within the signed smallint character columns and SaveCharacter parameters. |
+| [`u16`](../../server/internal/db/chars.go#L61)<br>`func u16(v int64) uint16` | See the source definition and the subsystem ownership contract. |
+| [`CharactersForAccount`](../../server/internal/db/chars.go#L65)<br>`func CharactersForAccount(userUID uint32) ([]Character, error)` | CharactersForAccount lists live characters (usp_Read_Chars_R) plus those deleted within DeleteWindow, flagged PendingDelete. |
+| [`CharacterDetail`](../../server/internal/db/chars.go#L144)<br>`func CharacterDetail(userUID, charID uint32) (Character, error)` | CharacterDetail loads a playable character with usp_Read_Chars_Detail2_R (which also stamps JoinDate). It returns ErrNotFound unless the character belongs to userUID and is not deleted. |
+| [`readCharacterDetail`](../../server/internal/db/chars.go#L165)<br>`func readCharacterDetail(userUID, charID uint32) (Character, error)` | See the source definition and the subsystem ownership contract. |
+| [`CharacterIDInSlot`](../../server/internal/db/chars.go#L213)<br>`func CharacterIDInSlot(userUID uint32, slot uint8) (uint32, bool, error)` | CharacterIDInSlot runs usp_Read_CharSlots_R. |
+| [`NameTaken`](../../server/internal/db/chars.go#L231)<br>`func NameTaken(name string) (bool, error)` | NameTaken reports whether a live character, or one deleted within the restore window, already uses name. |
+| [`CreateCharacter`](../../server/internal/db/chars.go#L248)<br>`func CreateCharacter(account Account, nc NewCharacter) (uint32, error)` | CreateCharacter runs usp_Create_Char_R. The procedure itself rejects duplicate names (return -2) and fixes SkillPoint at 5. The parameters mirror the original CUser::ProcessCharacterCreate: level 1, no stat or skill points, Vg 200. |
+| [`CreateCharacterWithItems`](../../server/internal/db/chars.go#L254)<br>`func CreateCharacterWithItems(account Account, nc NewCharacter, items []Item) (uint32, error)` | CreateCharacterWithItems commits the character and initial inventory together. Slot/name validation is repeated under the writer lock, not trusted to callers. |
+| [`DeleteCharacter`](../../server/internal/db/chars.go#L311)<br>`func DeleteCharacter(userUID, charID uint32) (bool, error)` | DeleteCharacter runs usp_Delete_Char_E for a live character owned by userUID (Del=1, DeleteDate, guild membership removed). |
+| [`RestoreCharacter`](../../server/internal/db/chars.go#L343)<br>`func RestoreCharacter(userUID, charID uint32) (bool, error)` | RestoreCharacter undoes a deletion within DeleteWindow. The EP4.5 procedures have no restore; this is the inverse of usp_Delete_Char_E's Chars update. |
+| [`EnableRename`](../../server/internal/db/chars.go#L365)<br>`func EnableRename(charID uint32) error` | EnableRename runs Usp_Save_Char_EnableRename_E (name-change stone). |
+| [`RenameCharacter`](../../server/internal/db/chars.go#L371)<br>`func RenameCharacter(userUID, charID uint32, oldName, newName string) (bool, error)` | RenameCharacter commits a pending rename with usp_Update_Char_Rename and consumes one RenameCnt. |
+| [`MapForSave`](../../server/internal/db/chars.go#L415)<br>`var MapForSave` | MapForSave maps a world zone to the map stored in Chars.Map (the world replaces it so instanced zones save their real map). |
+| [`SaveCharacter`](../../server/internal/db/chars.go#L419)<br>`func SaveCharacter(ch *Character) error` | SaveCharacter persists level, points, stats, HP/MP/SP, position, exp, money and kill counters with usp_Save_Char_Info_E. |
+| [`writeCharacter`](../../server/internal/db/chars.go#L432)<br>`func writeCharacter(c context.Context, executor sqlExecutor, ch *Character) (sql.Result, error)` | See the source definition and the subsystem ownership contract. |
+| [`SaveAppearance`](../../server/internal/db/chars.go#L456)<br>`func SaveAppearance(charID uint32, hair, face, size, sex uint8) error` | SaveAppearance runs usp_Save_Char_BodyChg_E. |
+| [`CharacterByName`](../../server/internal/db/chars.go#L464)<br>`func CharacterByName(name string) (charID, userUID uint32, found bool, err error)` | CharacterByName finds a live character's account and id by name. |
+| [`CharacterByID`](../../server/internal/db/chars.go#L481)<br>`func CharacterByID(charID uint32) (Character, error)` | CharacterByID loads any live character regardless of account (used to credit an offline caster). |
+| [`execSQL`](../../server/internal/db/chars.go#L499)<br>`func execSQL(database, name string, args ...any) error` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -282,44 +284,44 @@ Direct GX dependencies: `server/internal/config`, `server/internal/filelock`, `s
 
 [server/internal/db/defs.go](../../server/internal/db/defs.go#L1)
 
-Direct GX dependencies: `internal/element`, `internal/itemstack`, `internal/potential`.
+Direct GX dependencies: `internal/element`, `internal/itemstack`, `internal/itemtype`, `internal/potential`.
 
 | Declaration | Responsibility / source comment |
 |---|---|
-| [`ItemKey`](../../server/internal/db/defs.go#L17)<br>`type ItemKey` | See the source definition and the subsystem ownership contract. |
-| [`ItemDef`](../../server/internal/db/defs.go#L20)<br>`type ItemDef` | ItemDef is one PS_GameDefs.dbo.Items row. |
-| [`MaxStack`](../../server/internal/db/defs.go#L53)<br>`func (d *ItemDef) MaxStack() uint16` | MaxStack is the stack size (Items.Count, at least 1). |
-| [`SkillKey`](../../server/internal/db/defs.go#L55)<br>`type SkillKey` | See the source definition and the subsystem ownership contract. |
-| [`SkillDef`](../../server/internal/db/defs.go#L63)<br>`type SkillDef` | SkillDef is one PS_GameDefs.dbo.Skills row. ClassEligible is indexed by Chars.Job: Attackfighter, Defensefighter, Patrolrogue, Shootrogue, Attackmage, Defensemage. EP4.5 has three AbilityType/Value pairs. |
-| [`MobAttack`](../../server/internal/db/defs.go#L118)<br>`type MobAttack` | MobAttack is one of a mob's three attack slots (AttackTypeN..AttackokN). |
-| [`MobDef`](../../server/internal/db/defs.go#L129)<br>`type MobDef` | MobDef is the subset of PS_GameDefs.dbo.Mobs the world uses. |
-| [`MobDrop`](../../server/internal/db/defs.go#L162)<br>`type MobDrop` | See the source definition and the subsystem ownership contract. |
-| [`ProductItem`](../../server/internal/db/defs.go#L169)<br>`type ProductItem` | See the source definition and the subsystem ownership contract. |
-| [`Product`](../../server/internal/db/defs.go#L174)<br>`type Product` | See the source definition and the subsystem ownership contract. |
-| [`StatusKey`](../../server/internal/db/defs.go#L182)<br>`type StatusKey` | StatusKey indexes StatusDefs by level and job (Chars.Job). |
-| [`Status`](../../server/internal/db/defs.go#L188)<br>`type Status` | Status is a StatusDefs row: base max HP/SP/MP for a level and job. |
-| [`BaseItem`](../../server/internal/db/defs.go#L192)<br>`type BaseItem` | BaseItem is a BaseItemsDefs row: an item a new character of that family and job starts with, in inventory bag 1 at Slot. |
-| [`BaseItemKey`](../../server/internal/db/defs.go#L199)<br>`type BaseItemKey` | BaseItemKey indexes BaseItemsDefs by family (race) and job. |
-| [`Defs`](../../server/internal/db/defs.go#L202)<br>`type Defs` | Defs holds every PS_GameDefs table the world needs. |
-| [`defsOnce`](../../server/internal/db/defs.go#L218)<br>`var defsOnce sync.Once` | See the source definition and the subsystem ownership contract. |
-| [`defs`](../../server/internal/db/defs.go#L219)<br>`var defs *Defs` | See the source definition and the subsystem ownership contract. |
-| [`defsErr`](../../server/internal/db/defs.go#L220)<br>`var defsErr error` | See the source definition and the subsystem ownership contract. |
-| [`SetDefsForTest`](../../server/internal/db/defs.go#L224)<br>`func SetDefsForTest(d *Defs)` | SetDefsForTest installs definitions without a database (unit tests). |
-| [`ReloadDefsForTest`](../../server/internal/db/defs.go#L230)<br>`func ReloadDefsForTest() (*Defs, error)` | ReloadDefsForTest replaces test definitions with the database's again. |
-| [`Definitions`](../../server/internal/db/defs.go#L237)<br>`func Definitions() (*Defs, error)` | Definitions returns the cached definitions, loading them on first use. |
-| [`MustDefs`](../../server/internal/db/defs.go#L243)<br>`func MustDefs() *Defs` | MustDefs is for code paths that run only after a successful startup load. |
-| [`clampU8`](../../server/internal/db/defs.go#L251)<br>`func clampU8(v int64) uint8` | See the source definition and the subsystem ownership contract. |
-| [`clampU16`](../../server/internal/db/defs.go#L255)<br>`func clampU16(v int64) uint16` | See the source definition and the subsystem ownership contract. |
-| [`normalizeSkill`](../../server/internal/db/defs.go#L260)<br>`func normalizeSkill(s *SkillDef, defenceType, fixRange uint8, keep uint32, aggro uint16, need [15]uint8, shield uint8)` | normalizeSkill applies CGameData::LoadConstSkill's load-time rules. |
-| [`MobRespawnSeconds`](../../server/internal/db/defs.go#L306)<br>`func MobRespawnSeconds(special uint8) uint64` | MobRespawnSeconds maps Mobs.Attackspecial3 to the respawn delay. |
-| [`loadDefs`](../../server/internal/db/defs.go#L317)<br>`func loadDefs() (*Defs, error)` | See the source definition and the subsystem ownership contract. |
-| [`loadSkillCatalog`](../../server/internal/db/defs.go#L594)<br>`func loadSkillCatalog(ctx context.Context, pool *sql.DB, table, levelColumn string) (map[SkillKey]*SkillDef, error)` | See the source definition and the subsystem ownership contract. |
-| [`Item`](../../server/internal/db/defs.go#L652)<br>`func (d *Defs) Item(itemType, typeID uint8) *ItemDef` | Item returns the definition for (type, typeID), or nil. |
-| [`Skill`](../../server/internal/db/defs.go#L655)<br>`func (d *Defs) Skill(skillID uint16, level uint8) *SkillDef` | Skill returns the definition for (skillID, level), or nil. |
-| [`NPCSkillWireLevel`](../../server/internal/db/defs.go#L660)<br>`const NPCSkillWireLevel = 100` | NPCSkillWireLevel distinguishes NPC effects from player effects on the wire. |
-| [`NPCSkill`](../../server/internal/db/defs.go#L663)<br>`func (d *Defs) NPCSkill(skillID uint16) *SkillDef` | NPCSkill selects rank one from the independent NPC catalog. |
-| [`EffectSkill`](../../server/internal/db/defs.go#L668)<br>`func (d *Defs) EffectSkill(skillID uint16, wireLevel uint8) *SkillDef` | EffectSkill resolves a stored or transmitted effect's level discriminator. |
-| [`MobQuestItem`](../../server/internal/db/defs.go#L677)<br>`func MobQuestItem(index int32) ItemKey` | MobQuestItem decodes LoadConstMob's quest-only index. This is not the ordinary Type*1000+TypeID format. Native item IDs are truncated to a byte. |
+| [`ItemKey`](../../server/internal/db/defs.go#L18)<br>`type ItemKey` | See the source definition and the subsystem ownership contract. |
+| [`ItemDef`](../../server/internal/db/defs.go#L21)<br>`type ItemDef` | ItemDef is one PS_GameDefs.dbo.Items row. |
+| [`MaxStack`](../../server/internal/db/defs.go#L54)<br>`func (d *ItemDef) MaxStack() uint16` | MaxStack is the stack size (Items.Count, at least 1). |
+| [`SkillKey`](../../server/internal/db/defs.go#L56)<br>`type SkillKey` | See the source definition and the subsystem ownership contract. |
+| [`SkillDef`](../../server/internal/db/defs.go#L64)<br>`type SkillDef` | SkillDef is one PS_GameDefs.dbo.Skills row. ClassEligible is indexed by Chars.Job: Attackfighter, Defensefighter, Patrolrogue, Shootrogue, Attackmage, Defensemage. EP4.5 has three AbilityType/Value pairs. |
+| [`MobAttack`](../../server/internal/db/defs.go#L119)<br>`type MobAttack` | MobAttack is one of a mob's three attack slots (AttackTypeN..AttackokN). |
+| [`MobDef`](../../server/internal/db/defs.go#L130)<br>`type MobDef` | MobDef is the subset of PS_GameDefs.dbo.Mobs the world uses. |
+| [`MobDrop`](../../server/internal/db/defs.go#L163)<br>`type MobDrop` | See the source definition and the subsystem ownership contract. |
+| [`ProductItem`](../../server/internal/db/defs.go#L170)<br>`type ProductItem` | See the source definition and the subsystem ownership contract. |
+| [`Product`](../../server/internal/db/defs.go#L175)<br>`type Product` | See the source definition and the subsystem ownership contract. |
+| [`StatusKey`](../../server/internal/db/defs.go#L183)<br>`type StatusKey` | StatusKey indexes StatusDefs by level and job (Chars.Job). |
+| [`Status`](../../server/internal/db/defs.go#L189)<br>`type Status` | Status is a StatusDefs row: base max HP/SP/MP for a level and job. |
+| [`BaseItem`](../../server/internal/db/defs.go#L195)<br>`type BaseItem` | BaseItem is a BaseItemsDefs row: an item a new character of that family and job starts with. Placed rows carry their own Bag (0 equipped, 1-5 carried) and Slot; the others follow the native placement. Gems and CraftName are stored as written and checked against the item when the character is made. |
+| [`BaseItemKey`](../../server/internal/db/defs.go#L205)<br>`type BaseItemKey` | BaseItemKey indexes BaseItemsDefs by family (race) and job. |
+| [`Defs`](../../server/internal/db/defs.go#L208)<br>`type Defs` | Defs holds every PS_GameDefs table the world needs. |
+| [`defsOnce`](../../server/internal/db/defs.go#L224)<br>`var defsOnce sync.Once` | See the source definition and the subsystem ownership contract. |
+| [`defs`](../../server/internal/db/defs.go#L225)<br>`var defs *Defs` | See the source definition and the subsystem ownership contract. |
+| [`defsErr`](../../server/internal/db/defs.go#L226)<br>`var defsErr error` | See the source definition and the subsystem ownership contract. |
+| [`SetDefsForTest`](../../server/internal/db/defs.go#L230)<br>`func SetDefsForTest(d *Defs)` | SetDefsForTest installs definitions without a database (unit tests). |
+| [`ReloadDefsForTest`](../../server/internal/db/defs.go#L236)<br>`func ReloadDefsForTest() (*Defs, error)` | ReloadDefsForTest replaces test definitions with the database's again. |
+| [`Definitions`](../../server/internal/db/defs.go#L243)<br>`func Definitions() (*Defs, error)` | Definitions returns the cached definitions, loading them on first use. |
+| [`MustDefs`](../../server/internal/db/defs.go#L249)<br>`func MustDefs() *Defs` | MustDefs is for code paths that run only after a successful startup load. |
+| [`clampU8`](../../server/internal/db/defs.go#L257)<br>`func clampU8(v int64) uint8` | See the source definition and the subsystem ownership contract. |
+| [`clampU16`](../../server/internal/db/defs.go#L261)<br>`func clampU16(v int64) uint16` | See the source definition and the subsystem ownership contract. |
+| [`normalizeSkill`](../../server/internal/db/defs.go#L266)<br>`func normalizeSkill(s *SkillDef, defenceType, fixRange uint8, keep uint32, aggro uint16, need [15]uint8, shield uint8)` | normalizeSkill applies CGameData::LoadConstSkill's load-time rules. |
+| [`MobRespawnSeconds`](../../server/internal/db/defs.go#L312)<br>`func MobRespawnSeconds(special uint8) uint64` | MobRespawnSeconds maps Mobs.Attackspecial3 to the respawn delay. |
+| [`loadDefs`](../../server/internal/db/defs.go#L323)<br>`func loadDefs() (*Defs, error)` | See the source definition and the subsystem ownership contract. |
+| [`loadSkillCatalog`](../../server/internal/db/defs.go#L611)<br>`func loadSkillCatalog(ctx context.Context, pool *sql.DB, table, levelColumn string) (map[SkillKey]*SkillDef, error)` | See the source definition and the subsystem ownership contract. |
+| [`Item`](../../server/internal/db/defs.go#L669)<br>`func (d *Defs) Item(itemType, typeID uint8) *ItemDef` | Item returns the definition for (type, typeID), or nil. |
+| [`Skill`](../../server/internal/db/defs.go#L672)<br>`func (d *Defs) Skill(skillID uint16, level uint8) *SkillDef` | Skill returns the definition for (skillID, level), or nil. |
+| [`NPCSkillWireLevel`](../../server/internal/db/defs.go#L677)<br>`const NPCSkillWireLevel = 100` | NPCSkillWireLevel distinguishes NPC effects from player effects on the wire. |
+| [`NPCSkill`](../../server/internal/db/defs.go#L680)<br>`func (d *Defs) NPCSkill(skillID uint16) *SkillDef` | NPCSkill selects rank one from the independent NPC catalog. |
+| [`EffectSkill`](../../server/internal/db/defs.go#L685)<br>`func (d *Defs) EffectSkill(skillID uint16, wireLevel uint8) *SkillDef` | EffectSkill resolves a stored or transmitted effect's level discriminator. |
+| [`MobQuestItem`](../../server/internal/db/defs.go#L694)<br>`func MobQuestItem(index int32) ItemKey` | MobQuestItem decodes LoadConstMob's quest-only index. This is not the ordinary Type*1000+TypeID format. Native item IDs are truncated to a byte. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -356,7 +358,7 @@ type ItemDef struct {
 	Server                                 uint8
 	Count                                  uint16
 	ReqVg                                  int16 // linking hammer bonus points / extraction hammer success percent
-	ReqOg                                  uint8 // stItemInfo byOG: not storable in the guild bank
+	ReqOg                                  uint8 // stItemInfo byOG: 1 account bound, 2 character bound
 	ExpAbsorb                              uint8 // Items.Exp: damage absorbed while equipped
 }
 ```
@@ -398,8 +400,8 @@ type SkillDef struct {
 	// CGameData::LoadConstSkill (0x004bffe0) normalizes these on load.
 	Kind           uint8 // clamp(TypeAttack, 1, 3) - 1: 0 melee, 1 ranged, 2 magic
 	TypeEffect     uint8 // 0 passive, 1 attack, 2 heal, 3 debuff, 4 buff, ...
-	DamageType     uint8 // AttackDamage mode 0..5
-	TimeDamageType uint8 // TimeDamage mode 0, 3, 4, 5
+	DamageType     uint8 // AttackDamage mode 0..7
+	TimeDamageType uint8 // TimeDamage mode 0, 3, 4, 5, 12
 	TypeShow       uint8 // 0: not learnable
 	DamageSP       int32
 	DamageMP       int32
@@ -509,9 +511,12 @@ type Status struct{ HP, SP, MP uint32 }
 
 ```go
 type BaseItem struct {
-	Type, TypeID, Slot uint8
-	Count              uint16
-	Quality            uint16
+	Type, TypeID uint8
+	Count        uint16
+	Placed       bool
+	Bag, Slot    uint8
+	Gems         [6]uint8
+	CraftName    string
 }
 ```
 
@@ -895,13 +900,19 @@ Direct GX dependencies: `internal/blessingrules`, `internal/enchantrules`, `inte
 | [`pruneLegacyMigration`](../../server/internal/db/migrations.go#L37)<br>`var pruneLegacyMigration string` | See the source definition and the subsystem ownership contract. |
 | [`percentageSkillsMigration`](../../server/internal/db/migrations.go#L40)<br>`var percentageSkillsMigration string` | See the source definition and the subsystem ownership contract. |
 | [`restoreConsumablesMigration`](../../server/internal/db/migrations.go#L43)<br>`var restoreConsumablesMigration string` | See the source definition and the subsystem ownership contract. |
-| [`removeGrowthModesMigration`](../../server/internal/db/migrations.go#L46)<br>`var removeGrowthModesMigration string` | See the source definition and the subsystem ownership contract. |
-| [`consumableStacksMigration`](../../server/internal/db/migrations.go#L49)<br>`var consumableStacksMigration string` | See the source definition and the subsystem ownership contract. |
-| [`forgeHammersMigration`](../../server/internal/db/migrations.go#L52)<br>`var forgeHammersMigration string` | See the source definition and the subsystem ownership contract. |
-| [`classProgressionMigration`](../../server/internal/db/migrations.go#L55)<br>`var classProgressionMigration string` | See the source definition and the subsystem ownership contract. |
-| [`retireCosmeticItemsMigration`](../../server/internal/db/migrations.go#L58)<br>`var retireCosmeticItemsMigration string` | See the source definition and the subsystem ownership contract. |
-| [`migrations`](../../server/internal/db/migrations.go#L60)<br>`var migrations` | See the source definition and the subsystem ownership contract. |
-| [`migrate`](../../server/internal/db/migrations.go#L246)<br>`func migrate(ctx context.Context, pool *sql.DB, steps []migration) error` | Base user_version=1 remains compatible with the distributed development seed. GX migrations have their own transactional, checksummed ledger. |
+| [`reconcileConsumableSpellsMigration`](../../server/internal/db/migrations.go#L46)<br>`var reconcileConsumableSpellsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`removeGrowthModesMigration`](../../server/internal/db/migrations.go#L49)<br>`var removeGrowthModesMigration string` | See the source definition and the subsystem ownership contract. |
+| [`consumableStacksMigration`](../../server/internal/db/migrations.go#L52)<br>`var consumableStacksMigration string` | See the source definition and the subsystem ownership contract. |
+| [`forgeHammersMigration`](../../server/internal/db/migrations.go#L55)<br>`var forgeHammersMigration string` | See the source definition and the subsystem ownership contract. |
+| [`classProgressionMigration`](../../server/internal/db/migrations.go#L58)<br>`var classProgressionMigration string` | See the source definition and the subsystem ownership contract. |
+| [`retireCosmeticItemsMigration`](../../server/internal/db/migrations.go#L61)<br>`var retireCosmeticItemsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`starterItemsMigration`](../../server/internal/db/migrations.go#L64)<br>`var starterItemsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`enchantLevelMigration`](../../server/internal/db/migrations.go#L67)<br>`var enchantLevelMigration string` | See the source definition and the subsystem ownership contract. |
+| [`battlefieldRuneMigration`](../../server/internal/db/migrations.go#L70)<br>`var battlefieldRuneMigration string` | See the source definition and the subsystem ownership contract. |
+| [`ep5TestSkillsMigration`](../../server/internal/db/migrations.go#L73)<br>`var ep5TestSkillsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`retireEP5TestSkillsMigration`](../../server/internal/db/migrations.go#L76)<br>`var retireEP5TestSkillsMigration string` | See the source definition and the subsystem ownership contract. |
+| [`migrations`](../../server/internal/db/migrations.go#L78)<br>`var migrations` | See the source definition and the subsystem ownership contract. |
+| [`migrate`](../../server/internal/db/migrations.go#L293)<br>`func migrate(ctx context.Context, pool *sql.DB, steps []migration) error` | Base user_version=1 remains compatible with the distributed development seed. GX migrations have their own transactional, checksummed ledger. |
 
 <details><summary>Type definitions and owned fields</summary>
 
@@ -1049,8 +1060,9 @@ type AppliedBuff struct {
 | [`SocialCharacter`](../../server/internal/db/social.go#L65)<br>`func SocialCharacter(name string) (Character, error)` | See the source definition and the subsystem ownership contract. |
 | [`AddSocial`](../../server/internal/db/social.go#L76)<br>`func AddSocial(charID uint32, target Character, blocked bool) error` | See the source definition and the subsystem ownership contract. |
 | [`RemoveSocial`](../../server/internal/db/social.go#L109)<br>`func RemoveSocial(charID, target uint32, blocked bool) error` | See the source definition and the subsystem ownership contract. |
-| [`SocialMemo`](../../server/internal/db/social.go#L123)<br>`func SocialMemo(charID, target uint32, memo string, blocked bool) error` | See the source definition and the subsystem ownership contract. |
-| [`SocialBlocked`](../../server/internal/db/social.go#L137)<br>`func SocialBlocked(charID, sender uint32) bool` | See the source definition and the subsystem ownership contract. |
+| [`RemoveFriends`](../../server/internal/db/social.go#L125)<br>`func RemoveFriends(a, b uint32) (bool, error)` | RemoveFriends ends a friendship on both lists, as accepting it added both. |
+| [`SocialMemo`](../../server/internal/db/social.go#L154)<br>`func SocialMemo(charID, target uint32, memo string, blocked bool) error` | See the source definition and the subsystem ownership contract. |
+| [`SocialBlocked`](../../server/internal/db/social.go#L168)<br>`func SocialBlocked(charID, sender uint32) bool` | See the source definition and the subsystem ownership contract. |
 
 <details><summary>Type definitions and owned fields</summary>
 

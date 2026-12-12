@@ -114,20 +114,6 @@ func (a *App) confirmedSystemChat(p []byte, previousMoney uint32) {
 		a.systemMessage(1, 8, map[string]string{"t": s.LastKillNotice}) // red: "Killed <t>"
 	case proto.GXAPCardCredit:
 		a.systemMessage(4, 12385, map[string]string{"v": number(s.LastAPCardCredit)})
-	case proto.GXDrowningDamage:
-		r := s.LastDrowningDamage
-		if r.Target == s.SelfID {
-			a.combatMessage(1, 12372, map[string]string{"v": number(r.Amount)})
-		}
-	case proto.GXDrowningDeath:
-		if s.LastDrowningDeath == s.SelfID {
-			a.systemMessage(1, 12373, nil)
-		}
-	case proto.GXFallDamage:
-		r := s.LastFallDamage
-		if r.Target == s.SelfID {
-			a.combatMessage(1, 5, map[string]string{"v": number(r.Amount)})
-		}
 	case proto.PortalNotice:
 		v := s.LastPortalNotice
 		if v.PortalID == 1060 || v.PortalID == 1061 {

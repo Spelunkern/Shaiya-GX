@@ -40,12 +40,6 @@ func (a *App) confirmedAnimation(p []byte) {
 		return
 	}
 	switch op {
-	case proto.GXDrowningDamage:
-		r := a.state.LastDrowningDamage
-		a.showCombatNumberAmount(r.Target, r.Amount, false, false, combatDamage)
-	case proto.GXFallDamage:
-		r := a.state.LastFallDamage
-		a.showCombatNumberAmount(r.Target, r.Amount, false, false, combatDamage)
 	case proto.ChangeAppearance:
 		// 0x56b840: ch_maready02.wav (range 10) and effect type 209
 		// (DA_target_commercialB.EFT) on the character that changed.

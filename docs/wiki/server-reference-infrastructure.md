@@ -10,6 +10,8 @@ Every production Go file is listed, including OS-specific alternatives. Signatur
 
 Embedded/default Lua catalog, actor state machines, host API contract, bounded script execution and optional editable catalog loading.
 
+Tests: [runtime_test.go](../../server/ai/runtime_test.go).
+
 ### methods.go
 
 [server/ai/methods.go](../../server/ai/methods.go#L1)
@@ -101,9 +103,30 @@ Direct GX dependencies: `server/internal/admin`, `server/internal/control`.
 | [`status`](../../server/cmd/gx_console/main.go#L17)<br>`func status()` | See the source definition and the subsystem ownership contract. |
 | [`main`](../../server/cmd/gx_console/main.go#L27)<br>`func main()` | See the source definition and the subsystem ownership contract. |
 
+## server/cmd/gx_export_catalogs
+
+
+
+### main.go
+
+[server/cmd/gx_export_catalogs/main.go](../../server/cmd/gx_export_catalogs/main.go#L1)
+
+gx_export_catalogs exports the retired SQLite definition tables without
+modifying the source database. GX World reads the resulting files at boot.
+
+Direct GX dependencies: `internal/blessingrules`, `internal/catalogfiles`, `internal/data/sdata`, `internal/enchantrules`, `internal/itemboxes`, `internal/maprules`, `internal/mobaimessages`, `internal/npcquest`, `internal/teleportrunes`, `internal/worlddrops`.
+
+| Declaration | Responsibility / source comment |
+|---|---|
+| [`main`](../../server/cmd/gx_export_catalogs/main.go#L32)<br>`func main()` | See the source definition and the subsystem ownership contract. |
+| [`encode`](../../server/cmd/gx_export_catalogs/main.go#L58)<br>`func encode[T any](value T, readErr error, format func(T) []byte) ([]byte, error)` | See the source definition and the subsystem ownership contract. |
+| [`export`](../../server/cmd/gx_export_catalogs/main.go#L65)<br>`func export(ctx context.Context, dbPath, npcFile, mapFile, mobFile string) (map[string][]byte, error)` | See the source definition and the subsystem ownership contract. |
+
 ## server/cmd/gx_login
 
 Login handshake, bounded credential verification, handoff creation, server selection and diagnostics.
+
+Tests: [login_integration_test.go](../../server/cmd/gx_login/login_integration_test.go).
 
 ### main.go
 
@@ -152,6 +175,8 @@ type client struct {
 
 World bootstrap/lease, definition/map loading, owned scheduler, bounded sessions and graceful storage shutdown.
 
+Tests: [combat_integration_test.go](../../server/cmd/gx_world/combat_integration_test.go), [fixtures_integration_test.go](../../server/cmd/gx_world/fixtures_integration_test.go), [itemmall_integration_test.go](../../server/cmd/gx_world/itemmall_integration_test.go), [journey_integration_test.go](../../server/cmd/gx_world/journey_integration_test.go), [load_integration_test.go](../../server/cmd/gx_world/load_integration_test.go), [party_integration_test.go](../../server/cmd/gx_world/party_integration_test.go), [quest_atomic_integration_test.go](../../server/cmd/gx_world/quest_atomic_integration_test.go), [quest_integration_test.go](../../server/cmd/gx_world/quest_integration_test.go), [spell_fluidity_integration_test.go](../../server/cmd/gx_world/spell_fluidity_integration_test.go), [storage_load_integration_test.go](../../server/cmd/gx_world/storage_load_integration_test.go), [trade_integration_test.go](../../server/cmd/gx_world/trade_integration_test.go), [traffic_probe_test.go](../../server/cmd/gx_world/traffic_probe_test.go), [view_integration_test.go](../../server/cmd/gx_world/view_integration_test.go), [world_integration_test.go](../../server/cmd/gx_world/world_integration_test.go).
+
 ### main.go
 
 [server/cmd/gx_world/main.go](../../server/cmd/gx_world/main.go#L1)
@@ -171,6 +196,8 @@ Direct GX dependencies: `internal/transport`, `server/internal/config`, `server/
 ## server/internal/admin
 
 Local account creation/password reset and private TLS provisioning; never a public admin endpoint.
+
+Tests: [certificates_test.go](../../server/internal/admin/certificates_test.go).
 
 ### admin.go
 
@@ -196,6 +223,8 @@ Direct GX dependencies: `server/internal/config`, `server/internal/db`.
 ## server/internal/config
 
 Validated environment policy, optional atomic runtime.env parsing, paths and SQLite DSN.
+
+Tests: [config_test.go](../../server/internal/config/config_test.go).
 
 ### config.go
 
@@ -224,7 +253,6 @@ back to .local/runtime.env for local overrides. SQLite needs no credentials.
 | [`CombatDEXThresholds`](../../server/internal/config/config.go#L150)<br>`func CombatDEXThresholds() (uint32, uint32, error)` | CombatDEXThresholds reads the two points where DEX gains change rate. |
 | [`resolvePaths`](../../server/internal/config/config.go#L165)<br>`func resolvePaths(root string)` | Launchers and direct binaries resolve storage/data against their checkout. |
 | [`sqliteURIPath`](../../server/internal/config/config.go#L177)<br>`func sqliteURIPath(path string) string` | A Windows drive is part of the URI path, never its authority. Without the leading slash net/url emits file://C:/..., which SQLite rejects. |
-| [`FallDamageEnabled`](../../server/internal/config/config.go#L185)<br>`func FallDamageEnabled() bool` | FallDamageEnabled defaults to the GX landing rule; an explicit false opts out. |
 
 ### gameini.go
 
@@ -268,6 +296,8 @@ type NetworkPolicy struct {
 ## server/internal/control
 
 Terminal process lifecycle, executable-scoped status/stop, detached launch and safe database initialization.
+
+Tests: [root_test.go](../../server/internal/control/root_test.go), [stop_unix_test.go](../../server/internal/control/stop_unix_test.go).
 
 ### control.go
 
@@ -352,6 +382,8 @@ Direct GX dependencies: `server/internal/config`, `server/internal/db`.
 
 Loopback health/metrics, authenticated shutdown, optional protected profiling and private PID/executable descriptors.
 
+Tests: [controlplane_test.go](../../server/internal/controlplane/controlplane_test.go).
+
 ### controlplane.go
 
 [server/internal/controlplane/controlplane.go](../../server/internal/controlplane/controlplane.go#L1)
@@ -399,6 +431,8 @@ type Server struct {
 
 Legacy login RSA/HMAC, AES-CTR and expanded world XOR compatibility; authenticated remote protection belongs to TLS.
 
+Tests: [crypto_test.go](../../server/internal/crypto/crypto_test.go).
+
 ### crypto.go
 
 [server/internal/crypto/crypto.go](../../server/internal/crypto/crypto.go#L1)
@@ -444,6 +478,8 @@ type AESCTR struct {
 
 OS-released cross-process startup/ownership locks for Linux and Windows.
 
+Tests: [lock_test.go](../../server/internal/filelock/lock_test.go).
+
 ### lock.go
 
 [server/internal/filelock/lock.go](../../server/internal/filelock/lock.go#L1)
@@ -475,6 +511,8 @@ Package filelock provides crash-released process locks for runtime setup.
 ## server/internal/logx
 
 Concurrent structured JSON logs, session tags, bounded file rotation and opt-in debug output.
+
+Tests: [logx_test.go](../../server/internal/logx/logx_test.go).
 
 ### logx.go
 
@@ -525,6 +563,8 @@ type Tag struct {
 ## server/internal/netx
 
 Server TCP/TLS admission, keepalive, bounded frame parsing, rate limiting and ordered bounded output.
+
+Tests: [server_test.go](../../server/internal/netx/server_test.go), [writer_test.go](../../server/internal/netx/writer_test.go).
 
 ### netx.go
 
@@ -899,6 +939,8 @@ type Writer struct {
 
 Versioned Argon2id hashing/verification, bounded workers, legacy upgrade and normalized failure work.
 
+Tests: [password_test.go](../../server/internal/password/password_test.go).
+
 ### password.go
 
 [server/internal/password/password.go](../../server/internal/password/password.go#L1)
@@ -917,6 +959,8 @@ Versioned Argon2id hashing/verification, bounded workers, legacy upgrade and nor
 ## server/internal/scheduler
 
 Single cancellable serial simulation timeline, deterministic stepping and duration/delay histograms.
+
+Tests: [scheduler_test.go](../../server/internal/scheduler/scheduler_test.go).
 
 ### scheduler.go
 
@@ -968,6 +1012,8 @@ type Scheduler struct {
 ## server/internal/session
 
 Atomic single-use login-to-world SQLite handoffs, random identities and credential-version validation.
+
+Tests: [session_test.go](../../server/internal/session/session_test.go).
 
 ### session.go
 

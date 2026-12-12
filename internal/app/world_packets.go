@@ -158,10 +158,6 @@ func (a *App) applyWorldPacket(p []byte) {
 	if ev.Op == proto.GXCompulsion && previousCompulsion == 0 && a.state.CompulsionSource != 0 {
 		a.beginCompulsion()
 	}
-	if ev.Op == proto.GXOxygen {
-		a.oxygenAt = a.clock
-		return
-	}
 	a.confirmedPlayerFeedback(p, previousLevel)
 	if ev.Op == proto.GXEvolutionBar {
 		a.confirmEvolutionBar()

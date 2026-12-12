@@ -167,20 +167,6 @@ func (h *HUD) DrawCast(s *render.Sprites, solid *render.Texture, x, y int, left,
 	s.Draw(solid, float32(x+1), float32(y+1), 3, float32(fill), 0, 0, 1, 1, [4]float32{0, 0, 1, 1})
 }
 
-// DrawOxygen reuses the cast column with the remaining fraction filled.
-func (h *HUD) DrawOxygen(s *render.Sprites, solid *render.Texture, x, y int, fraction float64) {
-	fill := int(math.RoundToEven(min(1, max(0, fraction)) * 62))
-	drawProgressColumn(s, solid, x, y, fill, oxygenColor)
-}
-
-// oxygenColor is the breath column.
-var oxygenColor = [4]float32{0, 0, 1, 1}
-
-func drawProgressColumn(s *render.Sprites, solid *render.Texture, x, y, fill int, color [4]float32) {
-	s.Draw(solid, float32(x), float32(y), 5, 64, 0, 0, 1, 1, [4]float32{0, 0, 0, 1})
-	s.Draw(solid, float32(x+1), float32(y+63-fill), 3, float32(fill), 0, 0, 1, 1, color)
-}
-
 func castFillHeight(left, total float32) (int, bool) {
 	if left <= 0 || total <= 0 || math.IsNaN(float64(left)) || math.IsNaN(float64(total)) || math.IsInf(float64(left), 0) || math.IsInf(float64(total), 0) {
 		return 0, false

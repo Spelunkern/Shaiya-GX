@@ -15,8 +15,7 @@ import (
 // does not simulate collision, ladders or gravity. It accepts the reported
 // position within general limits (finite values, map bounds, height envelope,
 // horizontal speed and vertical rise) and corrects only those violations.
-// Fall damage, drowning and Stinger stay server rules, evaluated on the
-// accepted positions.
+// Stinger stays a server rule, evaluated on the accepted positions.
 type playerMovement struct {
 	ladder                 serverLadder
 	mapID                  uint16
@@ -31,7 +30,6 @@ type playerMovement struct {
 	idleSince              time.Time
 	motion                 uint8
 	direction              uint16
-	fallPeak               float32
 	falling                bool
 	dashFrom, dashTo       mapgeometry.Position
 	dashUntil              time.Time
@@ -53,10 +51,8 @@ const (
 	minPlayerHeight = float32(-256)
 	maxPlayerHeight = float32(2048)
 	// A descent steeper than this ratio over horizontal travel counts as
-	// falling for fall damage; walking down slopes does not.
+	// falling; walking down slopes does not.
 	fallSlope = float32(1.2)
-	// After a teleport or entry the first landing within this window is free.
-	fallSettleWindow = 5 * time.Second
 )
 
 func underwater(y float32) bool { return y < underwaterY }
@@ -75,7 +71,7 @@ func (s *Session) initPlayerMovement(now time.Time) error {
 		return nil
 	}
 	wasClimbing := m.ladder.Active
-	*m = playerMovement{mapID: ch.MapID, pos: p, ready: true, packetAt: now, budgetAt: now, credit: .2, fallPeak: p[1]}
+	*m = playerMovement{mapID: ch.MapID, pos: p, ready: true, packetAt: now, budgetAt: now, credit: .2}
 	if wasClimbing {
 		s.notifyLadder()
 	}
@@ -167,34 +163,15 @@ func (s *Session) correctMovement(reason string) {
 
 const heightRecovery = "height recovery"
 
-// trackFall measures a fall on accepted positions: the peak while airborne
-// and the landing height when the descent stops.
-func (s *Session) trackFall(old, next mapgeometry.Position, horizontal float64, now time.Time) {
+// trackFall reports whether the character is falling on accepted positions.
+func (s *Session) trackFall(old, next mapgeometry.Position, horizontal float64) {
 	m := &s.movement
 	if m.ladder.Active || underwater(next[1]) || next[1] <= waterSurfaceSwim {
-		m.falling, m.fallPeak = false, next[1]
+		m.falling = false
 		return
 	}
 	drop := old[1] - next[1]
-	airborne := m.jumping || drop > float32(horizontal)*fallSlope+.05
-	if airborne {
-		if !m.falling {
-			m.falling, m.fallPeak = true, old[1]
-		}
-		m.fallPeak = max(m.fallPeak, next[1])
-		return
-	}
-	if m.falling {
-		m.falling = false
-		// Arrival at a destination can sit above the floor; settling onto it is
-		// not a fall. The first landing inside the window is free.
-		if now.Before(s.fallGrace) {
-			s.fallGrace = time.Time{}
-		} else {
-			s.applyFallDamage(m.fallPeak - next[1])
-		}
-	}
-	m.fallPeak = next[1]
+	m.falling = m.jumping || drop > float32(horizontal)*fallSlope+.05
 }
 
 func (s *Session) validatePlayerMovement(x, y, z float32, motion uint8, direction uint16, now time.Time) (bool, string) {
@@ -305,7 +282,7 @@ func (s *Session) validatePlayerMovement(x, y, z float32, motion uint8, directio
 	if s.recoverPlayerHeight() {
 		return true, heightRecovery
 	}
-	s.trackFall(old, next, travel, now)
+	s.trackFall(old, next, travel)
 	if attackPaused {
 		motion = 0
 		if m.jumping {

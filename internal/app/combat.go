@@ -375,7 +375,7 @@ func (a *App) drawCombat(w, h int) {
 	}
 	// The status and target frames are drawn in the window stack (drawStacked).
 	a.hudView = view
-	a.drawCastAndOxygen(w, h)
+	a.drawCastBar(w, h)
 	a.bottom.QuestOpen, a.bottom.GuildOpen = a.questLog.open, a.guild.open
 	a.bottom.Draw(a.sprites, a.font, a.white, w, h, view, a.inventory.open, a.skills.open, a.status.open, a.subActionsOpen)
 	a.drawBlessingTooltip(w, h)

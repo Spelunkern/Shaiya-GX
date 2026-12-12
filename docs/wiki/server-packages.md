@@ -45,7 +45,7 @@ output policy; zero, malformed and excessive values fail startup.
 `DSN` builds a file URI with WAL, FULL synchronization, foreign keys, 10 s busy
 timeout and IMMEDIATE transactions. Windows drive letters remain URI path data.
 `LoginListen`, `WorldListen`, `PublicIP`, `DatabasePath`, `DatabaseSeed`, `DataDir`
-and `FallDamageEnabled` preserve compatibility environment names.
+preserve compatibility environment names.
 
 ### control
 
@@ -210,7 +210,7 @@ actual seams. The inventory lists every remaining file and symbol.
 | Realm and connection | `realm.go`, `session.go`, `dispatch.go`, `players.go` | Registry lifetime, exact-account reservation, protocol phase, session serialization and published player snapshots |
 | Timeline and instances | `sweeps.go`, `instance.go`, `partyzone.go`, `worldcal.go` | Owned periodic work, map instance lifecycle and original calendar |
 | Maps, NPCs and views | `svmap.go`, `entities.go`, `view.go`, `visibility.go`, `mob_navigation.go` | Server content, spatial membership, visibility/concealment and authoritative navigation |
-| Movement and physics | `movement.go`, `player_movement.go`, `attack_movement.go`, `fall_damage.go`, `ladders.go` | Validated movement/landing/ladder intent, speed and attack approach constraints |
+| Movement and physics | `movement.go`, `player_movement.go`, `attack_movement.go`, `ladders.go` | Validated movement/ladder intent, speed and attack approach constraints |
 | Character and resources | `character.go`, `rules.go`, `rebirth.go`, `pvpdeath.go`, `elementstate.go` | Character normalization, original progression/death policies, elements and live pools |
 | Combat | `combat.go`, `combatformula.go`, `combat_cadence.go`, `pvp.go`, `pvpskill.go` | Hit/chance/damage/cadence, hostile-target policy and authority |
 | Skills/effects | `skills.go`, `skillcast.go`, `skillattack.go`, `skillonce.go`, `skill_dash.go`, `skill_range.go`, `abilities.go`, `mobeffects.go`, `playereffects.go`, `target_effects.go` | Cast scheduling, resource cost, ranges, periodic effects and published target snapshots |

@@ -30,7 +30,7 @@ Declarations: [packet.LoginHandshake](../../server/internal/packet/packet.go#L21
 
 **S→C serializers:** [handshake (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L103)
 
-**Client receive paths:** [authenticate (internal/session/session.go)](../../internal/session/session.go#L76)
+**Client receive paths:** [authenticate (internal/session/session.go)](../../internal/session/session.go#L83)
 
 ### Wire layouts and validation
 
@@ -116,7 +116,7 @@ Declarations: [packet.LoginRequest](../../server/internal/packet/packet.go#L211)
 
 **S→C serializers:** [loginReply (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L114)
 
-**Client receive paths:** [authenticate (internal/session/session.go)](../../internal/session/session.go#L76)
+**Client receive paths:** [authenticate (internal/session/session.go)](../../internal/session/session.go#L83)
 
 ### Wire layouts and validation
 
@@ -216,6 +216,9 @@ case packet.LoginRequest, packet.Opcode(authwire.Opcode):
 			}
 		}
 		if !loginByIP.Allow(remote) || !loginByAccount.Allow(strings.ToLower(username)) {
+			if err := c.write(loginReply(authwire.ResultRateLimited, 0, 11, [16]byte{}), "0xA102 login failed"); err != nil {
+				return err
+			}
 			return fmt.Errorf("login rate exceeded")
 		}
 		password := secret // never logged
@@ -224,12 +227,16 @@ case packet.LoginRequest, packet.Opcode(authwire.Opcode):
 		login, err := db.TryGameLogin(username, password, c.sessionID, remote)
 		if err != nil {
 			c.log.Printf("GX Server Login database error: %v", err)
-			return c.write(loginReply(1, 0, 11, [16]byte{}), "0xA102 login failed")
+			return c.write(loginReply(authwire.ResultStorageError, 0, 11, [16]byte{}), "0xA102 login failed")
 		}
 		result, permission := db.LoginDecision(login)
 		if login.Status == -1 {
 			result = 1
 		} // same public failure as an unknown account
+		// The password matched: a block state without its own code is still a block.
+		if login.Status >= 3 && login.Status <= 5 {
+			result = 4
+		}
 		if result != 0 {
 			c.log.Printf("GX Server Login rejected username=%q status=%d result=%d", username, login.Status, result)
 			return c.write(loginReply(result, 0, permission, [16]byte{}), "0xA102 login failed")
@@ -280,7 +287,7 @@ Declarations: [packet.ServerList](../../server/internal/packet/packet.go#L212), 
 
 **S→C serializers:** [serverList (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L125)
 
-**Client receive paths:** [authenticate (internal/session/session.go)](../../internal/session/session.go#L76)
+**Client receive paths:** [authenticate (internal/session/session.go)](../../internal/session/session.go#L83)
 
 ### Wire layouts and validation
 
@@ -345,11 +352,11 @@ Selects a world by server ID and client revision. On success the reply contains 
 
 Declarations: [packet.SelectServer](../../server/internal/packet/packet.go#L213), [proto.SelectServer](../../internal/proto/opcodes.go#L200).
 
-**C→S receive adapters:** [frame (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L275)
+**C→S receive adapters:** [frame (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L282)
 
 **S→C serializers:** [selectServerReply (server/cmd/gx_login/main.go)](../../server/cmd/gx_login/main.go#L136)
 
-**Client receive paths:** [SelectServer (internal/session/session.go)](../../internal/session/session.go#L131)
+**Client receive paths:** [SelectServer (internal/session/session.go)](../../internal/session/session.go#L138)
 
 ### Wire layouts and validation
 
@@ -419,9 +426,9 @@ type SelectServerResult struct {
 
 ### Dispatch and client processing
 
-<details><summary>frame — server/cmd/gx_login/main.go:275</summary>
+<details><summary>frame — server/cmd/gx_login/main.go:282</summary>
 
-[Source branch](../../server/cmd/gx_login/main.go#L275)
+[Source branch](../../server/cmd/gx_login/main.go#L282)
 
 ```go
 case packet.SelectServer:
@@ -447,11 +454,11 @@ Presents the login handoff to the world server and negotiates the world session 
 
 Declarations: [packet.GameHandshake](../../server/internal/packet/packet.go#L214), [proto.GameHandshake](../../internal/proto/opcodes.go#L201).
 
-**C→S receive adapters:** [frame (server/internal/world/session.go)](../../server/internal/world/session.go#L619)
+**C→S receive adapters:** [frame (server/internal/world/session.go)](../../server/internal/world/session.go#L641)
 
 **S→C serializers:** [buildWorldHandshake (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L16)
 
-**Client receive paths:** [DialWorldContext (internal/session/session.go)](../../internal/session/session.go#L158)
+**Client receive paths:** [DialWorldContext (internal/session/session.go)](../../internal/session/session.go#L165)
 
 ### Wire layouts and validation
 
@@ -526,7 +533,7 @@ Requests a world keepalive. The world answers with opcode [0xA303](protocol-auth
 
 Declarations: [packet.Ping](../../server/internal/packet/packet.go#L215), [proto.Ping](../../internal/proto/opcodes.go#L202).
 
-**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L300)
+**C→S receive adapters:** [dispatch (server/internal/world/dispatch.go)](../../server/internal/world/dispatch.go#L301)
 
 **S→C serializers:** [buildPing (server/internal/world/protocol.go)](../../server/internal/world/protocol.go#L109)
 
@@ -554,9 +561,9 @@ func buildPing() []byte {
 
 ### Dispatch and client processing
 
-<details><summary>dispatch — server/internal/world/dispatch.go:300</summary>
+<details><summary>dispatch — server/internal/world/dispatch.go:301</summary>
 
-[Source branch](../../server/internal/world/dispatch.go#L300)
+[Source branch](../../server/internal/world/dispatch.go#L301)
 
 ```go
 case packet.Ping:

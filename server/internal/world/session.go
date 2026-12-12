@@ -45,7 +45,6 @@ type Session struct {
 	awaitingMapLoad   bool
 	loadingUntil      time.Time // the client's loading screen is up
 	gmMapLanding      gmMapLanding
-	fallGrace         time.Time // arrival settling: the first landing before this is free
 	gmPortalBlocked   bool
 	inputReads        *netx.RateLimiter
 	lastInputTick     time.Time
@@ -62,7 +61,6 @@ type Session struct {
 	speedKnown        bool
 	lastSpeeds        playerSpeeds
 	movement          playerMovement
-	oxygen            oxygenState
 	questNPCCatalog   questNPCCatalogState
 	questMobCatalog   questMobCatalogState
 	gmTurbo           bool
@@ -538,7 +536,6 @@ func (s *Session) tick(idle bool) {
 	s.tickVehicle(time.Now())
 	now := time.Now()
 	s.tickPlayerMovement(now)
-	s.tickOxygen(now)
 	s.recoveryTick()
 	s.tickAutoCure(now)
 	s.syncQuestNPCCatalog(false)
@@ -613,9 +610,6 @@ func (s *Session) recoveryTick() {
 		mp = sittingRecovery(st.MaxMP, st.SitRecover[2], r[2])
 	} else {
 		hp, sp, mp = r[0], r[1], r[2]
-	}
-	if s.oxygen.phase == proto.OxygenDraining && s.oxygen.remaining == 0 {
-		hp = 0
 	}
 	hp, mp, sp = s.healDelta(hp, mp, sp)
 	if hp+mp+sp == 0 {
@@ -914,8 +908,6 @@ func (s *Session) selectCharacter(id uint32) {
 	}
 	s.speedKnown = false
 	s.movement = playerMovement{}
-	s.fallGrace = time.Now().Add(fallSettleWindow)
-	s.oxygen = oxygenState{}
 	s.elements = elementRuntime{}
 	// GMs start transparent and unattackable (the original admin switches).
 	s.gmConcealed, s.gmImmune = s.isAdmin, s.isAdmin
