@@ -20,19 +20,13 @@ func (a *App) updateCommerceDrag(in *platform.Input, w, h int) bool {
 			v.dragging = false
 			return true
 		}
-		// A drag that returns to its product is no longer a click to buy.
-		v.dragMoved = v.dragMoved || itemDragMoved(in, v.pressX, v.pressY)
 		if in.Clicked {
 			v.dragging = false
-			cell, hit := ui.MarketHit(in.MouseX-mx, in.MouseY-my)
-			sameProduct := hit && v.page*ui.MarketPageSize+cell == int(v.dragIndex)
 			ix, iy := a.inventoryUI.Origin(w, h)
 			key, bagCell := ui.InventoryHit(in.MouseX-ix, in.MouseY-iy, a.inventory.bag)
-			overInventory := a.inventory.open && panelPointer(in, ix, iy, ui.InventoryWidth, ui.InventoryHeight)
-			if overInventory && bagCell && key[0] != 0 {
+			// Only a bag cell buys: a click or a release anywhere else cancels.
+			if a.inventory.open && panelPointer(in, ix, iy, ui.InventoryWidth, ui.InventoryHeight) && bagCell && key[0] != 0 {
 				a.choosePurchase(v.dragIndex, in, w, h)
-			} else if !overInventory && sameProduct && !v.dragMoved {
-				a.buyItem(v.dragIndex, 1)
 			}
 		}
 		return true

@@ -19,8 +19,6 @@ type shopView struct {
 	pending         bool
 	deadline        float64
 	dragging        bool
-	dragMoved       bool
-	pressX, pressY  int
 	questMode       bool
 	talk            bool // the NPC conversation window precedes the service
 	dragIndex       uint8
@@ -132,7 +130,6 @@ func (a *App) updateShop(in *platform.Input, w, h int) bool {
 		index := v.page*ui.MarketPageSize + cell
 		if index < len(def.Items) && index < 256 && def.Items[index].Type != 0 {
 			v.dragging, v.dragIndex = true, uint8(index)
-			v.pressX, v.pressY, v.dragMoved = in.MouseX, in.MouseY, false
 			a.inventory.selected = false
 		}
 	}

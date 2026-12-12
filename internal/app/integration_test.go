@@ -17,7 +17,7 @@ import (
 )
 
 // Exercise the real panel routing and app acknowledgement handling without a GL
-// context: shop click beside inventory, item drag, bar assignment and use.
+// context: shop drag to inventory, item drag, bar assignment and use.
 func TestPanelsAgainstRapture(t *testing.T) {
 	st, w, send, wait := testworld.Enter(t)
 	arc, err := archive.Open(os.Getenv("SHAIYA_DATA"))
@@ -118,20 +118,24 @@ func TestPanelsAgainstRapture(t *testing.T) {
 		t.Fatal("shop page control did not reach purchased product")
 	}
 	mcx, mcy, _ := ui.MarketCell(index % ui.MarketPageSize)
-	// A four-pixel drag stays cancelled on return. The next press tolerates jitter.
-	px, py := mx+mcx+1, my+mcy+1
-	press := platform.Input{MouseX: px, MouseY: py, Pressed: true, MouseDown: true}
-	a.worldControls(&press, 1024, 768)
-	a.worldControls(&platform.Input{MouseX: px + 4, MouseY: py, MouseDown: true}, 1024, 768)
-	a.worldControls(&platform.Input{MouseX: px, MouseY: py, MouseDown: true}, 1024, 768)
-	out := a.worldControls(&platform.Input{MouseX: px, MouseY: py, Clicked: true}, 1024, 768)
-	if out.Clicked || a.shop.dragging || a.shop.pending || a.shop.quantity != nil || st.Details.Money != money {
-		t.Fatal("returning a catalog drag to its source failed to cancel the purchase")
+	// As in Game.exe, a click on a listing never buys.
+	click(mx+mcx+1, my+mcy+1, false)
+	if a.shop.dragging || a.shop.pending || a.shop.quantity != nil || st.Details.Money != money {
+		t.Fatal("a catalog click started a purchase")
 	}
-	a.worldControls(&press, 1024, 768)
-	a.worldControls(&platform.Input{MouseX: px + 3, MouseY: py, Clicked: true}, 1024, 768)
+	bx, by := a.inventoryUI.Origin(1024, 768)
+	click(bx+15, by+255, false)
+	bcx, bcy, _, ok := ui.InventoryCell(1, 0)
+	if !ok {
+		t.Fatal("first bag has no cell")
+	}
+	a.worldControls(&platform.Input{MouseX: mx + mcx + 1, MouseY: my + mcy + 1, Pressed: true, MouseDown: true}, 1024, 768)
+	a.worldControls(&platform.Input{MouseX: bx + bcx + 1, MouseY: by + bcy + 1, Clicked: true}, 1024, 768)
+	if a.shop.quantity != nil {
+		confirmQuantity('1')
+	}
 	if !a.shop.pending {
-		t.Fatal("inventory prevented the shop click")
+		t.Fatal("dragging a listing to the bag did not buy")
 	}
 	ack(func() bool { return !a.shop.pending && st.LastShop.Type != 0 })
 	if st.LastShop.Result != 0 || st.Details.Money >= money {

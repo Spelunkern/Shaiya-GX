@@ -2,6 +2,10 @@
 
 This log records delivered changes and data-package updates. Client data is hosted separately on Drive; changing it does not automatically produce a new executable release.
 
+## Unreleased
+
+- Clicking a product in an NPC shop no longer buys it, as in the original. Drag it onto the bag to buy.
+
 ## gx-v0.1.33
 
 - Vulkan 1.3 is now the only renderer. The OpenGL 3.3 and Direct3D 11 renderers and the renderer option were removed; revision `5852969` is the last one that includes them.

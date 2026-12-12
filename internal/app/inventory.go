@@ -39,12 +39,9 @@ func (v *inventoryView) pressItem(key [2]uint8, in *platform.Input) {
 	v.pressX, v.pressY = in.MouseX, in.MouseY
 }
 
-func itemDragMoved(in *platform.Input, pressX, pressY int) bool {
-	return absInt(in.MouseX-pressX) >= 4 || absInt(in.MouseY-pressY) >= 4
-}
-
 func (v *inventoryView) advanceItemDrag(in *platform.Input) {
-	if v.pressedItem && !in.Pressed && (in.MouseDown || in.Clicked) && itemDragMoved(in, v.pressX, v.pressY) {
+	if v.pressedItem && !in.Pressed && (in.MouseDown || in.Clicked) &&
+		(absInt(in.MouseX-v.pressX) >= 4 || absInt(in.MouseY-v.pressY) >= 4) {
 		v.pressedItem, v.dragging, v.selected = false, true, true
 	}
 }
