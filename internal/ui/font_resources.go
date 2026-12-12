@@ -123,12 +123,6 @@ func (s *FontSource) LoadWithUpload(height int, upload func(img.Texture) (*rende
 	return f, err
 }
 
-// LoadPanelLabelWithUpload loads the face of the labels painted into the
-// option window art (11 px, no border), for DrawPanelLabel.
-func (s *FontSource) LoadPanelLabelWithUpload(upload func(img.Texture) (*render.Texture, error)) (*Font, error) {
-	return loadFontData(s.primaryData, 11, true, upload)
-}
-
 func (s *FontSource) LoadEmphasisWithUpload(height int, upload func(img.Texture) (*render.Texture, error)) (*Font, error) {
 	var data []byte
 	var err error

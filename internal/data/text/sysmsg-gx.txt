@@ -534,5 +534,3 @@
 5345		"GvG is canceled as the opponents didn't respond."
 202		"This doesn't belong to you"
 303		"Insufficient gold"
-12412		"Dynamic Shadows"
-12413		"Realistic Water"

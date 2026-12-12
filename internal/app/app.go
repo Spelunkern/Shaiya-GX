@@ -435,14 +435,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	if a.bottom, err = ui.NewBottomBar(a); err != nil {
 		return nil, err
 	}
-	panelFont, err := fonts.LoadPanelLabelWithUpload(a.uploadInterfaceTexture)
-	if err != nil {
-		return nil, err
-	}
 	if a.gameMenu, err = ui.NewGameMenu(a); err != nil {
 		return nil, err
 	}
-	a.gameMenu.LabelFont = panelFont
 	if cfg.DisplayModes != nil {
 		a.gameMenu.SetDisplayModes(cfg.DisplayModes())
 	}

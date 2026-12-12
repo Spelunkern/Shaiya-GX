@@ -87,7 +87,6 @@ func UnderwaterFogColor(t [4]float32) render.V3 {
 }
 
 type waterSurface struct {
-	depth      *render.Texture // metres of water/8 per terrain sample, for Realistic Water
 	mesh       *render.Mesh
 	frames     []*render.Texture
 	definition *world.WTR
@@ -145,7 +144,6 @@ func loadWater(a *Assets, w *World) *waterSurface {
 		{Pos: render.V3{0, waterSurfaceY, size}, UV2: [2]float32{0, -size}},
 	}, []uint32{0, 1, 2, 0, 2, 3})
 	water.indexTerrain(w)
-	water.depth = waterDepthTexture(a, w)
 	d := water.definition
 	if d == nil {
 		return water
@@ -229,12 +227,7 @@ func (w *World) DrawVisibleWater(s *render.Scene3D) {
 			s.WaterNormals = water.normals
 			// All four authored scroll rates wrap together after 200/3 units.
 			s.WaterTime = float32(math.Mod(w.elapsed*1.5, 200.0/3))
-			if s.RealisticWater && water.normals[0] != nil && water.normals[1] != nil {
-				s.WaterDepth, s.WaterSpan = water.depth, float32(w.WLD.MapSize)
-				s.WaterTime = float32(w.elapsed)
-			}
 			s.DrawWater(water.mesh, frame, water.definition.TileSize, water.tint)
-			s.WaterDepth = nil
 			s.WaterNormals = [2]*render.Texture{}
 			return
 		}
@@ -398,9 +391,6 @@ func (w *World) HasWaterNormals() bool {
 
 func (w *waterSurface) Delete() {
 	w.mesh.Delete()
-	if w.depth != nil {
-		w.depth.Delete()
-	}
 	for _, t := range w.normals {
 		if t != nil {
 			t.Delete()
@@ -411,16 +401,4 @@ func (w *waterSurface) Delete() {
 			t.Delete()
 		}
 	}
-}
-
-func waterDepthTexture(a *Assets, w *World) *render.Texture {
-	if w.side < 2 || len(w.heights) < w.side*w.side {
-		return nil
-	}
-	pix := make([]byte, 4*w.side*w.side)
-	for i, h := range w.heights[:w.side*w.side] {
-		d := uint8(min(max((waterSurfaceY-h)/8, 0), 1) * 255)
-		copy(pix[4*i:], []byte{d, d, d, 255})
-	}
-	return a.uploadTexture(img.Texture{RGBA: &img.RGBA{W: w.side, H: w.side, Pix: pix}}, false)
 }

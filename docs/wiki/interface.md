@@ -271,7 +271,7 @@ half/three-quarter/full view and fog ranges; this scaling is an implementation
 adaptation, not a claim that the entire native distance pipeline is recovered.
 The Etc. Option area lists two options per row: Own/Other Shadows, Own Cape
 and Other Capes, Own/Other Helmets, Own/Other Skill FX and Own/Other Enchant,
-then Map Effects, Water Surface, Mob Effects and Anti Aliasing. Own
+then Map Effects, Water Surface, Mob Effects, Dynamic Shadows and Anti Aliasing. Own
 covers your character; Other covers other players, and effects without an
 owner such as fireworks or NPC quest markers. Checked Cape/Helmet boxes mean visible; the
 stored hide flags remain compatible with existing settings. Changes preview live, Cancel restores them, Reset restores defaults, and OK
@@ -282,10 +282,6 @@ map objects, characters and monsters cast them; the ground, objects and actors
 receive them. It covers 120 units around the player and replaces Own and Other
 Shadows while active. Dungeons keep the original shadows. It needs about 100
 MiB of extra video memory and some frame time.
-
-Realistic Water (off by default) colours outdoor water by its depth, ripples
-it, fades it out at the shore and adds the sun's glint. Water Surface still
-controls the scene reflection. Seen from below, water is unchanged.
 
 Other Shadows uses the batched ground blob for visible remote players,
 NPCs and monsters. Own Shadows controls the local silhouette. Remote

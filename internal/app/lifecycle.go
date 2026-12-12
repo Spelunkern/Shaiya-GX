@@ -34,9 +34,6 @@ func (a *App) Close() {
 	if a.hud != nil {
 		a.hud.NumberFont.Delete()
 	}
-	if a.gameMenu != nil {
-		a.gameMenu.LabelFont.Delete()
-	}
 	if a.world != nil && a.state != nil && a.state.Phase == game.PhaseInWorld &&
 		a.wv != nil && a.wv.mapID == a.state.MapID && (a.wv.moving || a.wv.turning) {
 		if err := a.world.Send(a.wv.movePacket(0)); err != nil {
