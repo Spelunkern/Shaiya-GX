@@ -50,7 +50,9 @@ func (w *World) SwimmingHeld(x, y, z float32, was bool) bool {
 		return false
 	}
 	floor, _ := w.WaterFloor(x, z)
-	return w != nil && w.water != nil && floor < SwimEntryY+SwimHoldBand && y <= SwimSurfaceY+.1
+	// A crest inside the hold band can lift the swimmer's feet above the
+	// usual surface limit. Only allow that extra height while on the floor.
+	return w != nil && w.water != nil && floor < SwimEntryY+SwimHoldBand && y <= max(SwimSurfaceY+.1, floor)
 }
 
 // WaterContactAt excludes dry ground, falling actors and deep divers. Surface
