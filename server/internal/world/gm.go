@@ -215,9 +215,9 @@ func (s *Session) handleGMCommand(text string) bool {
 		}
 		err = s.gmCure()
 	// The original toggles print nothing and ignore extra words.
-	case "/autocure", "/자동치료":
+	case "/autocure":
 		s.gmAutoCure = true
-	case "/noautocure", "/자동치료해제":
+	case "/noautocure":
 		s.gmAutoCure = false
 	case "/iclear":
 		if len(args) != 0 {
@@ -686,10 +686,9 @@ func (s *Session) gmCure() error {
 	return nil
 }
 
-// autoCureEvery is the repeat delay of the original /autocure loop
-// (Game.exe 0x4778d0, more than 100 ms), which sends /cure for the GM itself
-// and clears its reuse timers.
-const autoCureEvery = 100 * time.Millisecond
+// autoCureEvery is how often /autocure repeats /cure. The original client loop
+// (Game.exe 0x4778d0) repeats every 100 ms; GX deliberately uses a slower rate.
+const autoCureEvery = 500 * time.Millisecond
 
 func (s *Session) tickAutoCure(now time.Time) {
 	if !s.isAdmin || !s.gmAutoCure || s.dead || now.Before(s.gmAutoCureAt) {

@@ -652,30 +652,27 @@ func TestGMAutoCureRepeatsUntilTurnedOff(t *testing.T) {
 		s.skillCooldowns = map[uint16]time.Time{30: time.Now().Add(time.Minute)}
 	}
 	now := time.Now()
-	for _, on := range []string{"/autocure", "/자동치료"} {
-		for _, off := range []string{"/noautocure", "/자동치료해제"} {
-			if !s.handleGMCommand(on) {
-				t.Fatal(on, "escaped to public chat")
-			}
-			hurt()
-			now = now.Add(time.Second)
-			s.tickAutoCure(now)
-			if st := s.stats(); st.CurrentHP != st.MaxHP || len(s.buffs) != 0 || len(s.skillCooldowns) != 0 {
-				t.Fatal(on, "did not cure")
-			}
-			hurt()
-			s.tickAutoCure(now.Add(autoCureEvery / 2))
-			if s.char.CurrentHP != 1 {
-				t.Fatal("cured before the repeat delay")
-			}
-			if !s.handleGMCommand(off) {
-				t.Fatal(off, "escaped to public chat")
-			}
-			s.tickAutoCure(now.Add(time.Second))
-			if s.char.CurrentHP != 1 {
-				t.Fatal(off, "left auto cure on")
-			}
-		}
+	const on, off = "/autocure", "/noautocure"
+	if !s.handleGMCommand(on) {
+		t.Fatal(on, "escaped to public chat")
+	}
+	hurt()
+	now = now.Add(time.Second)
+	s.tickAutoCure(now)
+	if st := s.stats(); st.CurrentHP != st.MaxHP || len(s.buffs) != 0 || len(s.skillCooldowns) != 0 {
+		t.Fatal(on, "did not cure")
+	}
+	hurt()
+	s.tickAutoCure(now.Add(autoCureEvery / 2))
+	if s.char.CurrentHP != 1 {
+		t.Fatal("cured before the repeat delay")
+	}
+	if !s.handleGMCommand(off) {
+		t.Fatal(off, "escaped to public chat")
+	}
+	s.tickAutoCure(now.Add(time.Second))
+	if s.char.CurrentHP != 1 {
+		t.Fatal(off, "left auto cure on")
 	}
 	for len(packets) > 0 {
 		<-packets
