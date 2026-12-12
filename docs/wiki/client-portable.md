@@ -36,7 +36,7 @@ dungeon geometry catalogs. Player collision and floor detection run in the
 client. Server packages still include the distributable SVMAP files, the
 development seed and the offline mount-definition migration tool.
 
-The [GitHub combined binary portable](https://github.com/Spelunkern/Shaiya-GX/releases/latest/download/gx-portable-linux-windows.tar.gz)
+The [GitHub combined binary portable](https://github.com/Spelunkern/Shaiya-GX/releases/latest/download/gx-portable-linux-windows.zip)
 has the same `Client/` and `Server/` layout, with fonts, server maps and the development seed.
 The client renders with Vulkan 1.3. Older `RENDERER` entries in `CONFIG.INI`
 are ignored.

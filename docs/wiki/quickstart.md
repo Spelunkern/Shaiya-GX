@@ -6,8 +6,8 @@ GX consists of a graphical client and GX Server in the same repository. They can
 
 Open [GX releases](https://github.com/Spelunkern/Shaiya-GX/releases/latest). Download the archive for your 64-bit OS and `SHA256SUMS.txt`:
 
-- Windows: `gx-server-windows-amd64.tar.gz` (extract the archive with tar or an archive manager).
-- Linux: `gx-server-linux-amd64.tar.gz` (`tar -xzf gx-server-linux-amd64.tar.gz`).
+- Windows: `gx-server-windows-amd64.zip` (extract the archive with Explorer or an archive manager).
+- Linux: `gx-server-linux-amd64.zip` (`unzip gx-server-linux-amd64.zip`).
 
 The current client packages are `gx-client-linux-amd64` and
 `gx-client-windows-amd64`.
@@ -19,7 +19,7 @@ Choose a writable folder in your user directory, not Program Files or a protecte
 Windows PowerShell:
 
 ```powershell
-Get-FileHash .\gx-server-windows-amd64.tar.gz -Algorithm SHA256
+Get-FileHash .\gx-server-windows-amd64.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 

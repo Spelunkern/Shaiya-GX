@@ -80,7 +80,7 @@ Place the converted loose `data/` directory beside the Shaiya GX executable, or 
 python3 server/tools/package.py --output out/portable
 ```
 
-This requires Go and Python 3; the server needs no C compiler or GUI libraries. It emits `gx-server-linux-amd64.tar.gz`, `gx-server-windows-amd64.tar.gz` and `SHA256SUMS.txt`. Every package includes the terminal console, login/world, seed, server data, license notices and optional account/backup tools. The packager validates seed hashes, table counts and integrity before shipping and starts the native target in a disposable relocated directory.
+This requires Go and Python 3; the server needs no C compiler or GUI libraries. It emits `gx-server-linux-amd64.zip`, `gx-server-windows-amd64.zip` and `SHA256SUMS.txt`. Every package includes the terminal console, login/world, seed, server data, license notices and optional account/backup tools. The packager validates seed hashes, table counts and integrity before shipping and starts the native target in a disposable relocated directory.
 
 Rebuilding does not take a new snapshot from a personal runtime. Refresh deliberately using [server storage instructions](server-storage.md), then build. Release binaries are attached to the GX repository's releases rather than committed into source history.
 
