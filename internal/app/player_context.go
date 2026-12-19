@@ -102,6 +102,9 @@ func (a *App) contextActions(id uint32) []contextAction {
 	if id != a.state.SelfID && a.chatEntityName(id) != "" {
 		out = append(out, contextAction{label: "Whisper", packet: nil})
 	}
+	if e := a.state.Entities[id]; a.followOnly(e) && !e.Dead {
+		out = append(out, contextAction{label: "Follow"})
+	}
 	if a.inspectUI != nil && a.inspectTarget(id) != nil {
 		out = append(out, contextAction{label: "Inspect"})
 	}
@@ -140,6 +143,8 @@ func (a *App) contextLabels(actions []contextAction) []string {
 			id = 5339
 		case "Whisper":
 			id = 5007
+		case "Follow":
+			id = 12412
 		case "Inspect":
 			id = 5421
 		case "Create union":
@@ -164,6 +169,19 @@ func (a *App) contextLabels(actions []contextAction) []string {
 
 func (a *App) performContextAction(id uint32, action contextAction) {
 	switch action.label {
+	case "Follow":
+		e := a.state.Entities[id]
+		if e == nil || e.Dead || !a.followOnly(e) || a.wv == nil {
+			return
+		}
+		if !a.abandonAttack() {
+			return
+		}
+		if a.state.Target != id {
+			a.state.PreviousTarget, a.state.Target = a.state.Target, id
+		}
+		a.attackTarget()
+		return
 	case "Inspect":
 		a.requestInspect(id)
 		return

@@ -406,6 +406,9 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 	} else {
 		a.msg = text.SysMsg{}
 	}
+	if s := a.msg[5091]; s != "" && text.Defaults[5091] != "" && s != text.Defaults[5091] && strings.EqualFold(s, text.Defaults[5091]) {
+		delete(a.msg, 5091)
+	}
 	ui.SetText(a.msg.Lookup)
 	if b, err := arc.ReadFile("Filter.INI"); err == nil {
 		a.chatFilter = text.ParseWordFilter(b)
