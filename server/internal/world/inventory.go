@@ -426,6 +426,12 @@ func (s *Session) handleUseItem(p []byte) {
 			return
 		}
 	}
+	if sk := itemAttackSkill(def); sk != nil {
+		if !s.useItemAttackSkill(i, def, sk) {
+			reject("targeted item skill unavailable")
+		}
+		return
+	}
 	hp, mp, sp := pos16(def.ConstHP), pos16(def.ConstMP), pos16(def.ConstSP)
 	if (def.Special != specialNone && def.Special != specialPercentHealingPotion) || hp+mp+sp == 0 {
 		reject(fmt.Sprintf("unsupported special=%d", def.Special))

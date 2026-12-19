@@ -5,6 +5,13 @@ import "math"
 
 const BodyAllowance float32 = 2.3
 
+// Snowball is skill 193. Its authored AttackRange is 0, which collapses to a
+// melee swing. Targeted ranged skills in the same catalog use 24.
+const (
+	Snowball      uint16 = 193
+	SnowballRange uint8  = 24
+)
+
 type Position [3]float32
 
 func Reach(base, targetSize float32) float32 {

@@ -6,6 +6,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+	"github.com/Spelunkern/Shaiya-GX/internal/skillrange"
 	"math"
 )
 
@@ -213,7 +214,7 @@ func (p *physicalProjectile) drawMatrix() (render.M4, bool) {
 }
 
 func (a *App) queuePhysicalSkill(r proto.SkillResult, d sdata.Skill, secondary bool) bool {
-	if r.Level == 100 || r.Target == 0 || r.Target == r.Source || r.Result > 3 || (d.Attack != 1 && d.Attack != 2) || (d.Effect != 1 && d.Effect != 3 && d.Effect != 5) {
+	if r.ID == skillrange.Snowball || r.Level == 100 || r.Target == 0 || r.Target == r.Source || r.Result > 3 || (d.Attack != 1 && d.Attack != 2) || (d.Effect != 1 && d.Effect != 3 && d.Effect != 5) {
 		return false
 	}
 	actor := a.playerActor(r.Source)

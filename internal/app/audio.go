@@ -199,7 +199,7 @@ func (a *App) playSkillSound(source uint32, id uint16, level uint8, preparing bo
 	}
 	action := scene.SkillCastAction(d.Animation, d.Effect)
 	if !preparing {
-		action = scene.SkillAction(d.Animation, d.Attack, d.Effect, 0, 0)
+		action = skillReleaseAction(id, d, 0, 0)
 	}
 	key := skillSoundKey{source, id, level, preparing}
 	if at, ok := a.skillSoundEvents[key]; ok && a.clock-at < .15 {

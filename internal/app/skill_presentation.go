@@ -4,7 +4,16 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+	"github.com/Spelunkern/Shaiya-GX/internal/skillrange"
 )
+
+// Snowball is authored as a weapon swing. The throw uses the magic attack pose.
+func skillReleaseAction(id uint16, d sdata.Skill, weapon, variant uint8) int {
+	if id == skillrange.Snowball {
+		return 87
+	}
+	return scene.SkillAction(d.Animation, d.Attack, d.Effect, weapon, variant)
+}
 
 // Only the actor animation is predicted. Results, impacts and resources still
 // require server packets. An acknowledgment must not restart this same action.
@@ -46,7 +55,7 @@ func (a *App) requestedSkillPresentation(packet []byte) {
 	}
 	p := &requestedSkillPresentation{key: key, target: target, actor: actor, started: a.clock}
 	a.attackVariant++
-	played := actor.PlaySkillAction(k.ID, scene.SkillAction(d.Animation, d.Attack, d.Effect, a.playerWeapon(a.state.SelfID), a.attackVariant))
+	played := actor.PlaySkillAction(k.ID, skillReleaseAction(k.ID, d, a.playerWeapon(a.state.SelfID), a.attackVariant))
 	if played {
 		p.action = actor.ActionID()
 		a.wv.requestedSkill = p

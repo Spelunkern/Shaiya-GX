@@ -5,7 +5,13 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+	"github.com/Spelunkern/Shaiya-GX/internal/skillrange"
+	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
+
+// snowballFlight is not an EFT. Skill 193 has no projectile file; the client
+// flies the round snowball from the item-icon atlas instead.
+const snowballFlight = "snowball"
 
 type skillProjectile struct {
 	fixedImpact bool // the impact stays where it landed
@@ -19,6 +25,7 @@ type skillProjectile struct {
 	delay       float32
 	instance    *scene.Effect
 	arrived     bool
+	snowball    bool
 	// follow keeps mesh bodies (the Choir ring) attached to the flying
 	// effect instead of leaving a trail of world-space copies.
 	follow bool
@@ -39,6 +46,10 @@ type skillImpact struct {
 // speed=initial distance*5. Time already spent in release is not waited twice.
 // The missile carries the visible result to its arrival (spellHit).
 func (a *App) startSkillProjectile(r proto.SkillResult, file, impact, sound string, fixed bool) {
+	if file == snowballFlight {
+		a.startSnowball(r, sound)
+		return
+	}
 	if len(a.wv.projectiles) >= 32 {
 		a.playEntitySound(r.Target, sound)
 		return
@@ -85,6 +96,37 @@ func (a *App) startSkillProjectile(r proto.SkillResult, file, impact, sound stri
 	}
 	a.wv.projectiles = append(a.wv.projectiles, p)
 }
+
+func (a *App) startSnowball(r proto.SkillResult, sound string) {
+	if r.ID != skillrange.Snowball || len(a.wv.projectiles) >= 32 {
+		return
+	}
+	source, ok := a.effectPosition(r.Source)
+	if !ok {
+		return
+	}
+	if _, ok := a.effectPosition(r.Target); !ok {
+		return
+	}
+	elapsed := float32(0)
+	if actor := a.playerActor(r.Source); actor != nil && actor.ActionActive() {
+		elapsed = actor.Time
+	}
+	p := skillProjectile{source: r.Source, target: r.Target, sound: sound, pos: source.Add(render.V3{0, 1.6, 0}), delay: .4, age: elapsed, snowball: true}
+	target, _ := a.effectPosition(r.Target)
+	target[1] += .9
+	if flightElapsed := max(0, elapsed-p.delay); flightElapsed > 0 {
+		p.move(target, flightElapsed)
+		if p.arrived {
+			return
+		}
+	}
+	if hit := a.wv.spellHit; hit != nil && hit.source == r.Source && hit.target == r.Target {
+		p.hit, a.wv.spellHit = hit, nil
+	}
+	a.wv.projectiles = append(a.wv.projectiles, p)
+}
+
 func (a *App) loadSkillEffect(file string, sequence int) *scene.Effect {
 	if file == "" {
 		return nil
@@ -142,20 +184,28 @@ func (a *App) updateResolvedEffects() {
 		target, ok := a.effectPosition(p.target)
 		if !ok || p.age > 10 {
 			p.arrived = true
-			p.instance.Stop()
+			if p.instance != nil {
+				p.instance.Stop()
+			}
 		}
 		if !p.arrived && p.age >= p.delay {
 			target[1] += .9 // both users and mobs are stored at their feet
 			dir := p.move(target, dt)
 			if p.arrived {
-				p.instance.Stop()
-				if p.follow {
-					p.instance.FinishMeteor()
+				if p.instance != nil {
+					p.instance.Stop()
+					if p.follow {
+						p.instance.FinishMeteor()
+					}
 				}
 				a.playEntitySound(p.target, p.sound)
-				a.startSkillImpactAt(p.source, p.target, p.impact, p.sequence, 0, p.fixedImpact)
+				if p.impact != "" {
+					a.startSkillImpactAt(p.source, p.target, p.impact, p.sequence, 0, p.fixedImpact)
+				}
 			}
-			p.setTransform(render.Basis(p.pos, dir, render.V3{0, 1, 0}))
+			if p.instance != nil {
+				p.setTransform(render.Basis(p.pos, dir, render.V3{0, 1, 0}))
+			}
 		}
 		if p.arrived && p.hit != nil {
 			a.landSpellHit(p.hit)
@@ -163,6 +213,12 @@ func (a *App) updateResolvedEffects() {
 		}
 		if p.age < p.delay && !p.arrived {
 			kept = append(kept, p)
+			continue
+		}
+		if p.instance == nil {
+			if !p.arrived {
+				kept = append(kept, p)
+			}
 			continue
 		}
 		p.instance.Update(min(dt, max(0, p.age-p.delay)))
@@ -204,8 +260,43 @@ func (a *App) updateResolvedEffects() {
 
 func (a *App) drawResolvedEffects() {
 	a.drawPhysicalProjectiles()
+	a.drawSnowballs()
 	a.queueResolvedEffects()
 	a.wv.drawQueuedEffects(a.scene3d)
+}
+
+func (a *App) drawSnowballs() {
+	file, uv, ok := ui.ItemIcon(44, 157)
+	if !ok || a.assets == nil || a.scene3d == nil {
+		return
+	}
+	texture := a.assets.Texture("interface/" + file)
+	if texture == nil {
+		return
+	}
+	view := a.scene3d.View
+	right := render.V3{view[0], view[4], view[8]}.Scale(.28)
+	up := render.V3{view[1], view[5], view[9]}.Scale(.28)
+	var vertices []render.Vertex
+	var indices []uint32
+	for _, p := range a.wv.projectiles {
+		if !p.snowball || p.age < p.delay || p.arrived {
+			continue
+		}
+		base := uint32(len(vertices))
+		vertices = append(vertices,
+			render.Vertex{Pos: p.pos.Sub(right).Sub(up), UV: [2]float32{uv.U0, uv.V1}},
+			render.Vertex{Pos: p.pos.Add(right).Sub(up), UV: [2]float32{uv.U1, uv.V1}},
+			render.Vertex{Pos: p.pos.Add(right).Add(up), UV: [2]float32{uv.U1, uv.V0}},
+			render.Vertex{Pos: p.pos.Sub(right).Add(up), UV: [2]float32{uv.U0, uv.V0}},
+		)
+		indices = append(indices, base, base+1, base+2, base, base+2, base+3)
+	}
+	if len(indices) == 0 {
+		return
+	}
+	a.scene3d.Begin()
+	a.scene3d.DrawEffectMeshClamped(vertices, indices, texture, render.Identity(), [4]float32{1, 1, 1, 1}, 4, 1, true)
 }
 
 func (a *App) queueResolvedEffects() {

@@ -35,7 +35,10 @@ from the selected SQL baseline, reconciles their client numeric fields, and
 keeps client names, descriptions, models and icons. Matching consumable skill
 references above 255 retain their full SQL IDs: Item.SData stores only the low
 byte of Range. Mount metadata already
-present in the installed client is retained.
+present in the installed client is retained. Snowball (44/147) is still stored
+as `???147` with icon 93 in that catalog. GX restores the later original name
+Snowball, the description "This frosty ball of snow is just right for flinging
+at your friends!", and somo icon 157 when it loads the placeholder row.
 
 The current catalog contains **22,101 definitions**, including 56 recreation
 runes/aliases and 28 protected forge objects. The synchronization does not
@@ -50,8 +53,16 @@ Migration 38 restores 27 known consumable references that older SQLite
 runtimes could store as a single byte. It also restores skill 250/2 for the
 GM EXP Stone (44/242), granting 50% more monster EXP for 24 hours. The client
 expands the matching aliases when it loads Item.SData. Snowball (44/147)
-resolves to the targeted attack 193/1 and requires the original targeted-item
-cast route, which GX does not yet implement.
+resolves to the targeted attack 193/1. Using it keeps the original bag/slot
+`UseItem` packet and casts 193/1 at the currently selected hostile mob or
+user. The item is consumed only after that cast is accepted, and reuse follows
+the skill's 3-second `ResetTime`. The character does not need to have learned
+the skill. Skill 193 is stored as a melee attack with `AttackRange` 0 and no
+projectile file. GX treats that authored range as the catalog's standard
+targeted throw distance of 24, plays the throw pose, and flies the round
+snowball from the item-icon atlas. Skill 193 is `DamageType` 0 with
+`DamageHP` 0, so the hit deals that authored 0 damage when the snowball
+arrives.
 
 From the archived source revision:
 
