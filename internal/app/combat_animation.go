@@ -134,7 +134,7 @@ func (a *App) confirmedAnimation(p []byte) {
 			weapon := a.playerWeapon(r.Source)
 			a.faceSkillTarget(r.Source, r.Target)
 			a.attackVariant++
-			actor.PlaySkillAction(r.ID, scene.SkillAction(d.Animation, d.Attack, d.Effect, weapon, a.attackVariant))
+			actor.PlaySkillAction(r.ID, skillReleaseAction(r.ID, d, weapon, a.attackVariant))
 		}
 	case proto.CharacterMove:
 		if actor := a.playerActor(proto.NewReader(p).U32()); actor != nil {

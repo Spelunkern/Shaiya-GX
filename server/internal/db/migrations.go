@@ -332,6 +332,9 @@ var migrations = []migration{
 	{62, "add_aura_colors", addAuraColorsMigration},
 	{63, "add_aura_stats", addAuraStatsMigration},
 	{64, "add_crafting_content", addCraftingContentMigration},
+	{65, "restore_snowball_name", `
+		UPDATE PS_GameDefs_Items SET ItemName='Snowball'
+		WHERE ItemID=44147 AND ItemName='???147' AND Range=193 AND AttackTime=1`},
 }
 
 // Base user_version=1 remains compatible with the distributed development seed.

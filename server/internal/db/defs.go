@@ -8,6 +8,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/itemstack"
 	"github.com/Spelunkern/Shaiya-GX/internal/itemtype"
 	"github.com/Spelunkern/Shaiya-GX/internal/potential"
+	"github.com/Spelunkern/Shaiya-GX/internal/skillrange"
 	"strings"
 	"sync"
 )
@@ -265,6 +266,9 @@ func clampU16(v int64) uint16 {
 // normalizeSkill applies CGameData::LoadConstSkill's load-time rules.
 func normalizeSkill(s *SkillDef, defenceType, fixRange uint8, keep uint32, aggro uint16, need [15]uint8, shield uint8) {
 	s.MobSkill = s.SkillLevel == 100
+	if s.SkillID == skillrange.Snowball && s.AttackRange == 0 {
+		s.AttackRange = skillrange.SnowballRange
+	}
 	s.Weapon1, s.Weapon2 = min(s.Weapon1, 19), min(s.Weapon2, 19)
 	kind := s.TypeAttack
 	if kind == 0 {

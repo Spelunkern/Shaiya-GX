@@ -5,7 +5,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
-	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+	"github.com/Spelunkern/Shaiya-GX/internal/skillrange"
 )
 
 // Recipes follow 0x577390 and the target attachments in 0x57bdc0/0x57e320.
@@ -25,6 +25,9 @@ func skillEffectLibraries(r proto.SkillResult, d sdata.Skill) (flight, impact st
 			}
 		}
 		return "", effect.ImpactLibrary(r.ID)
+	}
+	if r.ID == skillrange.Snowball && r.Result <= 3 {
+		return snowballFlight, ""
 	}
 	if d.Attack == 3 && (d.Effect == 1 || d.Effect == 3 || d.Effect == 5) {
 		if r.Result == 0 || r.Result == 1 || r.Result == 3 {
@@ -85,7 +88,7 @@ func (a *App) startSkillResultEffects(r proto.SkillResult) {
 		}
 		if d.Attack == 1 && (d.Effect == 1 || d.Effect == 3 || d.Effect == 5) {
 			actor := a.playerActor(r.Source)
-			slot := scene.SkillAction(d.Animation, d.Attack, d.Effect, a.playerWeapon(r.Source), a.attackVariant)
+			slot := skillReleaseAction(r.ID, d, a.playerWeapon(r.Source), a.attackVariant)
 			if actor != nil && actor.PlayingAction(slot) && actor.ContactTime() > 0 {
 				if actor.Time >= actor.ContactTime() {
 					a.startSkillImpactAt(r.Source, r.Target, impact, int(r.Level)-1, actor.Time-actor.ContactTime(), fixed)

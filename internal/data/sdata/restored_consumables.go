@@ -35,4 +35,10 @@ func NormalizeRestoredConsumables(items map[ItemKey]*Item) {
 			item.Description = "This item has no effect."
 		}
 	}
+	// The installed EP5 catalog still stores the stripped Snowball placeholder.
+	if item := items[ItemKey{44, 147}]; item != nil && item.Name == "???147" && item.Range == 193 && item.AttackTime == 1 {
+		item.Name = "Snowball"
+		item.Description = "This frosty ball of snow is just right for flinging at your friends!"
+		item.Icon = 157
+	}
 }

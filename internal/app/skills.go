@@ -15,6 +15,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/potential"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/skillchance"
+	"github.com/Spelunkern/Shaiya-GX/internal/skillrange"
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
@@ -58,11 +59,23 @@ func (a *App) loadSkills() {
 			sdata.NormalizePercentageSkills(defs, false)
 			refreshSkillTooltips(defs, false)
 			normalizeCombatSkillDescriptions(defs)
+			normalizeSnowballRange(defs)
 			a.skillDefs = defs
 		}
 	}
 	if err != nil {
 		log.Printf("Skill.SData: %v", err)
+	}
+}
+
+// Snowball is written as a melee attack with range 0. Give it the catalog's
+// standard targeted throw distance so the client and server agree.
+func normalizeSnowballRange(defs map[sdata.SkillKey]sdata.Skill) {
+	for key, s := range defs {
+		if key.ID == skillrange.Snowball && s.AttackRange == 0 {
+			s.AttackRange = skillrange.SnowballRange
+			defs[key] = s
+		}
 	}
 }
 

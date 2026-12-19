@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
-	"github.com/Spelunkern/Shaiya-GX/internal/scene"
 	"github.com/Spelunkern/Shaiya-GX/internal/skilltiming"
 )
 
@@ -98,7 +97,7 @@ func (a *App) skillClipFloor(id uint16, d sdata.Skill) float64 {
 	if d.ReadyTime > 0 || a.wv == nil || a.wv.self == nil {
 		return 0
 	}
-	slot := scene.SkillAction(d.Animation, d.Attack, d.Effect, a.playerWeapon(a.state.SelfID), 0)
+	slot := skillReleaseAction(id, d, a.playerWeapon(a.state.SelfID), 0)
 	if slot != 87 && slot != 90 && slot != 93 && (slot < 100 || slot > 110) {
 		return skilltiming.Minimum(id).Seconds()
 	}

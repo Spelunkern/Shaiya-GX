@@ -5,6 +5,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+	"github.com/Spelunkern/Shaiya-GX/internal/skillrange"
 )
 
 // Skill damage is presentation only. HP and resources follow server snapshots.
@@ -124,7 +125,7 @@ func (a *App) confirmedSkillFeedback(op proto.Opcode) {
 // handling with a basic strike. Area recipient packets carry the damage but
 // do not start another weapon impact at each target.
 func (a *App) deliverMeleeSkillHit(r proto.SkillResult, d sdata.Skill, secondary bool) bool {
-	if r.Level == 0 || r.Level == 100 || r.Target == 0 || r.Target == r.Source || r.Result > 1 || r.HP == 0 ||
+	if r.ID == skillrange.Snowball || r.Level == 0 || r.Level == 100 || r.Target == 0 || r.Target == r.Source || r.Result > 1 || r.HP == 0 ||
 		(d.Attack != 1 && d.Attack != 2) || (d.Effect != 1 && d.Effect != 3 && d.Effect != 5) {
 		return false
 	}
@@ -136,7 +137,7 @@ func (a *App) deliverMeleeSkillHit(r proto.SkillResult, d sdata.Skill, secondary
 	var hit string
 	if !secondary {
 		actor = a.playerActor(r.Source)
-		slot := scene.SkillAction(d.Animation, d.Attack, d.Effect, weapon, a.attackVariant)
+		slot := skillReleaseAction(r.ID, d, weapon, a.attackVariant)
 		if !actor.PlayingAction(slot) {
 			actor = nil
 		}

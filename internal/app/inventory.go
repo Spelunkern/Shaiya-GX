@@ -5,6 +5,7 @@ import (
 
 	"github.com/Spelunkern/Shaiya-GX/internal/data/effect"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
+	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/platform"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
@@ -298,7 +299,11 @@ func (a *App) useInventoryItem(key [2]uint8) {
 		}
 		return
 	}
-	if err := a.world.Send(a.inventoryUsePacket(key[0], key[1], it)); err != nil {
+	p := a.inventoryUsePacket(key[0], key[1], it)
+	if p == nil {
+		return
+	}
+	if err := a.world.Send(p); err != nil {
 		a.backToLoginID(12129)
 		return
 	}
@@ -380,6 +385,26 @@ func (a *App) inventoryUsePacket(bag, slot uint8, it proto.InventoryItem) []byte
 	if it.Type == 100 && (a.items != nil || a.arc != nil) {
 		if def := a.itemsItem(it.Type, it.TypeID); def != nil && def.Special == 41 {
 			return proto.TargetResurrectionItemPacket(bag, slot, a.state.Target)
+		}
+	}
+	if def := a.itemsItem(it.Type, it.TypeID); def != nil && def.Range != 0 && def.AttackTime != 0 {
+		a.loadSkills()
+		if sk, ok := a.skillDefs[sdata.SkillKey{ID: def.Range, Level: def.AttackTime}]; ok && sk.Effect == 1 {
+			if a.skills.cooldowns[def.Range] > a.clock {
+				a.systemMessage(1, 215, nil)
+				return nil
+			}
+			if !a.skillWeaponAvailable(sk) {
+				return nil
+			}
+			target := a.state.Target
+			if !a.validSkillTarget(sk, target) || a.state.Entities[target] != nil && a.state.Entities[target].Kind == game.KindUser && !a.selectedSkillEnemy(target) {
+				a.systemMessage(17, 317, nil)
+				return nil
+			}
+			if !a.skillRequestReach(sk, target) {
+				return nil
+			}
 		}
 	}
 	return proto.UseItemPacket(bag, slot)
