@@ -233,6 +233,7 @@ func (a *App) enterWorld() {
 		// World sends map entries without floor geometry; land on our floor.
 		v.pos = a.resolveMapEntry(w, v.pos, true)
 		st.Self.X, st.Self.Y, st.Self.Z = v.pos[0], v.pos[1], v.pos[2]
+		v.recoverDungeonMask()
 	}
 	a.assets.ClothGround = nil
 	if w != nil && w.HasTerrain() {

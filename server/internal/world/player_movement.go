@@ -14,8 +14,9 @@ import (
 // Player locomotion is owned by the client: World holds no map geometry and
 // does not simulate collision, ladders or gravity. It accepts the reported
 // position within general limits (finite values, map bounds, height envelope,
-// horizontal speed and vertical rise) and corrects only those violations.
-// Stinger stays a server rule, evaluated on the accepted positions.
+// horizontal speed and vertical rise) and the .svmap walk mask, and corrects
+// those violations. Stinger stays a server rule, evaluated on the accepted
+// positions.
 type playerMovement struct {
 	ladder                 serverLadder
 	mapID                  uint16
@@ -132,7 +133,41 @@ func (s *Session) tickPlayerMovement(now time.Time) {
 	if s.gmMapLanding.at.ID != 0 && !now.Before(s.gmMapLanding.until) {
 		s.cancelGMMapLanding("GM: map landing confirmation timed out.")
 	}
+	if s.recoverPlayerMask() {
+		s.correctMovement(maskRecovery)
+	}
 	s.tickStinger()
+}
+
+const maskRecovery = "returned from blocked map cell"
+
+// recoverPlayerMask moves a character standing on a blocked .svmap cell to
+// the nearest walkable cell. Climbing and blocked ladder landings skip the
+// mask: some dungeon ladder bases and tops sit on blocked cells.
+func (s *Session) recoverPlayerMask() bool {
+	if s.char == nil || s.movement.ladder.Active || s.gmMapLanding.at.ID != 0 || !playerMaskEnabled(s.char.MapID) {
+		return false
+	}
+	ch := s.char
+	if IsMapWalkable(ch.MapID, ch.PosX, ch.PosZ) || s.nearAnyLadder(ch.PosX, ch.PosY, ch.PosZ) {
+		return false
+	}
+	fromX, fromZ := ch.PosX, ch.PosZ
+	at, ok := nearestWalkablePosition(ch.MapID, ch.PosX, ch.PosY, ch.PosZ)
+	if !ok {
+		return false
+	}
+	if s.movement.ready {
+		s.movement.pos = at
+		s.commitMovement()
+	} else {
+		ch.PosX, ch.PosY, ch.PosZ = at[0], at[1], at[2]
+		s.syncPlayer()
+	}
+	if s.log != nil {
+		s.log.Printf("GX Server World returned character from blocked cell map=%d from=(%.2f,%.2f) to=(%.2f,%.2f)", ch.MapID, fromX, fromZ, at[0], at[2])
+	}
+	return true
 }
 
 func (s *Session) commitMovement() {
@@ -178,6 +213,9 @@ func (s *Session) validatePlayerMovement(x, y, z float32, motion uint8, directio
 	if err := s.initPlayerMovement(now); err != nil {
 		return false, err.Error()
 	}
+	if s.recoverPlayerMask() {
+		return false, maskRecovery
+	}
 	m := &s.movement
 	for _, v := range []float32{x, y, z} {
 		if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
@@ -214,6 +252,9 @@ func (s *Session) validatePlayerMovement(x, y, z float32, motion uint8, directio
 	// A Stinger ends wherever the client's collision stopped it on the
 	// announced segment; that landing does not spend walking budget.
 	if now.Before(m.dashUntil) && segmentDistance(m.dashFrom, m.dashTo, x, z) <= .5 {
+		if !playerMaskStep(s.char.MapID, old[0], old[2], x, z, s.maskExempt(x, y, z)) {
+			return false, "position blocked by map mask"
+		}
 		m.dashUntil, m.credit = time.Time{}, 0
 		m.pos = mapgeometry.Position{x, y, z}
 		m.motion, m.direction, m.packetAt = motion, direction, now
@@ -275,6 +316,16 @@ func (s *Session) validatePlayerMovement(x, y, z float32, motion uint8, directio
 				targetY = ceiling
 				reason = "height rise exceeds limits"
 			}
+		}
+	}
+	if !playerMaskStep(s.char.MapID, old[0], old[2], targetX, targetZ, s.maskExempt(targetX, targetY, targetZ)) {
+		clippedX, clippedZ, ok := clipPlayerMaskStep(s.char.MapID, old[0], old[2], targetX, targetZ, s.maskExempt(targetX, targetY, targetZ))
+		if !ok {
+			return false, "position blocked by map mask"
+		}
+		targetX, targetZ = clippedX, clippedZ
+		if reason == "" {
+			reason = "position blocked by map mask"
 		}
 	}
 	next := mapgeometry.Position{targetX, targetY, targetZ}

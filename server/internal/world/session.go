@@ -1006,7 +1006,8 @@ func (s *Session) selectCharacter(id uint32) {
 		s.send(buildCharResult(packet.SelectCharacter, false, id), "collision resources unavailable")
 		return
 	}
-	if originalMap != ch.MapID || relocatedHeight {
+	maskRecovered := s.recoverPlayerMask()
+	if originalMap != ch.MapID || relocatedHeight || maskRecovered {
 		if err := db.SaveCharacter(&ch); err != nil {
 			failed("relocate character", err)
 			return

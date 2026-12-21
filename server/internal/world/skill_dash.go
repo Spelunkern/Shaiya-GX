@@ -29,6 +29,10 @@ func (s *Session) beginStinger(def *db.SkillDef, destination [3]float32) bool {
 	if d.Distance() > proto.MaxSkillDashDistance {
 		return false
 	}
+	if !playerMaskStep(s.char.MapID, from[0], from[2], to[0], to[2], false) {
+		s.sendSkillMessage(def.SkillID, 458)
+		return false
+	}
 	s.dash = &d
 	s.broadcastNear(buildSkillDash(d), "Stinger trajectory", true)
 	return true
@@ -48,6 +52,16 @@ func (s *Session) tickStinger() bool {
 	elapsed := mapgeometry.PhysicsSeconds() - d.Started
 	next := mapgeometry.Position(d.Position(elapsed))
 	old := s.movement.pos
+	if !playerMaskStep(s.char.MapID, old[0], old[2], next[0], next[2], false) {
+		s.dash = nil
+		stopped := proto.SkillDash{Source: s.char.ID, From: [3]float32(old), To: [3]float32(old), Started: mapgeometry.PhysicsSeconds(), Contact: 10, Stopped: true}
+		s.broadcastNear(buildSkillDash(stopped), "Stinger stopped", true)
+		m := &s.movement
+		m.dashFrom, m.dashTo, m.dashUntil = mapgeometry.Position(d.From), old, time.Now().Add(2*time.Second)
+		m.packetAt = time.Now()
+		s.sendToViewers(buildCharacterMove(s.char, 0, s.movement.direction), "Stinger complete")
+		return true
+	}
 	s.movement.pos = next
 	if s.recoverPlayerHeight() {
 		return true

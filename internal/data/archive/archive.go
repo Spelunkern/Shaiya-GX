@@ -56,6 +56,14 @@ type Archive struct {
 	directory string
 }
 
+// Directory is the loose data root, or empty for a legacy SAH/SAF archive.
+func (a *Archive) Directory() string {
+	if a == nil {
+		return ""
+	}
+	return a.directory
+}
+
 // Hash is the client's name hash (0x40af40).
 func Hash(name string) uint32 {
 	h := uint32(0x1505)

@@ -58,6 +58,34 @@ func (s *Session) nearLadder(index int, x, y, z float32) bool {
 	return math.Hypot(float64(x-p[0]), float64(z-p[2])) <= ladderReach
 }
 
+func (s *Session) nearAnyLadder(x, y, z float32) bool {
+	if s.char == nil {
+		return false
+	}
+	for i := range mapLadders(realMap(s.char.MapID)) {
+		if s.nearLadder(i, x, y, z) {
+			return true
+		}
+	}
+	return false
+}
+
+// maskExempt skips the walk mask while climbing or while a blocked landing
+// is beside a ladder. Ordinary walking near a ladder still uses the mask.
+func (s *Session) maskExempt(x, y, z float32) bool {
+	if s.movement.ladder.Active {
+		return true
+	}
+	if s.char == nil {
+		return false
+	}
+	m := s.movement.pos
+	if !IsMapWalkable(s.char.MapID, m[0], m[2]) && s.nearAnyLadder(m[0], m[1], m[2]) {
+		return true
+	}
+	return !IsMapWalkable(s.char.MapID, x, z) && s.nearAnyLadder(x, y, z)
+}
+
 func (s *Session) handleLadder(p []byte) {
 	if len(p) != 5 || s.char == nil {
 		return

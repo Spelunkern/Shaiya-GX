@@ -212,11 +212,15 @@ func (v *worldView) snapGMMapCamera() {
 }
 
 func cameraApproach(current, target render.V3, dt float32) render.V3 {
+	return cameraApproachRate(current, target, dt, 10)
+}
+
+func cameraApproachRate(current, target render.V3, dt, rate float32) render.V3 {
 	delta := target.Sub(current)
-	if delta.Len()*(1-10*dt) <= .005 {
+	if delta.Len()*(1-rate*dt) <= .005 {
 		return target
 	}
-	return current.Add(delta.Scale(10 * dt))
+	return current.Add(delta.Scale(rate * dt))
 }
 
 func (v *worldView) updateRenderedCamera(dt float32) {
@@ -229,7 +233,12 @@ func (v *worldView) updateRenderedCamera(dt float32) {
 	}
 	origin := v.cameraOrigin()
 	if eye, hit := v.world.CameraIntersection(origin, v.eye); hit && !v.firstPerson {
-		v.cameraEye = eye
+		// Native collision snaps the eye onto the hit. Ease that pull-in so a
+		// wall does not slam the view in one frame.
+		v.cameraEye = cameraApproachRate(v.cameraEye, eye.Add(v.shakeOffset), dt, 20)
+		if blocked, still := v.world.CameraIntersection(origin, v.cameraEye); still {
+			v.cameraEye = blocked
+		}
 	} else {
 		v.cameraEye = cameraApproach(v.cameraEye, v.eye.Add(v.shakeOffset), dt)
 	}

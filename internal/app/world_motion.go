@@ -91,7 +91,73 @@ func (v *worldView) advanceVisualCorrection(dt float32) {
 	v.visualCorrectionLeft = remaining
 }
 
+func (v *worldView) maskExempt(from, to render.V3) bool {
+	if v.ladder.Active {
+		return true
+	}
+	if v.world == nil {
+		return false
+	}
+	if !v.world.MaskWalkable(from[0], from[2]) && v.world.NearLadder(from[0], from[1], from[2]) {
+		return true
+	}
+	return !v.world.MaskWalkable(to[0], to[2]) && v.world.NearLadder(to[0], to[1], to[2])
+}
+
+func (v *worldView) clipMaskStep(from, to render.V3) render.V3 {
+	if v.world == nil || v.maskExempt(from, to) || v.world.MaskStepClear(from[0], from[2], to[0], to[2]) {
+		return to
+	}
+	if to[0] != from[0] {
+		xOnly := to
+		xOnly[2] = from[2]
+		if v.world.MaskStepClear(from[0], from[2], xOnly[0], xOnly[2]) {
+			return xOnly
+		}
+	}
+	if to[2] != from[2] {
+		zOnly := to
+		zOnly[0] = from[0]
+		if v.world.MaskStepClear(from[0], from[2], zOnly[0], zOnly[2]) {
+			return zOnly
+		}
+	}
+	best := from
+	best[1] = to[1]
+	lo, hi := float32(0), float32(1)
+	for i := 0; i < 12; i++ {
+		mid := (lo + hi) / 2
+		sample := from.Add(to.Sub(from).Scale(mid))
+		if v.world.MaskStepClear(from[0], from[2], sample[0], sample[2]) {
+			best, lo = sample, mid
+		} else {
+			hi = mid
+		}
+	}
+	return best
+}
+
+func (v *worldView) recoverDungeonMask() {
+	if v.world == nil || v.ladder.Active || v.world.MaskWalkable(v.pos[0], v.pos[2]) {
+		return
+	}
+	if v.world.NearLadder(v.pos[0], v.pos[1], v.pos[2]) {
+		return
+	}
+	x, z, ok := v.world.NearestMaskWalkable(v.pos[0], v.pos[2])
+	if !ok {
+		return
+	}
+	pos := v.pos
+	pos[0], pos[2] = x, z
+	if v.world.HasTerrain() {
+		pos[1] = v.world.Height(x, z)
+	}
+	v.place(pos)
+}
+
 func (v *worldView) movePacket(motion uint8) []byte {
+	v.recoverDungeonMask()
 	direction := uint16(math.Atan2(float64(v.facing[0]), float64(v.facing[2])) / (2 * math.Pi) * 65536)
 	return proto.MovePacket(motion, direction, v.pos[0], v.pos[1], v.pos[2])
 }
@@ -138,6 +204,7 @@ func (v *worldView) step(delta render.V3) bool {
 			pos[0], pos[2] = min(max(pos[0], 0), size), min(max(pos[2], 0), size)
 		}
 	}
+	pos = v.clipMaskStep(v.pos, pos)
 	moved := pos != v.pos
 	v.place(pos)
 	v.movementRemainder = [2]float64{}
@@ -175,6 +242,7 @@ func (v *worldView) settleIntoWater(dt float32) bool {
 	if hit {
 		v.waterFallSpeed = 0
 	}
+	pos = v.clipMaskStep(v.pos, pos)
 	changed := pos != v.pos
 	if changed {
 		v.place(pos)
@@ -196,6 +264,7 @@ func (v *worldView) floatAtSurface(dt float32) bool {
 	if hit {
 		v.waterFallSpeed = 0
 	}
+	pos = v.clipMaskStep(v.pos, pos)
 	changed := pos != v.pos
 	if changed {
 		v.place(pos)
@@ -232,6 +301,7 @@ func (v *worldView) riseInWater(dt float32) bool {
 	if hit {
 		v.waterFallSpeed = 0
 	}
+	pos = v.clipMaskStep(v.pos, pos)
 	changed := pos != v.pos
 	if changed {
 		v.place(pos)
@@ -316,6 +386,7 @@ func (a *App) confirmedPosition(p []byte) {
 			a.state.Self.X, a.state.Self.Y, a.state.Self.Z = pos[0], pos[1], pos[2]
 		}
 		v.place(pos)
+		v.recoverDungeonMask()
 		if gmArrival {
 			v.gmPortalBlocked = true
 			v.snapGMMapCamera()
@@ -408,9 +479,10 @@ func (v *worldView) settleOnGround(dt float32) bool {
 		v.groundFall = -2.98
 	}
 	pos = v.world.StandingPosition(pos)
-	changed := pos.Sub(origin).Len() > 1e-5
-	if changed {
+	pos = v.clipMaskStep(origin, pos)
+	if pos[0] != v.pos[0] || pos[1] != v.pos[1] || pos[2] != v.pos[2] {
 		v.place(pos)
 	}
-	return changed
+	v.recoverDungeonMask()
+	return v.pos.Sub(origin).Len() > 1e-5
 }

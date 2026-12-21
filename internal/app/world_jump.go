@@ -74,6 +74,7 @@ func (v *worldView) advanceJump(dt float32) bool {
 			v.jumping = false
 		}
 	}
+	pos = v.clipMaskStep(v.pos, pos)
 	changed := pos != v.pos
 	v.place(pos)
 	return changed

@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"math/bits"
 	"math/rand/v2"
+	"os"
 	"path"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -21,6 +23,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/data/model"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/sdata"
 	"github.com/Spelunkern/Shaiya-GX/internal/data/world"
+	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 	"github.com/Spelunkern/Shaiya-GX/internal/render"
 	"github.com/Spelunkern/Shaiya-GX/internal/render/vulkan"
 )
@@ -485,7 +488,62 @@ func LoadMap(a *Assets, id uint16) (*World, error) {
 		loaded.Close()
 		return nil, fmt.Errorf("map %d collision data: %w", id, err)
 	}
+	loaded.playerMask = mapgeometry.PlayerMaskMap(id)
+	loaded.walkMask = loadWalkMask(a, id)
+	if loaded.playerMask && loaded.walkMask == nil {
+		clientlog.Warnf("PvP dungeon %d: walk mask missing; player steps stay open", id)
+	}
 	return loaded, nil
+}
+
+func mapSearchDirs(a *Assets) []string {
+	var dirs []string
+	add := func(dir string) {
+		if dir == "" {
+			return
+		}
+		for _, existing := range dirs {
+			if existing == dir {
+				return
+			}
+		}
+		dirs = append(dirs, dir)
+	}
+	if a != nil && a.Arc != nil {
+		if dir := a.Arc.Directory(); dir != "" {
+			add(filepath.Join(dir, "maps"))
+			add(filepath.Join(filepath.Dir(dir), "maps"))
+			parent := filepath.Dir(filepath.Dir(dir))
+			add(filepath.Join(parent, "Server", "data", "maps"))
+			add(filepath.Join(parent, "server", "data", "maps"))
+		}
+	}
+	if exe, err := os.Executable(); err == nil {
+		exeDir := filepath.Dir(exe)
+		add(filepath.Join(exeDir, "data", "maps"))
+		add(filepath.Join(exeDir, "..", "server", "data", "maps"))
+		add(filepath.Join(exeDir, "..", "..", "server", "data", "maps"))
+		add(filepath.Join(exeDir, "..", "Server", "data", "maps"))
+	}
+	if cwd, err := os.Getwd(); err == nil {
+		add(filepath.Join(cwd, "server", "data", "maps"))
+		add(filepath.Join(cwd, "data", "maps"))
+	}
+	return dirs
+}
+
+func loadWalkMask(a *Assets, id uint16) *mapgeometry.WalkMask {
+	name := fmt.Sprintf("%d.svmap", id)
+	for _, dir := range mapSearchDirs(a) {
+		mask, err := mapgeometry.LoadWalkMask(filepath.Join(dir, name))
+		if err == nil {
+			return mask
+		}
+		if !os.IsNotExist(err) {
+			clientlog.Debugf("walk mask %s: %v", filepath.Join(dir, name), err)
+		}
+	}
+	return nil
 }
 
 // CacheSizes reports the entries held by the shared asset caches.

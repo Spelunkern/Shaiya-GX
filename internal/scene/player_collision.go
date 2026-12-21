@@ -155,6 +155,46 @@ func (w *World) DropFloor(x, z float32) float32 {
 	return y
 }
 
+// MaskStepClear reports whether the .svmap walk mask allows this XZ step.
+// Fields and PvE dungeons stay open; only PvP dungeons use the mask for players.
+func (w *World) MaskStepClear(fromX, fromZ, toX, toZ float32) bool {
+	if w == nil || !w.playerMask {
+		return true
+	}
+	return w.walkMask.StepClear(fromX, fromZ, toX, toZ)
+}
+
+// MaskWalkable reports whether the cell containing x,z is open for players.
+func (w *World) MaskWalkable(x, z float32) bool {
+	if w == nil || !w.playerMask {
+		return true
+	}
+	return w.walkMask.Walkable(x, z)
+}
+
+// NearestMaskWalkable returns the closest walkable PvP dungeon cell center.
+func (w *World) NearestMaskWalkable(x, z float32) (float32, float32, bool) {
+	if w == nil || !w.playerMask {
+		return x, z, true
+	}
+	return w.walkMask.NearestWalkable(x, z)
+}
+
+// NearLadder reports whether a position is beside a climbable ladder.
+// The reach matches World: 3.5 units from the ladder base, Y from base-1.5
+// through base+50. Ladder landings can sit on blocked mask cells.
+func (w *World) NearLadder(x, y, z float32) bool {
+	for _, ladder := range w.PlayerLadders() {
+		if y < ladder.Bottom[1]-1.5 || y > ladder.Bottom[1]+50 {
+			continue
+		}
+		if math.Hypot(float64(x-ladder.Bottom[0]), float64(z-ladder.Bottom[2])) <= 3.5 {
+			return true
+		}
+	}
+	return false
+}
+
 // GroundPlayer shares server slope/step rules, independent of display meshes.
 func (w *World) GroundPlayer(p, delta render.V3, airborne bool) render.V3 {
 	if w == nil || w.physics == nil {

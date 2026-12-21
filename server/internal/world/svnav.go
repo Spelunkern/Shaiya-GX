@@ -2,6 +2,8 @@ package world
 
 import (
 	"math"
+
+	"github.com/Spelunkern/Shaiya-GX/internal/mapgeometry"
 )
 
 // Original server navigation for mobs and guards. ps_game.exe never loads
@@ -103,6 +105,86 @@ func (g svGrid) enableLine(start, end svTile, previous *svTile) bool {
 		x = float32(float64(x) + float64(step))
 	}
 	return true
+}
+
+// playerMaskEnabled is true only in PvP dungeons. Fields and PvE dungeons stay open.
+func playerMaskEnabled(mapID uint16) bool {
+	return mapgeometry.PlayerMaskMap(realMap(mapID))
+}
+
+func playerWalkMask(mapID uint16) *mapgeometry.WalkMask {
+	realm.gridsMu.RLock()
+	g, ok := realm.grids[mapID]
+	realm.gridsMu.RUnlock()
+	if !ok {
+		return nil
+	}
+	return mapgeometry.MaskFromGrid(g.size, g.mask)
+}
+
+// playerMaskStep reports whether a player may move between two XZ samples.
+// Climbing skips the mask: some dungeon ladder bases sit on blocked cells.
+// A character already on a blocked cell may step onto a walkable one.
+func playerMaskStep(mapID uint16, fromX, fromZ, toX, toZ float32, climbing bool) bool {
+	if climbing || !playerMaskEnabled(mapID) {
+		return true
+	}
+	m := playerWalkMask(mapID)
+	if m == nil {
+		return true
+	}
+	return m.StepClear(fromX, fromZ, toX, toZ)
+}
+
+// clipPlayerMaskStep keeps the furthest legal sample on a blocked step so
+// World can stop the character at the mask instead of rewinding the whole move.
+// A walkable start stays put when no sample along the step is legal.
+func clipPlayerMaskStep(mapID uint16, fromX, fromZ, toX, toZ float32, climbing bool) (float32, float32, bool) {
+	if playerMaskStep(mapID, fromX, fromZ, toX, toZ, climbing) {
+		return toX, toZ, true
+	}
+	if playerMaskStep(mapID, fromX, fromZ, toX, fromZ, climbing) {
+		return toX, fromZ, true
+	}
+	if playerMaskStep(mapID, fromX, fromZ, fromX, toZ, climbing) {
+		return fromX, toZ, true
+	}
+	bestX, bestZ := fromX, fromZ
+	lo, hi := float32(0), float32(1)
+	for i := 0; i < 12; i++ {
+		mid := (lo + hi) / 2
+		x, z := fromX+(toX-fromX)*mid, fromZ+(toZ-fromZ)*mid
+		if playerMaskStep(mapID, fromX, fromZ, x, z, climbing) {
+			bestX, bestZ, lo = x, z, mid
+		} else {
+			hi = mid
+		}
+	}
+	if climbing || !playerMaskEnabled(mapID) {
+		return bestX, bestZ, true
+	}
+	m := playerWalkMask(mapID)
+	if m == nil || m.Walkable(fromX, fromZ) {
+		return bestX, bestZ, true
+	}
+	if (bestX != fromX || bestZ != fromZ) && m.Walkable(bestX, bestZ) {
+		return bestX, bestZ, true
+	}
+	return fromX, fromZ, false
+}
+
+// nearestWalkablePosition returns the closest walkable cell center to x,z.
+// A missing grid leaves the point unchanged.
+func nearestWalkablePosition(mapID uint16, x, y, z float32) (mapgeometry.Position, bool) {
+	m := playerWalkMask(mapID)
+	if m == nil || m.Walkable(x, z) {
+		return mapgeometry.Position{x, y, z}, true
+	}
+	nx, nz, ok := m.NearestWalkable(x, z)
+	if !ok {
+		return mapgeometry.Position{}, false
+	}
+	return mapgeometry.Position{nx, y, nz}, true
 }
 
 func absI32(v int32) int32 {

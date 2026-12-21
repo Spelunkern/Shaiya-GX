@@ -31,8 +31,16 @@ Mobs and guards move over the original `.svmap` walk mask, as `ps_game.exe`
 does: straight lines are sampled tile by tile, and blocked lines use the
 original grid A* and chase trail. Field masks are almost entirely open;
 dungeon masks hold the wall limits. World holds no floor geometry: the
-client places mobs on its floor. Players own their collision on the client.
-See the locomotion guide.
+client places mobs on its floor. Players still collide on the client.
+Fields and PvE dungeons stay open for players. In PvP dungeons the client
+also stops a step the `.svmap` walk mask blocks, and World rejects or clips
+a reported player step onto or across a blocked mask cell. A
+character standing on a blocked PvP dungeon cell is returned to the nearest
+walkable cell. Climbing skips the mask, and a blocked ladder landing stays
+usable for walking, because some ladder bases and tops sit on blocked cells.
+Walking beside a ladder on a walkable cell still uses the mask. Maps whose
+mask is empty stay open. See
+[Movement speed](movement-speed.md).
 
 ## Portal volumes
 

@@ -127,6 +127,8 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 	if err := s.initPlayerMovement(time.Now()); err != nil {
 		return false
 	}
+	s.gmMapLanding = gmMapLanding{}
+	s.recoverPlayerMask()
 	if s.player != nil {
 		s.player.SetSitting(false)
 		s.player.SetMap(mapID)
@@ -140,7 +142,6 @@ func (s *Session) applyTeleport(mapID uint16, x, y, z float32, label string, gmD
 		s.savePosition()
 	}
 	s.partyMove(changedZone)
-	s.gmMapLanding = gmMapLanding{}
 	s.gmPortalBlocked = label == gmMapClickLabel || label == gmMapReturnLabel
 	if s.gmPortalBlocked {
 		at := proto.MapPosition{ID: ch.ID, MapID: realMap(ch.MapID), X: ch.PosX, Y: ch.PosY, Z: ch.PosZ}

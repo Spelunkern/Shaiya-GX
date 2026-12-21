@@ -70,6 +70,8 @@ type World struct {
 	terrainLayerBlocks  *render.Texture
 	previewTerrain      *render.Texture
 	previewMasks        map[string][]byte
+	walkMask            *mapgeometry.WalkMask
+	playerMask          bool
 	terrainFan          bool
 	side                int
 	step                float32
