@@ -1,7 +1,7 @@
 # Building, testing and packaging GX
 
 Commands that use maintenance scripts refer to the [archived maintenance checkout](https://github.com/Spelunkern/Shaiya-GX/tree/c09edbcca1898f3d5865b7feaf56eeca0e16bee4).
-Run commands from the repository root unless noted. Client and server share the root `go.mod` / `go.sum`; `server/` has no separate Go module or Git repository. Go 1.27.4 is the tested toolchain. Confirm the version with `go version` and use the toolchain for your target architecture.
+Run commands from the repository root unless noted. Client and server share the root `go.mod` / `go.sum`; `server/` has no separate Go module or Git repository. Go 1.27.5 is the tested toolchain. Confirm the version with `go version` and use the toolchain for your target architecture.
 
 ## Linux
 
@@ -19,7 +19,7 @@ the GLFW `vulkan` build tag. Set `GX_CLIENT_OUTPUT` to choose a destination.
 
 ## FreeBSD (server only)
 
-GX Server officially supports FreeBSD amd64. Install Go 1.27.4 from the
+GX Server officially supports FreeBSD amd64. Install Go 1.27.5 from the
 [Go downloads](https://go.dev/dl/) if the FreeBSD package repository does not
 yet provide that version, and ensure `go version` selects it. From a source
 checkout, run:
@@ -34,25 +34,9 @@ archives are published. See [FreeBSD operations](server-operations.md#freebsd-se
 for deployment and the optional service. FreeBSD 15.2 amd64 has been tested;
 other BSD systems and architectures are not covered by this support claim.
 
-## macOS (universal)
-
-No Mac is needed: the `GX macOS client` workflow (`gh workflow run macos-client.yml`)
-runs `tools/build-macos.sh` on a GitHub macOS runner and attaches the zip as an
-artifact. On a Mac with the Xcode Command Line Tools and Go 1.27.4 you can also
-run `./tools/build-macos.sh`. Either way the result is one universal
-`Shaiya GX.app` (Apple silicon and Intel, macOS 11 or later), ad-hoc signed.
-
-macOS has no Vulkan driver, so the client always runs OpenGL 3.3: the Graphic
-Option window offers no API choice there, and the Vulkan-only tools
-(`-vk-check`, the Studio map preview) are not available. The Dock icon is read
-at startup from `data/icon/`, the same PNGs the other platforms use, so the
-artwork stays out of the repository. Put the `data` folder beside the app, not
-inside it; screenshots and `CONFIG.INI` also live beside the app. The
-performance overlay shows the macOS version, the Apple icon, CPU, GPU and RAM.
-
 ## Windows (native)
 
-Install Go 1.27.4 amd64 and MSYS2 UCRT64. Install `mingw-w64-ucrt-x86_64-gcc`
+Install Go 1.27.5 amd64 and MSYS2 UCRT64. Install `mingw-w64-ucrt-x86_64-gcc`
 in the UCRT64 shell, then put Go and the UCRT64 `bin` directory on your
 PowerShell PATH.
 
@@ -65,7 +49,9 @@ The script builds `build/client/Shaiya GX.exe`, the client utilities in
 
 ## Graphics and runtime requirements
 
-The Vulkan client requires Vulkan 1.3 with dynamic rendering and synchronization2. The OpenGL 3.3 compatibility mode (always used on macOS) needs an OpenGL 3.3 core profile context.
+The client requires Vulkan 1.3 with dynamic rendering and synchronization2.
+Build and test it with `-tags vulkan` (`tools/go-env.sh` sets it): without the
+tag the window library links desktop OpenGL on Linux.
 
 The client embeds its SPIR-V shaders. Regenerate them after shader changes with
 `go generate ./internal/render/shaders` and `glslc` on PATH.

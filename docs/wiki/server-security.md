@@ -85,7 +85,8 @@ policy, not an unbounded array of historical attempts.
 | Simultaneous connections per source IP | 32 | `RAPTURE_CONNECTIONS_PER_IP` |
 | New connections per source IP/minute | 120 | `RAPTURE_CONNECTIONS_PER_IP_PER_MINUTE` |
 | Login attempts per source IP/minute | 30 | `RAPTURE_LOGIN_ATTEMPTS_PER_IP` |
-| Login attempts per account/minute | 10 | `RAPTURE_LOGIN_ATTEMPTS_PER_ACCOUNT` |
+| Login attempts per account and source IP/minute | 10 | `RAPTURE_LOGIN_ATTEMPTS_PER_ACCOUNT` |
+| Login attempts per account, all source IPs/minute | 60 | `RAPTURE_LOGIN_ATTEMPTS_PER_ACCOUNT_TOTAL` |
 | World input frames/second | 512 | `RAPTURE_INPUT_FRAMES_PER_SECOND` |
 | World input bytes/second | 1,048,576 | `RAPTURE_INPUT_BYTES_PER_SECOND` |
 | Queued output packets/connection | 256 | `RAPTURE_OUTPUT_PACKETS` |
@@ -187,8 +188,9 @@ Do not hide overload by disabling bounds, weakening durability or dropping rewar
 
 ## Validation and maintenance boundaries
 
-Go 1.27.4 fixes the HTTP-library issue found while adding diagnostics; toolchain
-and the local verification suite are aligned. The scoped server/transport govulncheck scan reports no
+Go 1.27.5 or newer is required: it fixes standard-library vulnerabilities that
+`govulncheck` reports against 1.27.4 builds. Toolchain and local verification
+suite are aligned. The scoped server/transport govulncheck scan reports no
 vulnerabilities at modernization validation. This result is time/version-specific;
 keep scanning dependencies and runtime patches.
 

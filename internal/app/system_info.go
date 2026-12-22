@@ -42,8 +42,6 @@ func osIcon(goos string) int {
 		return iconWindows
 	case "linux", "freebsd", "openbsd", "netbsd":
 		return iconLinux
-	case "darwin":
-		return iconApple
 	}
 	return iconNone
 }
@@ -57,8 +55,6 @@ func vendorIcon(names ...string) int {
 		return iconAMD
 	case strings.Contains(text, "intel"):
 		return iconIntel
-	case strings.Contains(text, "apple"):
-		return iconApple
 	}
 	return iconNone
 }
@@ -97,7 +93,6 @@ func (a *App) drawSystemInfo(w, y int) {
 			ram, _ = platform.TotalMemoryBytes()
 		}
 		p.system = detectSystemInfo(ram, p.adapter)
-		p.system = append(p.system, systemInfoItem{iconNone, a.graphicsAPI()})
 		for i, name := range systemIconFiles {
 			p.systemIcons[i] = a.systemIconTexture(name)
 		}

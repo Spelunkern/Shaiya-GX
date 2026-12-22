@@ -16,7 +16,7 @@ The controller checks executable paths, including on Windows, so stopping one in
 ## FreeBSD server builds and service
 
 FreeBSD amd64 is an officially supported GX Server source-build target.
-[Build the server](building-and-testing.md#freebsd-server-only) with Go 1.27.4.
+[Build the server](building-and-testing.md#freebsd-server-only) with Go 1.27.5.
 FreeBSD release archives and a FreeBSD graphical client are not supplied.
 The console uses base-system `procstat`, without a procfs mount. Keep the
 matching binaries in `build/` beside `data/`, and give the service account
@@ -93,6 +93,8 @@ RAPTURE_LOGIN_LISTEN=0.0.0.0:31000 RAPTURE_WORLD_LISTEN=0.0.0.0:31010 \
 RAPTURE_PUBLIC_IP=192.168.1.20 RAPTURE_TLS_CERT=/private/gx-tls/server-cert.pem \
 RAPTURE_TLS_KEY=/private/gx-tls/server-key.pem ./build/gx_console
 ```
+
+When login listens beyond loopback it does not start without a reachable `RAPTURE_PUBLIC_IP`.
 
 Allow inbound TCP 31000/31010 on the server firewall. Connect the client with `-login 192.168.1.20:31000`. If using another world port, also pass `-world-port PORT` to the GX client. `RAPTURE_PUBLIC_IP` is the address advertised to the client for world, so it must be reachable from the client's computer; `0.0.0.0` is a listen wildcard, not an advertised address.
 
