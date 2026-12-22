@@ -8,6 +8,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/skilltiming"
 	"net"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -33,7 +34,7 @@ const (
 // Session is one client connection. Its loop owns its fields under stateMu.
 // A paired trade may also update them while holding both sessions' state locks.
 type Session struct {
-	cosmeticChangedAt time.Time
+	look              equipmentLook
 	gmForced          bool      // a GM's /asummon is moving this user: no party or guild instance redirection
 	assisted          [3]uint32 // HP, SP, MP of the last hit after Health Assistant
 	targetElementSent [2]uint32 // mob id and defensive element last sent
@@ -332,7 +333,7 @@ func (s *Session) leaveWorld(disconnect bool) bool {
 		s.player.Unregister()
 		s.player = nil
 	}
-	s.char = nil
+	s.char, s.look = nil, equipmentLook{}
 	return true
 }
 
@@ -547,6 +548,7 @@ func (s *Session) tick(idle bool) {
 	}
 	s.updateWeather(time.Now(), false)
 	s.syncPlayerSpeed(false)
+	s.tickEquipmentLook(time.Now())
 	s.publishPlayerEffects()
 	s.publishVitals()
 	s.tickTargetEffects(time.Now())
@@ -806,7 +808,11 @@ func (s *Session) createCharacter(nc db.NewCharacter) {
 	// characters must remain; the family/job pair and mode must be valid.
 	nc.Name = strings.ReplaceAll(nc.Name, " ", "")
 	if len(nc.Name) < 2 || len(nc.Name) > 18 {
-		reject("name too short")
+		reject("name length")
+		return
+	}
+	if !proto.CharacterNameLetters(nc.Name) {
+		reject("name has characters other than letters and digits")
 		return
 	}
 	if !(db.ClassKey{Race: nc.Race, Job: nc.Class}).Playable() {
@@ -870,20 +876,10 @@ func (s *Session) handleRename(p []byte) {
 	s.send(buildRenameResult(result), "0x010E rename character")
 }
 
-// validRename mirrors the client checks at 0x46b520 and 0x532690: at least
-// three bytes, no leading space, and only letters, digits, space, '-', '.'
-// or '_'. The column holds up to 18 bytes.
+// validRename keeps the client minimum of three bytes (0x46b520) and allows
+// only letters and digits, as creation does. The column holds up to 18 bytes.
 func validRename(name string) bool {
-	if len(name) < 3 || len(name) > 18 || name[0] == ' ' {
-		return false
-	}
-	for i := 0; i < len(name); i++ {
-		b := name[i]
-		if !(b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == ' ' || b == '-' || b == '.' || b == '_') {
-			return false
-		}
-	}
-	return true
+	return len(name) >= 3 && len(name) <= 18 && proto.CharacterNameLetters(name)
 }
 
 func (s *Session) selectCharacter(id uint32) {
@@ -892,7 +888,7 @@ func (s *Session) selectCharacter(id uint32) {
 	}
 	failed := func(what string, err error) {
 		s.logErr(what, err)
-		s.char = nil
+		s.char, s.look = nil, equipmentLook{}
 		s.send(buildCharResult(packet.SelectCharacter, false, id), "character data unavailable")
 	}
 	s.teleportStone = db.Item{}
@@ -967,6 +963,10 @@ func (s *Session) selectCharacter(id uint32) {
 		failed("load buffs", err)
 		return
 	}
+	// Not published yet: the entry snapshot carries what remains.
+	s.buffs = slices.DeleteFunc(s.buffs, func(b ActiveBuff) bool {
+		return buffAboveMap(db.MustDefs().Skill(b.SkillID, b.SkillLevel), ch.MapID, s.isAdmin)
+	})
 
 	s.quickSlots, err = db.QuickSlots(id)
 	if err != nil {
@@ -1004,7 +1004,7 @@ func (s *Session) selectCharacter(id uint32) {
 	s.log.Printf("GX Server World selected character id=%d items=%d skills=%d buffs=%d hp=%d/%d", id, len(s.items), len(s.skills), len(s.buffs), st.CurrentHP, st.MaxHP)
 	if err := s.initPlayerMovement(time.Now()); err != nil {
 		s.log.Printf("GX Server collision initialization failed: %v", err)
-		s.char = nil
+		s.char, s.look = nil, equipmentLook{}
 		s.send(buildCharResult(packet.SelectCharacter, false, id), "collision resources unavailable")
 		return
 	}

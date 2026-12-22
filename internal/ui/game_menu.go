@@ -41,9 +41,14 @@ const MenuNone, MenuClose, MenuCharacters, MenuExit, MenuChanged, MenuSave = 0, 
 // Game.exe 0x4fbbb0 constructs the widgets and 0x4fa800 places subpage
 // controls. These coordinates take precedence over Phoenix's compact menu.
 type GameMenu struct {
-	displayButton              Button
-	screen                     listSelector
+	displayButton Button
+	screen, api   listSelector
+	// Running is the API in use; the Graphics API box shows it while the INI says Auto.
+	Running                    platform.RendererPreference
+	RendererNotice             bool // the graphics API was changed; the game must restart
 	FixedFullscreen            bool // fullscreen keeps the desktop resolution
+	Compatibility              bool // OpenGL 3.3: only the GX Effects in Supported are available
+	Supported                  EffectSupport
 	displayScroll              panelScroll
 	displayHover               int
 	displayOpen                bool
@@ -76,6 +81,7 @@ type GameMenu struct {
 type ClientSettings struct {
 	DisplayMode                               platform.DisplayMode
 	ScreenMode                                platform.ScreenMode
+	Renderer                                  platform.RendererPreference
 	ChatRows                                  [2]int
 	ChatFilters                               uint8 `json:",omitempty"`
 	ChatTransparent                           bool  `json:",omitempty"`
@@ -132,6 +138,17 @@ func DefaultClientSettings() ClientSettings {
 		WarningMsg: true, ShakeScreen: true, WordBalloon: true}
 }
 
+// DefaultSettingsFor is what a new installation and Reset start from. The
+// OpenGL compatibility renderer is for old hardware, so it leaves the two
+// costly options for the player to turn on.
+func DefaultSettingsFor(compatibility bool) ClientSettings {
+	s := DefaultClientSettings()
+	if compatibility {
+		s.AntiAliasing, s.Water = false, false
+	}
+	return s
+}
+
 func (c ClientSettings) Valid() bool {
 	for _, rows := range c.ChatRows {
 		if rows < 0 || rows > 20 {
@@ -176,6 +193,8 @@ func NewGameMenu(t Textures) (*GameMenu, error) {
 		m.displayButton.UV[i] = UV{float32(state) / 4, 0, float32(state+1) / 4, 1}
 	}
 	m.screen = newListSelector(m.displayButton, screenRowY)
+	m.api = newListSelector(m.displayButton, apiRowY)
+	m.api.button.OffX, m.api.popupX = apiButtonX, apiBoxX-2
 	m.slider, m.check = ld.get("option_graphic_slider.png"), ld.get("chat_check.png")
 	return m, ld.err
 }
@@ -217,6 +236,7 @@ func (m *GameMenu) Open(page MenuPage) {
 	m.displayHeld = -1
 	m.displayButton.held = false
 	m.screen.reset()
+	m.api.reset()
 	m.displayHover = -1
 	m.displayScroll.dragging = false
 	for i := range m.displayScroll.arrows {
@@ -296,6 +316,7 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	m.displayButton.OriginX, m.displayButton.OriginY = x, y
 	m.displayButton.Disabled = len(m.DisplayModes) < 2 || m.desktopResolution()
 	m.screen.button.OriginX, m.screen.button.OriginY = x, y
+	m.api.button.OriginX, m.api.button.OriginY = x, y
 	for i := range m.buttons {
 		m.buttons[i].OriginX, m.buttons[i].OriginY = x, y
 		m.buttons[i].Disabled = false
@@ -371,7 +392,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 		return MenuSave
 	}
 	if m.reset.Update(in) {
-		defaults := DefaultClientSettings()
+		defaults := DefaultSettingsFor(m.Compatibility)
 		switch m.Page {
 		case MenuEffects:
 			m.Settings.DynamicShadows = defaults.DynamicShadows
@@ -487,7 +508,7 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 		if in.Pressed && over {
 			m.pressedCheck = c.value
 		}
-		if in.Clicked && over && c.value != nil && m.pressedCheck == c.value {
+		if in.Clicked && over && c.value != nil && m.pressedCheck == c.value && !m.unavailable(c.value) {
 			*c.value = !*c.value
 			if m.Page == MenuUser {
 				for part := 0; part < UIScaleCount; part++ {
@@ -632,6 +653,12 @@ func (m *GameMenu) Draw(s render.QuadDrawer, f *Font, w, h int, solid ...*render
 		m.displayButton.Draw(s)
 		f.Draw(s, screenModeLabel(m.Settings.ScreenMode), x+displayBoxX+4, y+screenRowY, white, 61)
 		m.screen.button.Draw(s)
+		apiLabel := m.Settings.Renderer.Label()
+		if m.Settings.Renderer == platform.RendererAuto && m.Running != platform.RendererAuto {
+			apiLabel = m.Running.Label()
+		}
+		f.Draw(s, apiLabel, x+apiBoxX+4, y+apiRowY, white, 61)
+		m.api.button.Draw(s)
 		if m.DisplayError != "" {
 			f.Draw(s, m.DisplayError, x+16, y+displayErrorY, RGBColor(0xffa080), 130)
 		}
@@ -647,7 +674,7 @@ func (m *GameMenu) Draw(s render.QuadDrawer, f *Font, w, h int, solid ...*render
 		}
 	}
 	for _, c := range m.checks() {
-		if m.checkSelected(c) {
+		if m.checkSelected(c) && !m.unavailable(c.value) {
 			s.Draw(m.check, float32(x+c.x), float32(y+c.y), 16, 16, 0, 0, 1, 1, white)
 		}
 	}

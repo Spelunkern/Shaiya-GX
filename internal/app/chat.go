@@ -280,6 +280,17 @@ func chatBody(text string, linked bool) string {
 	return text
 }
 
+// unprefixed is the channel of a message whose prefix was deleted: the
+// prefix in the text chooses the channel, so Party, Guild, Trade and Area
+// fall back to normal chat, as in the original (0x479bed). A whisper keeps its
+// name, and Raid, a GX channel without a prefix, keeps its channel.
+func unprefixed(channel uint8) uint8 {
+	if channel == 5 || channel == proto.ChannelRaid {
+		return channel
+	}
+	return proto.ChannelNormal
+}
+
 // EP5.4 matches the two-byte Area prefix "~ ". Party, Guild and Trade also
 // accept the compact syntax previously documented by GX.
 func chatPrefix(channel uint8, text string) (uint8, string) {
@@ -296,11 +307,11 @@ func chatPrefix(channel uint8, text string) (uint8, string) {
 	case '~':
 		body, ok := strings.CutPrefix(text, "~ ")
 		if !ok {
-			return channel, strings.TrimSpace(text)
+			return unprefixed(channel), strings.TrimSpace(text)
 		}
 		return proto.ChannelArea, strings.TrimSpace(body)
 	default:
-		return channel, strings.TrimSpace(text)
+		return unprefixed(channel), strings.TrimSpace(text)
 	}
 	return channel, strings.TrimSpace(text[1:])
 }
@@ -537,7 +548,7 @@ func phoenixChannelCommand(value string) (uint8, string, bool) {
 	command, body, _ := strings.Cut(value, " ")
 	channels := map[string]uint8{"/s": proto.ChannelNormal, "/say": proto.ChannelNormal,
 		"/p": proto.ChannelParty, "/party": proto.ChannelParty, "/g": proto.ChannelGuild, "/guild": proto.ChannelGuild,
-		"/1": proto.ChannelArea, "/area": proto.ChannelArea, "/shout": proto.ChannelShout,
+		"/1": proto.ChannelArea, "/area": proto.ChannelArea, "/shout": proto.ChannelShout, "/yelling": proto.ChannelShout, // SysMsg 5078, the original command
 		"/2": proto.ChannelTrade, "/trade": proto.ChannelTrade}
 	if strings.EqualFold(command, "/party") && isPartyInviteName(body) {
 		return 0, "", false // /party <name> invites; /party with text is still party chat

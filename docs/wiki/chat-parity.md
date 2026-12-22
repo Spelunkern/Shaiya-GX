@@ -60,8 +60,10 @@ pixel-identical glyphs.
 `0x41cfe0` confirms the existing channel RGB values: Normal D5D4D3, Party
 A8F3A0, Whisper F3A0A0, Guild EEA4ED, Trade F3DEA0 and Shout FF3000. Area chat
 (`0x1111`, handler `0x566d60`) uses style 31 (`7875E6`) with SysMsg 482
-`[area]<p> : <b>`. GX's Area selector sends `0x1111`; `/shout` remains a separate
-`0x1107` channel. Routing is separate: `0x41f120` sends gameplay styles to the
+`[area]<p> : <b>`. GX's Area selector sends `0x1111`; `/yelling`
+(SysMsg 5078, the original command) and `/shout` send the separate `0x1107`
+channel, which reaches 100 units, waits 30 seconds between shouts and shows a
+speech bubble like normal chat. Routing is separate: `0x41f120` sends gameplay styles to the
 upper history and conversation styles to the lower one.
 
 `0x41d4a0` expands native message placeholders. For `<hp>`, it calls `0x578230`,
@@ -232,8 +234,10 @@ To use the original panel art with a loose data pack, convert
 `interface/chat_icon.tga` from the local archive to matching PNG files in
 `data/interface/`. The `assets png` command supports all three.
 
-Public chat follows faction rules for ordinary players. GMs receive nearby,
-area and trade chat from both factions within each channel's normal scope.
+Normal chat and shouts reach both factions within range, and the other faction
+reads them as written: GX has no language skills, so it does not garble the text
+as the original does (`0x41dea0`). Area and trade chat stay within the speaker's
+faction, except for GMs, who receive them from both.
 Whispers identify direction with “Whisper from” and “Whisper to”.
 
 ## Raid notice (GX addition over the original packet)

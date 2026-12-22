@@ -9,10 +9,29 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/ui"
 )
 
+// placePersonalMarket opens the seller's or buyer's window to the left of the
+// inventory, or to its right when the screen has no room there (0x4917ff,
+// 0x4918e8).
+func (a *App) placePersonalMarket(w, h int) {
+	v := &a.personalMarket
+	if !v.place || a.inventoryUI == nil || a.personalMarketUI == nil {
+		return
+	}
+	v.place = false
+	x, y := a.inventoryUI.Origin(w, h)
+	if x >= ui.PersonalMarketWidth {
+		x -= ui.PersonalMarketWidth
+	} else {
+		x += ui.InventoryWidth
+	}
+	a.personalMarketUI.Position.Move(x, y, w, h, ui.PersonalMarketWidth, ui.PersonalMarketHeight)
+}
+
 func (a *App) drawPersonalMarket(w, h int) {
 	if !a.personalMarketOpen() {
 		return
 	}
+	a.placePersonalMarket(w, h)
 	if a.state.ShopView.Open {
 		a.drawPersonalMarketBuyer(w, h)
 		return
