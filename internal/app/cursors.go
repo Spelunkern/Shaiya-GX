@@ -80,7 +80,7 @@ func (c *cursorHold) apply(index int, worldMiss bool, now float64, x, y int) int
 // pointerCursor returns this frame's cursor; worldMiss reports that the
 // pointer was over the open world and no target was found under it.
 func (a *App) pointerCursor(w, h int) (int, bool) {
-	if scale := a.uiScale(w, h); scale < 1 && a.screen == screenWorld {
+	if scale := a.uiScale(w, h); scale != 1 && a.screen == screenWorld {
 		w, h = int(math.Round(float64(w)/scale)), int(math.Round(float64(h)/scale))
 	}
 	a.hoveredMob = 0
@@ -120,7 +120,10 @@ func (a *App) pointerCursor(w, h int) (int, bool) {
 		x, y = a.hud.Origin(w, h)
 		tx, ty = a.hud.TargetOrigin(w, h)
 	}
-	if in.MouseY >= h-ui.BottomBarHeight(w, h) || pointInside(in, x, y, 213, 114) || a.targetFrameShown() && pointInside(in, tx, ty, 256, 64) {
+	px, py := a.localPartPointer(ui.UIScaleChar, 0, in.MouseX, in.MouseY, w, h)
+	txp, typ := a.localPartPointer(ui.UIScaleChar, charTargetFrame, in.MouseX, in.MouseY, w, h)
+	overTarget := a.targetFrameShown() && txp >= tx && txp < tx+256 && typ >= ty && typ < ty+64
+	if in.MouseY >= h-a.bottomScreenHeight(w, h) || px >= x && px < x+213 && py >= y && py < y+114 || overTarget {
 		return 0, false
 	}
 	if a.minimap != nil && !a.wv.mapView.compactHidden {

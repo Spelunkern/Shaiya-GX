@@ -67,8 +67,9 @@ func (a *App) buffCancelPacket(index int) []byte {
 
 func (a *App) updateBuffs(in *platform.Input, w, h int) bool {
 	if i := a.targetEffectHit(w, h, in.MouseX, in.MouseY); i >= 0 {
+		local := a.withPartPointer(ui.UIScaleChar, charTargetFrame, in, w, h)
 		x, y := a.targetEffectSlot(w, h, i)
-		return panelPointer(in, x, y, 16, 16)
+		return panelPointer(&local, x, y, 16, 16)
 	}
 	i := a.buffHit(w, h, in.MouseX, in.MouseY)
 	if i < 0 {

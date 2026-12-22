@@ -25,6 +25,21 @@ The Control and Name/Chat groups keep `USE_MOUSE`, `INV_MOUSE`, `INV_MOUSE_UPDOW
 `MOUSE_SENSITIVITY` (default 3), `MY_NAME`, `USER_NAME`, `MONSTER_NAME` and
 `USE_FILTER` in the same section.
 
+**UI Scale** is a GX section under Other Setup. Character & Target, Skill Bars,
+Bottom Section, Mini-map, Chat, and Windows & Menus each have a Mouse Sensitivity
+style slider. The range is 75% to 175%, and every whole percent can be set.
+75, 100, 125, 150 and 175 are sticky while the pointer is on them. Hovering a
+slider shows its percent. Each area changes size while its slider moves.
+Other windows follow Windows & Menus immediately. The User Option window keeps
+its size while a scale slider is held, so the slider stays still, and takes the
+new Windows & Menus size when the slider is released. The checkbox beside a slider links
+it to the other checked sliders: those move together and keep the same value.
+An unchecked slider keeps its own value. Windows & Menus is saved as
+`UI_SCALE`; the other parts use `UI_SCALE_CHAR`, `UI_SCALE_SKILLS`,
+`UI_SCALE_BOTTOM`, `UI_SCALE_MAP` and `UI_SCALE_CHAT`, with matching `*_LINK`
+keys, under `[GX]`. Cancel restores the previous scale. The 1024-wide HUD is kept inside the window, so
+175% is clamped on a 1920-wide window.
+
 ## Camera shake: sources and mechanics
 
 The camera object (`0x220e060`) keeps one shake timer (`+0x1f4`). A trigger,

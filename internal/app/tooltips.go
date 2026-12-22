@@ -89,7 +89,7 @@ func (a *App) queueActionTooltip(w, h int) {
 	if a.barCovered(pointer, w, h) {
 		return
 	}
-	index := a.actionBar.SlotAt(a.lastMouseX, a.lastMouseY, w, h)
+	index := a.slotAt(a.lastMouseX, a.lastMouseY, w, h)
 	if index < 0 {
 		return
 	}

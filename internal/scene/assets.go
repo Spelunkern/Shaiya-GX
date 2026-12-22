@@ -258,6 +258,9 @@ func (s *Assets) texture(file string, world bool) *render.Texture {
 			checkMipLevels(file, decoded.texture)
 		}
 		tex = s.uploadTexture(decoded.texture, world)
+		if decoded.factor > 1 && tex != nil && tex.W%decoded.factor == 0 && tex.H%decoded.factor == 0 {
+			tex.W, tex.H = tex.W/decoded.factor, tex.H/decoded.factor
+		}
 	}
 	if tex == nil {
 		s.Missing[file] = true
@@ -269,6 +272,16 @@ func (s *Assets) texture(file string, world bool) *render.Texture {
 type decodedTexture struct {
 	texture img.Texture
 	err     error
+	factor  int // 4, 2, or 0 when the file is classic size
+}
+
+func interfaceScaledPath(file, folder string) (string, bool) {
+	norm := strings.ReplaceAll(file, `\`, "/")
+	lower := strings.ToLower(norm)
+	if !strings.HasPrefix(lower, "interface/") || strings.Contains(lower, "/2x/") || strings.Contains(lower, "/4x/") {
+		return "", false
+	}
+	return "interface/" + folder + "/" + norm[len("interface/"):], true
 }
 
 func (s *Assets) readTexture(file string) decodedTexture {
@@ -277,12 +290,26 @@ func (s *Assets) readTexture(file string) decodedTexture {
 			return decoded
 		}
 	}
+	for _, pack := range []struct {
+		folder string
+		factor int
+	}{{"4x", 4}, {"2x", 2}} {
+		hi, ok := interfaceScaledPath(file, pack.folder)
+		if !ok {
+			continue
+		}
+		if b, err := s.Arc.ReadFile(hi); err == nil {
+			if texture, err := img.DecodeResource(hi, b); err == nil {
+				return decodedTexture{texture: texture, factor: pack.factor}
+			}
+		}
+	}
 	b, err := s.Arc.ReadFile(file)
 	if err != nil {
 		return decodedTexture{err: err}
 	}
 	texture, err := img.DecodeResource(file, b)
-	return decodedTexture{texture, err}
+	return decodedTexture{texture: texture, err: err}
 }
 
 // Model albedo uses WRAP, as Phoenix account_ep5.gdshader and its native

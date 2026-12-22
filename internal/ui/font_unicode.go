@@ -34,6 +34,7 @@ type unicodeFont struct {
 	primary        *textFont.Face
 	size           float32
 	height, ascent int
+	drawScale      float32
 	segmenter      shaping.Segmenter
 	shaper         shaping.HarfbuzzShaper
 	layouts        map[string]*unicodeLayout

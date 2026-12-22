@@ -235,6 +235,18 @@ var configFields = func() []iniField {
 		boolField("GX", "OTHER_SKILL_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.OtherSkillEffects }, false),
 		boolField("GX", "OTHER_ENCHANT_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.OtherEnchantEffects }, false),
 		boolField("GX", "MAP_EFFECTS", func(s *ui.ClientSettings) *bool { return &s.MapEffects }, false),
+		intField("GX", "UI_SCALE", func(s *ui.ClientSettings) *int { return &s.UIScaleParts[ui.UIScaleOther] }),
+		intField("GX", "UI_SCALE_CHAT", func(s *ui.ClientSettings) *int { return &s.UIScaleParts[ui.UIScaleChat] }),
+		intField("GX", "UI_SCALE_SKILLS", func(s *ui.ClientSettings) *int { return &s.UIScaleParts[ui.UIScaleSkills] }),
+		intField("GX", "UI_SCALE_CHAR", func(s *ui.ClientSettings) *int { return &s.UIScaleParts[ui.UIScaleChar] }),
+		intField("GX", "UI_SCALE_MAP", func(s *ui.ClientSettings) *int { return &s.UIScaleParts[ui.UIScaleMap] }),
+		intField("GX", "UI_SCALE_BOTTOM", func(s *ui.ClientSettings) *int { return &s.UIScaleParts[ui.UIScaleBottom] }),
+		boolField("GX", "UI_SCALE_CHAT_LINK", func(s *ui.ClientSettings) *bool { return &s.UIScaleLinked[ui.UIScaleChat] }, false),
+		boolField("GX", "UI_SCALE_SKILLS_LINK", func(s *ui.ClientSettings) *bool { return &s.UIScaleLinked[ui.UIScaleSkills] }, false),
+		boolField("GX", "UI_SCALE_CHAR_LINK", func(s *ui.ClientSettings) *bool { return &s.UIScaleLinked[ui.UIScaleChar] }, false),
+		boolField("GX", "UI_SCALE_MAP_LINK", func(s *ui.ClientSettings) *bool { return &s.UIScaleLinked[ui.UIScaleMap] }, false),
+		boolField("GX", "UI_SCALE_BOTTOM_LINK", func(s *ui.ClientSettings) *bool { return &s.UIScaleLinked[ui.UIScaleBottom] }, false),
+		boolField("GX", "UI_SCALE_LINK", func(s *ui.ClientSettings) *bool { return &s.UIScaleLinked[ui.UIScaleOther] }, false),
 	}
 	f = append(f, iniField{"GX", "RENDERER",
 		func(s *ui.ClientSettings) string { return s.Renderer.String() },
@@ -287,6 +299,19 @@ func decodeConfigINI(raw []byte) (ui.ClientSettings, error) {
 			}
 			break
 		}
+	}
+	s.FillScaleDefaults()
+	for _, sec := range sections {
+		if !strings.EqualFold(sec.Name, "GX") {
+			continue
+		}
+		if _, ok := sec.Get("UI_SCALE_CHAT"); !ok {
+			other := s.ScalePart(ui.UIScaleOther)
+			for i := 0; i < ui.UIScaleCount; i++ {
+				s.UIScaleParts[i] = other
+			}
+		}
+		break
 	}
 	return s, nil
 }

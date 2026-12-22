@@ -54,6 +54,12 @@ func (m *GameMenu) FreeAt(mx, my, w, h int) bool {
 		if inside(29, 126, 229, 155) {
 			return false
 		}
+		for row := range UserScaleRows {
+			sy := userScaleRowY + row*userScalePitch
+			if inside(userScaleSliderX-7, sy-14, userScaleSliderX+userScaleSliderLen+7, sy+14) {
+				return false
+			}
+		}
 	}
 	for _, c := range m.checks() {
 		if inside(c.x, c.y, c.x+18, c.y+18) {

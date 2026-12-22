@@ -18,7 +18,7 @@ func (a *App) drawFactionStage(w, h int) {
 		a.factionStage = scene.LoadFactionStage(a.assets)
 	}
 	// The interface may be scaled down; the stage must use the same logical size.
-	if scale := a.uiScale(w, h); scale < 1 {
+	if scale := a.uiScale(w, h); scale != 1 {
 		w, h = int(math.Round(float64(w)/scale)), int(math.Round(float64(h)/scale))
 	}
 	a.factionUI.Staged = true

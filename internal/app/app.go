@@ -248,7 +248,9 @@ type App struct {
 	aaSamples                           []int
 	menuShadow                          *render.ShadowMap
 	menuShadowAttempted                 bool
-	physW, physH                        int // framebuffer size; the UI may work in a smaller-scale virtual window
+	physW, physH                        int                  // framebuffer size; the UI may work in a smaller-scale virtual window
+	appliedUIScale                      [ui.UIScaleCount]int // percents currently used for pointer mapping and drawing
+	userMenuScaleHold                   int                  // Windows & Menus percent frozen while User Option is open
 	worlds                              map[string]*scene.World
 	skinner                             *render.Skinner
 	items                               map[sdata.ItemKey]*sdata.Item
@@ -700,8 +702,12 @@ func New(cfg Config, arc *archive.Archive) (*App, error) {
 
 // OptionalInterface allows interface panels to work with older data packs.
 func (a *App) OptionalInterface(name string) *render.Texture {
-	if _, ok := a.arc.Lookup("interface/" + name); !ok {
-		return nil
+	if _, ok := a.arc.Lookup("interface/4x/" + name); !ok {
+		if _, ok := a.arc.Lookup("interface/2x/" + name); !ok {
+			if _, ok := a.arc.Lookup("interface/" + name); !ok {
+				return nil
+			}
+		}
 	}
 	t, _ := a.Interface(name)
 	return t
@@ -722,15 +728,32 @@ func (a *App) Interface(name string) (*render.Texture, error) {
 
 // loadInterfaceTexture uploads artwork for callers that manage its lifetime.
 func (a *App) loadInterfaceTexture(name string) (*render.Texture, error) {
+	for _, pack := range []struct {
+		dir    string
+		factor int
+	}{{"interface/4x/", 4}, {"interface/2x/", 2}} {
+		if b, err := a.arc.ReadFile(pack.dir + name); err == nil {
+			if tex, err := a.finishInterfaceTexture(name, pack.dir+name, b, nil, pack.factor); err == nil {
+				return tex, nil
+			}
+		}
+	}
 	b, err := a.arc.ReadFile("interface/" + name)
 	if err != nil && strings.EqualFold(name, "friend_memo.png") {
 		b, err = socialMemoArtwork, nil
 	}
+	return a.finishInterfaceTexture(name, "interface/"+name, b, err, 1)
+}
+
+func (a *App) finishInterfaceTexture(name, path string, b []byte, err error, factor int) (*render.Texture, error) {
 	var t img.Texture
 	if err == nil {
-		t, err = img.DecodeResource("interface/"+name, b)
+		t, err = img.DecodeResource(path, b)
 	}
 	if err != nil {
+		if factor > 1 {
+			return nil, err
+		}
 		// Interface artwork is presentation, never authoritative game data.
 		// Cache a visible substitute so an absent atlas cannot prevent startup
 		// or flood the log on every frame. Keep normal control hit regions.
@@ -741,6 +764,10 @@ func (a *App) loadInterfaceTexture(name string) (*render.Texture, error) {
 	tex, err := a.uploadInterfaceTexture(t)
 	if err != nil {
 		return nil, fmt.Errorf("upload interface/%s: %w", name, err)
+	}
+	// Layout stays in classic pixels; the 4x or 2x image is sampled into that rect.
+	if factor > 1 && tex != nil && tex.W%factor == 0 && tex.H%factor == 0 {
+		tex.W, tex.H = tex.W/factor, tex.H/factor
 	}
 	return tex, nil
 }
@@ -785,7 +812,8 @@ func (a *App) Update(in *platform.Input, w, h int, dt float64) {
 	// Below the 1024x768 design the whole UI shrinks in proportion: it works in
 	// a virtual window of the design size and the pointer is converted to it.
 	a.physW, a.physH = w, h
-	if scale := a.uiScale(w, h); scale < 1 {
+	a.syncUserMenuHold()
+	if scale := a.uiScale(w, h); scale != 1 {
 		virtual := *in
 		virtual.MouseX, virtual.MouseY = int(float64(in.MouseX)/scale), int(float64(in.MouseY)/scale)
 		if a.screen != screenWorld {
@@ -950,8 +978,9 @@ func (a *App) drawFrame(w, h int) error {
 
 func (a *App) drawInterface(w, h int) {
 	a.physW, a.physH = w, h
+	a.syncUserMenuHold()
 	render.SetUIScale(1)
-	if scale := a.uiScale(w, h); scale < 1 {
+	if scale := a.uiScale(w, h); scale != 1 {
 		render.SetUIScale(scale)
 		w, h = int(math.Round(float64(w)/scale)), int(math.Round(float64(h)/scale))
 	}
@@ -1254,5 +1283,17 @@ func (a *App) worldUIHidden() bool {
 	return a.uiHidden && a.screen == screenWorld && a.state != nil && !a.state.Self.Dead
 }
 
-// uiScale is ui.UIScale: windows smaller than 1024x768 draw the UI shrunk.
-func (a *App) uiScale(w, h int) float64 { return float64(ui.UIScale(w, h)) }
+// uiScale is the window-fit shrink times the User Option UI Scale.
+func (a *App) uiScale(w, h int) float64 {
+	return ui.EffectiveUIScale(w, h, a.appliedScale(ui.UIScaleOther))
+}
+
+func (a *App) appliedScale(part int) int {
+	if part >= 0 && part < ui.UIScaleCount && a.appliedUIScale[part] != 0 {
+		return a.appliedUIScale[part]
+	}
+	if a.gameMenu != nil {
+		return a.gameMenu.Settings.ScalePart(part)
+	}
+	return ui.UIScaleDefault
+}

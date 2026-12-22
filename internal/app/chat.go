@@ -450,6 +450,8 @@ func (a *App) updateChatPointer(in *platform.Input, w, h int) bool {
 	if a.chatUI == nil {
 		return false
 	}
+	local := a.withPartPointer(ui.UIScaleChat, 0, in, w, h)
+	in = &local
 	a.chatUI.Typing = a.chatOpen
 	a.chatUI.ViewportWidth = w
 	captured := a.chatUI.Update(in, h)
@@ -571,7 +573,8 @@ func (a *App) updateChatItemDrag(in *platform.Input, w, h int) bool {
 		return false
 	}
 	v.advanceItemDrag(in)
-	if v.open && in.Clicked && v.dragging && v.selected && a.chatUI.Contains(in.MouseX, in.MouseY, h) {
+	chatX, chatY := a.localPartPointer(ui.UIScaleChat, 0, in.MouseX, in.MouseY, w, h)
+	if v.open && in.Clicked && v.dragging && v.selected && a.chatUI.Contains(chatX, chatY, h) {
 		v.cancelItemPointer()
 		it, ok := a.state.Inventory[v.source]
 		if !ok {

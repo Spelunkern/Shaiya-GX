@@ -46,6 +46,7 @@ func (s *Sprites) Begin(w, h int) {
 		return
 	}
 	s.clipped = false
+	SetUIGroupScale(0, 0, 1)
 
 	s.vulkanOptions = vulkan.SpriteOptions{Size: [2]float32{float32(w), float32(h)}, PixelScale: float32(uiPixelScale)}
 	s.vulkanMask = nil
@@ -66,6 +67,7 @@ func (s *Sprites) DrawFlat(fallback *Texture, x, y, w, h float32, rgba [4]float3
 }
 
 func (s *Sprites) draw(t *Texture, x, y, w, h, u0, v0, u1, v1 float32, rgba [4]float32, flat float32) {
+	x, y, w, h = mapUIGroup(x, y, w, h)
 	if s.clipped {
 		left, top := max(x, s.clipRect[0]), max(y, s.clipRect[1])
 		right, bottom := min(x+w, s.clipRect[2]), min(y+h, s.clipRect[3])

@@ -24,6 +24,10 @@ type windowDrag struct {
 func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 	d := &a.windowDrag
 	if d.position != nil {
+		if part, bar, ok := a.dragScalePart(); ok {
+			local := a.withPartPointer(part, bar, in, w, h)
+			in = &local
+		}
 		clickable := d.portrait || d.click != nil
 		if !clickable || absInt(in.MouseX-d.pressX) > 4 || absInt(in.MouseY-d.pressY) > 4 {
 			d.moved = true
@@ -428,37 +432,45 @@ func (a *App) updateWindowDrag(in *platform.Input, w, h int) bool {
 		}
 	}
 	xq, yq := ui.QuickPotionOrigin(a.quickPotions.Position, w, h)
+	pot := a.withPartPointer(ui.UIScaleSkills, skillPotionBar, in, w, h)
 	// The frame and any empty cell move the bar; a filled cell is grabbed as a potion.
-	if cell := ui.QuickPotionCell(in.MouseX, in.MouseY, xq, yq); pointInside(in, xq, yq, 94, 54) && (cell < 0 || a.quickPotions.bindings[cell] == (sdata.ItemKey{})) && !a.barCovered(in, w, h) && (stackTop < 0 || stackTop == layerQuickPotions) {
-		a.windowDrag = windowDrag{position: &a.quickPotions.Position, offsetX: in.MouseX - xq, offsetY: in.MouseY - yq, width: 94, height: 54}
+	if cell := ui.QuickPotionCell(pot.MouseX, pot.MouseY, xq, yq); pointInside(&pot, xq, yq, 94, 54) && (cell < 0 || a.quickPotions.bindings[cell] == (sdata.ItemKey{})) && !a.barCovered(in, w, h) && (stackTop < 0 || stackTop == layerQuickPotions) {
+		a.windowDrag = windowDrag{position: &a.quickPotions.Position, offsetX: pot.MouseX - xq, offsetY: pot.MouseY - yq, width: 94, height: 54}
 		a.wv.uiLeft = -2
 		return true
 	}
 	if a.hud != nil {
+		hudIn := a.withPartPointer(ui.UIScaleChar, 0, in, w, h)
 		if a.targetFrameShown() && (stackTop < 0 || stackTop == layerTarget) {
+			targetIn := a.withPartPointer(ui.UIScaleChar, charTargetFrame, in, w, h)
 			x, y := a.hud.TargetOrigin(w, h)
-			if pointInside(in, x, y, 256, 64) {
-				a.windowDrag = windowDrag{position: &a.hud.TargetPosition, offsetX: in.MouseX - x, offsetY: in.MouseY - y, width: 256, height: 64}
+			if pointInside(&targetIn, x, y, 256, 64) {
+				a.windowDrag = windowDrag{position: &a.hud.TargetPosition, offsetX: targetIn.MouseX - x, offsetY: targetIn.MouseY - y, width: 256, height: 64}
 				a.wv.uiLeft = -2
 				return true
 			}
 		}
 		x, y := a.hud.Origin(w, h)
 		hudFront := stackTop < 0 || stackTop == layerHUD
-		if hudFront && pointInside(in, x+17, y+26, 55, 53) {
-			a.windowDrag = windowDrag{position: &a.hud.Position, offsetX: in.MouseX - x, offsetY: in.MouseY - y, width: 213, height: 114, portrait: true, pressX: in.MouseX, pressY: in.MouseY}
+		if hudFront && pointInside(&hudIn, x+17, y+26, 55, 53) {
+			a.windowDrag = windowDrag{position: &a.hud.Position, offsetX: hudIn.MouseX - x, offsetY: hudIn.MouseY - y, width: 213, height: 114, portrait: true, pressX: hudIn.MouseX, pressY: hudIn.MouseY}
 			a.wv.uiLeft = -2
 			return true
 		}
-		if hudFront && startFrame(&a.hud.Position, x, y, 213, 114, func() bool { return true }) {
+		saved := in
+		in = &hudIn
+		started := hudFront && startFrame(&a.hud.Position, x, y, 213, 114, func() bool { return true })
+		in = saved
+		if started {
 			return true
 		}
 	}
 	if a.minimap != nil && !a.wv.mapView.compactHidden && (stackTop < 0 || stackTop == layerMinimap) {
+		mapIn := a.withPartPointer(ui.UIScaleMap, 0, in, w, h)
 		x, y := a.minimap.Origin(w, h)
 		// Drag the rim or lower information plate; leave buttons and map zoom free.
-		if a.minimap.DragHandleAt(in.MouseX, in.MouseY, w, h) {
-			a.windowDrag = windowDrag{position: &a.minimap.Position, offsetX: in.MouseX - x, offsetY: in.MouseY - y, width: ui.MinimapWidth, height: ui.MinimapHeight}
+		if a.minimap.DragHandleAt(mapIn.MouseX, mapIn.MouseY, w, h) {
+			a.windowDrag = windowDrag{position: &a.minimap.Position, offsetX: mapIn.MouseX - x, offsetY: mapIn.MouseY - y, width: ui.MinimapWidth, height: ui.MinimapHeight}
 			a.wv.uiLeft = -2
 			return true
 		}

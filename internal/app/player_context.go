@@ -303,10 +303,11 @@ func (a *App) updatePlayerContext(in *platform.Input, w, h int) bool {
 	// The party windows are stacked windows themselves; their rows open the menu.
 	top := a.topPersonalAt(in.MouseX, in.MouseY, w, h)
 	partyFront := top == personalParty || top == personalRaidGrid || top == personalUnion
-	if !partyFront && a.barCovered(in, w, h) || a.chatUI != nil && a.chatUI.Blocks(in.MouseX, in.MouseY, h) {
+	chatX, chatY := a.localPartPointer(ui.UIScaleChat, 0, in.MouseX, in.MouseY, w, h)
+	if !partyFront && a.barCovered(in, w, h) || a.chatUI != nil && a.chatUI.Blocks(chatX, chatY, h) {
 		return false
 	}
-	if a.actionBar != nil && a.actionBar.SlotAt(in.MouseX, in.MouseY, w, h) >= 0 {
+	if a.actionBar != nil && a.slotAt(in.MouseX, in.MouseY, w, h) >= 0 {
 		return false
 	}
 	id := uint32(0)
@@ -316,7 +317,8 @@ func (a *App) updatePlayerContext(in *platform.Input, w, h int) bool {
 	}
 	mode, slot := contextClassic, 0
 	checkRange := false
-	if pointInside(in, hx, hy, 213, 114) && a.state.Party.Member(a.state.SelfID) != nil {
+	px, py := a.localPartPointer(ui.UIScaleChar, 0, in.MouseX, in.MouseY, w, h)
+	if px >= hx && px < hx+213 && py >= hy && py < hy+114 && a.state.Party.Member(a.state.SelfID) != nil {
 		id, mode = a.state.SelfID, contextPortrait
 	}
 	if s, over := a.unionSlotAt(in, w, h); over && id == 0 {
@@ -330,7 +332,8 @@ func (a *App) updatePlayerContext(in *platform.Input, w, h int) bool {
 	if a.hud != nil {
 		tx, ty = a.hud.TargetOrigin(w, h)
 	}
-	if id == 0 && pointInside(in, tx, ty, 256, 64) {
+	txp, typ := a.localPartPointer(ui.UIScaleChar, charTargetFrame, in.MouseX, in.MouseY, w, h)
+	if id == 0 && txp >= tx && txp < tx+256 && typ >= ty && typ < ty+64 {
 		if a.state.Target == a.state.SelfID {
 			id = a.state.SelfID
 		} else if e := a.state.Entities[a.state.Target]; e != nil && e.Kind == game.KindUser {
@@ -345,7 +348,7 @@ func (a *App) updatePlayerContext(in *platform.Input, w, h int) bool {
 			}
 		}
 	}
-	if id == 0 && !a.barCovered(in, w, h) && in.MouseY < h-ui.BottomBarHeight(w, h) {
+	if id == 0 && !a.barCovered(in, w, h) && in.MouseY < h-a.bottomScreenHeight(w, h) {
 		// Use the same model/depth picking as left-click selection. World
 		// right-click must not target a player through another actor or wall.
 		pointer := *in

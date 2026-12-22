@@ -14,7 +14,7 @@ The interface is being reconstructed incrementally from original EP5 artwork and
 | Chat | Phoenix geometry, external Tahoma with Unicode fallbacks, channel colours, persistent grey histories, single input row, six-channel picker and original SysMsg messages | Remaining special notices and complete state comparison |
 | Effects | Independently draggable positive/negative strips; 32px icons, 6px gaps, native yellow duration bars and the original white debuff pulse | Full effect categories and all special states |
 | Maps | Native World Map with region previews, ring buttons, expanded-map name, original clock frame with date/seconds and portrait resource text styling and native zone/hover labels, draggable minimap/full map, pan and zoom | Remaining map services and indicator variants |
-| Options | Menu and six subpages; classic glow/brightness/detail/distance sliders, cloak/helmet visibility, audio, mouse, chat, editable hotkeys and resolution and screen mode selection | Other service controls |
+| Options | Menu and six subpages; classic glow/brightness/detail/distance sliders, cloak/helmet visibility, audio, mouse, chat, editable hotkeys, resolution and screen mode selection, and a User Option UI Scale section | Other service controls |
 | Party/raid | Member frames, invitations, leader and selection flows | Complete badges, buffs and visual variants |
 | Player context | Original classic TipBox frame, SysMsg rows, hover, character/target/party picking, whisper focus and supported inspect/party/trade/duel/guild actions | Follow, personal shops and remaining social windows/services |
 | Quests | Original U button, journal artwork, state icons, seven 31px rows, three scrollbars, selection and confirmed abandonment; NPC dialogs/rewards/progress and the native Quest Goal window | Remaining markers |
@@ -396,6 +396,20 @@ OK, and a chat notice says the game must be restarted for it to take effect.
 Without a saved choice the client picks the API automatically.
 
 The options menu has no Help page.
+
+## UI scale
+
+User Option has a **UI Scale** section with linked sliders from 75% to 175%
+for character and target, skill bars, the bottom bar, the mini map, chat, and windows.
+The size changes while a slider moves. Other windows follow Windows & Menus immediately; the User Option window keeps its size until the slider is released, so the sliders stay still. The revolver and the Z/X potion bar use the Skill Bars scale.
+Windows smaller than 1024x768 still shrink first; each slider then multiplies
+that fit. The client
+loads `interface/4x/<name>` when that file exists, then `interface/2x/<name>`,
+and otherwise the classic `interface/<name>` image. Layout stays in classic
+pixels, so the larger image is sampled into the same rectangle and stays
+sharp when the slider enlarges the UI. Missing larger files fall back and
+soften above 100%. The packs live in the local data folder, not in this
+repository.
 Validation covers the mode transitions on GLFW's headless platform and settings
 save/restart.
 

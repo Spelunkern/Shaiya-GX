@@ -38,7 +38,7 @@ func (a *App) dropReleased(in *platform.Input, w, h int, captured bool) {
 	}
 	key := *d.candidate
 	d.candidate = nil
-	if key[0] == 0 || captured || a.wv == nil || a.barCovered(in, w, h) || a.emblemCovers(in, w, h) || a.actionBar.SlotAt(in.MouseX, in.MouseY, w, h) >= 0 ||
+	if key[0] == 0 || captured || a.wv == nil || a.barCovered(in, w, h) || a.emblemCovers(in, w, h) || a.slotAt(in.MouseX, in.MouseY, w, h) >= 0 ||
 		a.state.Self.Dead || a.inventory.pending || a.shop.pending {
 		return
 	}

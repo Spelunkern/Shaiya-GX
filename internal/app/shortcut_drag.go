@@ -156,7 +156,7 @@ func (a *App) barCovered(in *platform.Input, w, h int) bool {
 func (a *App) updateShortcutDrag(in *platform.Input, w, h int) bool {
 	d := &a.skills.drag
 	if a.inventory.dragging && a.inventory.selected && in.Clicked && !a.barCovered(in, w, h) {
-		if index := a.actionBar.SlotAt(in.MouseX, in.MouseY, w, h); index >= 0 {
+		if index := a.slotAt(in.MouseX, in.MouseY, w, h); index >= 0 {
 			key := a.inventory.source
 			if _, ok := a.state.Inventory[key]; ok {
 				a.saveShortcut(index, &proto.QuickSlot{Bag: key[0], Number: uint16(key[1])}, 0, -1)
@@ -208,7 +208,7 @@ func (a *App) updateShortcutDrag(in *platform.Input, w, h int) bool {
 				*d = shortcutDrag{}
 				return true
 			}
-			if index := a.actionBar.SlotAt(in.MouseX, in.MouseY, w, h); index >= 0 {
+			if index := a.slotAt(in.MouseX, in.MouseY, w, h); index >= 0 {
 				if a.barCovered(in, w, h) {
 					*d = shortcutDrag{}
 					return true

@@ -20,7 +20,7 @@ const (
 	fpsCapY                        = 100
 	screenRowY, displayErrorY      = 100, 146
 	// Graphics API: a centred row of the Display panel, below Screen.
-	apiRowY             = 128
+	apiRowY             = 124
 	apiBoxX, apiButtonX = 152, 217
 )
 

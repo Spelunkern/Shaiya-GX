@@ -122,14 +122,16 @@ func (a *App) updateQuickPotionDrop(in *platform.Input, w, h int) bool {
 		v.dragging, v.held = false, -1
 	}
 	if v.held >= 0 && (in.MouseDown || in.Clicked) {
-		if absInt(in.MouseX-v.pressX) > 4 || absInt(in.MouseY-v.pressY) > 4 {
+		local := a.withPartPointer(ui.UIScaleSkills, skillPotionBar, in, w, h)
+		if absInt(local.MouseX-v.pressX) > 4 || absInt(local.MouseY-v.pressY) > 4 {
 			v.dragging = true
 		}
 		if v.dragging {
 			a.wv.uiLeft = -2
 			if in.Clicked {
+				local := a.withPartPointer(ui.UIScaleSkills, skillPotionBar, in, w, h)
 				x, y := ui.QuickPotionOrigin(v.Position, w, h)
-				cell := ui.QuickPotionCell(in.MouseX, in.MouseY, x, y)
+				cell := ui.QuickPotionCell(local.MouseX, local.MouseY, x, y)
 				if cell < 0 {
 					v.bindings[v.held] = sdata.ItemKey{}
 					a.saveQuickPotions()
@@ -146,8 +148,9 @@ func (a *App) updateQuickPotionDrop(in *platform.Input, w, h int) bool {
 	if !a.inventory.dragging || !in.Clicked {
 		return false
 	}
+	local := a.withPartPointer(ui.UIScaleSkills, skillPotionBar, in, w, h)
 	x, y := ui.QuickPotionOrigin(a.quickPotions.Position, w, h)
-	if ui.QuickPotionCell(in.MouseX, in.MouseY, x, y) < 0 {
+	if ui.QuickPotionCell(local.MouseX, local.MouseY, x, y) < 0 {
 		return false
 	}
 	return a.updateQuickPotions(in, w, h)
@@ -167,8 +170,9 @@ func (a *App) updateQuickPotions(in *platform.Input, w, h int) bool {
 			a.useQuickPotion(c)
 		}
 	}
+	local := a.withPartPointer(ui.UIScaleSkills, skillPotionBar, in, w, h)
 	x, y := ui.QuickPotionOrigin(a.quickPotions.Position, w, h)
-	cell := ui.QuickPotionCell(in.MouseX, in.MouseY, x, y)
+	cell := ui.QuickPotionCell(local.MouseX, local.MouseY, x, y)
 	if a.inventory.dragging && in.Clicked && cell >= 0 && !a.barCovered(in, w, h) {
 		if it, ok := a.state.Inventory[a.inventory.source]; ok && quickPotionType(it.Type) {
 			a.quickPotions.bindings[cell] = sdata.ItemKey{Type: it.Type, TypeID: it.TypeID}
@@ -200,13 +204,13 @@ func (a *App) updateQuickPotions(in *platform.Input, w, h int) bool {
 	if a.barCovered(in, w, h) {
 		return handled
 	}
-	if !pointInside(in, x, y, 94, 54) {
+	if !pointInside(&local, x, y, 94, 54) {
 		return handled
 	}
 
 	if in.Pressed {
 		a.quickPotions.held = cell
-		a.quickPotions.pressX, a.quickPotions.pressY = in.MouseX, in.MouseY
+		a.quickPotions.pressX, a.quickPotions.pressY = local.MouseX, local.MouseY
 	}
 	if in.Clicked {
 		// A left click that did not drag uses the potion, as on any bar.
@@ -257,7 +261,8 @@ func (a *App) drawQuickPotions(w, h int) {
 	}
 	x, y := ui.QuickPotionOrigin(a.quickPotions.Position, w, h)
 	ui.DrawQuickPotions(a.sprites, a.font, a.assets.Texture("interface/QuickPotion.png"), a.white, x, y, slots)
-	if cell := ui.QuickPotionCell(a.lastMouseX, a.lastMouseY, x, y); cell >= 0 && !a.barCovered(&platform.Input{MouseX: a.lastMouseX, MouseY: a.lastMouseY}, w, h) {
+	gx, gy := a.partGlobalPointer(ui.UIScaleSkills, skillPotionBar, a.lastMouseX, a.lastMouseY, w, h)
+	if cell := ui.QuickPotionCell(a.lastMouseX, a.lastMouseY, x, y); cell >= 0 && !a.barCovered(&platform.Input{MouseX: gx, MouseY: gy}, w, h) {
 		binding := a.quickPotions.bindings[cell]
 		if d := a.itemsItem(binding.Type, binding.TypeID); d != nil {
 			_, it, owned := a.quickPotionItem(cell)

@@ -238,6 +238,10 @@ func (a *App) updateMinimap(in *platform.Input, w, h int) bool {
 			return true
 		}
 	}
+	if !v.full {
+		local := a.withPartPointer(ui.UIScaleMap, 0, in, w, h)
+		in = &local
+	}
 	if v.full && in.CloseOnEscape() {
 		v.click = mapClick{}
 		v.full, v.dragging = false, false

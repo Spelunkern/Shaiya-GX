@@ -159,6 +159,17 @@ func (b *ActionBar) Contains(mx, my, w, h int) bool {
 	return b.barAt(mx, my, w, h) >= 0
 }
 func (b *ActionBar) LayoutActive() bool { return b.dragging > 0 || b.controlHeld > 0 }
+
+// DragBar is the bar currently being moved or edited, or -1.
+func (b *ActionBar) DragBar() int {
+	if b.dragging > 0 {
+		return b.dragging - 1
+	}
+	if b.controlHeld > 0 {
+		return b.controlHeld - 1
+	}
+	return -1
+}
 func (b *ActionBar) CancelHeld()        { b.held, b.mousePressed = -1, -1 }
 
 // Layout captures the complete drag/release; changed requests persistence.

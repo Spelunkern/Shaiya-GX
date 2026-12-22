@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"image"
 	"image/draw"
+	"math"
 
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
@@ -36,6 +37,8 @@ type Font struct {
 	alpha       []byte
 	bakedBorder float32
 	borderReady bool
+	// drawScale maps the 2x atlas back to the classic UI cell. 0 means 1.
+	drawScale float32
 }
 
 type glyph struct {
@@ -58,9 +61,10 @@ func loadFontData(data []byte, cellHeight int, pixelSize bool, upload func(img.T
 	m := probe.Metrics()
 	probe.Close()
 	cell := float64(m.Ascent+m.Descent) / 64
-	size := 100 * float64(cellHeight) / cell
+	rasterHeight := cellHeight * 2
+	size := 100 * float64(rasterHeight) / cell
 	if pixelSize {
-		size = float64(cellHeight)
+		size = float64(rasterHeight)
 	}
 	face, err := opentype.NewFace(ft, &opentype.FaceOptions{Size: size, DPI: 72, Hinting: font.HintingFull})
 	if err != nil {
@@ -69,20 +73,22 @@ func loadFontData(data []byte, cellHeight int, pixelSize bool, upload func(img.T
 	defer face.Close()
 	height := cellHeight
 	if pixelSize {
-		height = (face.Metrics().Ascent + face.Metrics().Descent).Round()
+		height = (face.Metrics().Ascent + face.Metrics().Descent).Round() / 2
 	}
-	f := &Font{Height: height, Ascent: face.Metrics().Ascent.Round()}
-	f.unicode, err = newUnicodeFont(data, float32(size), height, f.Ascent)
+	rasterAscent := face.Metrics().Ascent.Round()
+	f := &Font{Height: height, Ascent: rasterAscent / 2, drawScale: 0.5}
+	f.unicode, err = newUnicodeFont(data, float32(size), face.Metrics().Ascent.Round()+face.Metrics().Descent.Round(), rasterAscent)
 	if err != nil {
 		return nil, err
 	}
-	const aw, ah = 512, 512
+	f.unicode.drawScale = 0.5
+	const aw, ah = 1024, 1024
 	const glyphRows = ah / 2 // lower half: baked borders
 	atlas := image.NewAlpha(image.Rect(0, 0, aw, ah))
 	px, py, rowH := 1, 1, 0
 	for c := 32; c < 256; c++ {
 		r := rune(c) // Latin-1
-		dr, mask, mp, adv, ok := face.Glyph(fixed.P(0, f.Ascent), r)
+		dr, mask, mp, adv, ok := face.Glyph(fixed.P(0, rasterAscent), r)
 		if !ok {
 			continue
 		}
@@ -192,7 +198,7 @@ func (f *Font) SetBorder(alpha float32) {
 // Width is the advance of s in pixels.
 func (f *Font) Width(s string) int {
 	if f.unicode != nil && needsUnicode(s) {
-		return f.unicode.layout(s).width
+		return int(math.Round(float64(f.unicode.layout(s).width) * float64(f.glyphScale())))
 	}
 	w := 0
 	for _, r := range s {
@@ -200,7 +206,14 @@ func (f *Font) Width(s string) int {
 			w += f.glyphs[r].adv
 		}
 	}
-	return w
+	return int(math.Round(float64(w) * float64(f.glyphScale())))
+}
+
+func (f *Font) glyphScale() float32 {
+	if f.drawScale == 0 {
+		return 1
+	}
+	return f.drawScale
 }
 
 // DrawButtonLabel centres a button caption in its hit width like the original
@@ -247,21 +260,30 @@ func (f *Font) DrawScaled(s render.QuadDrawer, text string, x, y, scale float32,
 }
 
 func (f *Font) drawText(s render.QuadDrawer, text string, x, y, scale float32, rgba [4]float32, maxW int, monochromeOnly bool) {
+	gs := f.glyphScale()
 	if f.unicode != nil && needsUnicode(text) {
-		f.unicode.draw(s, text, x, y, scale, rgba, maxW, monochromeOnly)
+		rasterMax := maxW
+		if maxW > 0 && gs != 1 {
+			rasterMax = int(math.Round(float64(maxW) / float64(gs)))
+		}
+		f.unicode.draw(s, text, x, y, scale*gs, rgba, rasterMax, monochromeOnly)
 		return
 	}
 	pen := 0
+	limit := maxW
+	if maxW > 0 && gs != 1 {
+		limit = int(math.Round(float64(maxW) / float64(gs)))
+	}
 	for _, r := range text {
 		if r >= 256 {
 			r = '?'
 		}
 		g := f.glyphs[r]
-		if maxW > 0 && pen+g.adv > maxW {
+		if limit > 0 && pen+g.adv > limit {
 			return
 		}
 		if g.w > 0 {
-			s.Draw(f.tex, x+float32(pen+g.ox)*scale, y+float32(g.oy)*scale, float32(g.w)*scale, float32(g.h)*scale, float32(g.x)/f.atlasW, float32(g.y)/f.atlasH, float32(g.x+g.w)/f.atlasW, float32(g.y+g.h)/f.atlasH, rgba)
+			s.Draw(f.tex, x+float32(pen+g.ox)*scale*gs, y+float32(g.oy)*scale*gs, float32(g.w)*scale*gs, float32(g.h)*scale*gs, float32(g.x)/f.atlasW, float32(g.y)/f.atlasH, float32(g.x+g.w)/f.atlasW, float32(g.y+g.h)/f.atlasH, rgba)
 		}
 		pen += g.adv
 	}
@@ -269,17 +291,22 @@ func (f *Font) drawText(s render.QuadDrawer, text string, x, y, scale float32, r
 
 func (f *Font) drawBakedBorder(s render.QuadDrawer, text string, x, y float32, maxW int) {
 	ink := [4]float32{0, 0, 0, 1}
+	gs := f.glyphScale()
 	pen := 0
+	limit := maxW
+	if maxW > 0 && gs != 1 {
+		limit = int(math.Round(float64(maxW) / float64(gs)))
+	}
 	for _, r := range text {
 		if r >= 256 {
 			r = '?'
 		}
 		g := f.glyphs[r]
-		if maxW > 0 && pen+g.adv > maxW {
+		if limit > 0 && pen+g.adv > limit {
 			return
 		}
 		if g.bx >= 0 {
-			s.Draw(f.tex, x+float32(pen+g.ox-1), y+float32(g.oy-1), float32(g.w+2), float32(g.h+2), float32(g.bx)/f.atlasW, float32(g.by)/f.atlasH, float32(g.bx+g.w+2)/f.atlasW, float32(g.by+g.h+2)/f.atlasH, ink)
+			s.Draw(f.tex, x+float32(pen+g.ox-1)*gs, y+float32(g.oy-1)*gs, float32(g.w+2)*gs, float32(g.h+2)*gs, float32(g.bx)/f.atlasW, float32(g.by)/f.atlasH, float32(g.bx+g.w+2)/f.atlasW, float32(g.by+g.h+2)/f.atlasH, ink)
 		}
 		pen += g.adv
 	}

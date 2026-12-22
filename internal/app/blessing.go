@@ -74,7 +74,8 @@ func (a *App) blessingLines() []string {
 }
 
 func (a *App) drawBlessingTooltip(w, h int) {
-	if a.bottom == nil || !a.bottom.BlessingAt(a.lastMouseX, a.lastMouseY, w, h) || a.menuOpen || a.state == nil || a.state.Self.Dead {
+	mx, my := a.localPartPointer(ui.UIScaleBottom, 0, a.lastMouseX, a.lastMouseY, w, h)
+	if a.bottom == nil || !a.bottom.BlessingAt(mx, my, w, h) || a.menuOpen || a.state == nil || a.state.Self.Dead {
 		return
 	}
 	for _, dialog := range []*ui.Message{a.accountMessage, a.partyMessage, a.vehicleMessage, a.guildConfirm, a.unionConfirm, a.auctionConfirm, a.guildDuelMessage, a.duelMessage, a.gemConfirm, a.gateConfirm, a.questConfirm, a.exchangeInvite} {

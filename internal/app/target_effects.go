@@ -74,6 +74,7 @@ func (a *App) targetEffectHit(w, h, mx, my int) int {
 	if a.state.Target != a.targetEffects.requestedID {
 		return -1
 	}
+	mx, my = a.localPartPointer(ui.UIScaleChar, charTargetFrame, mx, my, w, h)
 	for i := range a.targetEffects.rows {
 		x, y := a.targetEffectSlot(w, h, i)
 		if y < h && mx >= x && mx < x+16 && my >= y && my < y+16 {

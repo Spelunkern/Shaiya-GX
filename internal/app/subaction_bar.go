@@ -174,7 +174,7 @@ func (a *App) updateLocalActionDrag(in *platform.Input, w, h int) bool {
 				*d = subActionDrag{}
 				return true
 			}
-			if index := a.actionBar.SlotAt(in.MouseX, in.MouseY, w, h); index >= 0 && a.world != nil && a.state.SkillBarReady {
+			if index := a.slotAt(in.MouseX, in.MouseY, w, h); index >= 0 && a.world != nil && a.state.SkillBarReady {
 				slots := replaceAction(a.state.QuickSlots, uint8(index), nil)
 				p, err := proto.SkillBarPacket(slots)
 				if err == nil {

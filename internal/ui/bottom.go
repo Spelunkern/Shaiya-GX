@@ -72,12 +72,63 @@ func UIScale(w, h int) float32 {
 	return float32(math.Max(.4, math.Round(s*100)/100))
 }
 
+const (
+	UIScaleMin     = 75
+	UIScaleMax     = 175
+	UIScaleDefault = 100
+)
+
+// ClampUIScale keeps a percent inside 75..175. Every integer in that range is valid.
+func ClampUIScale(percent int) int {
+	if percent == 0 {
+		return UIScaleDefault
+	}
+	return min(UIScaleMax, max(UIScaleMin, percent))
+}
+
+// StickUIScale keeps a dragged percent on 75, 100, 125, 150 or 175 while the
+// pointer is within a couple of pixels of that mark. Neighbouring integers stay settable.
+func StickUIScale(percent int, along float64, length int) int {
+	percent = ClampUIScale(percent)
+	if length <= 0 {
+		return percent
+	}
+	span := float64(UIScaleMax - UIScaleMin)
+	for _, mark := range []int{75, 100, 125, 150, 175} {
+		t := float64(mark-UIScaleMin) / span
+		if math.Abs(along-t)*float64(length) <= 1.25 {
+			return mark
+		}
+	}
+	return percent
+}
+
+// EffectiveUIScale is the window-fit shrink times the user percent. Enlarge
+// stops when the 1024-wide HUD would leave the window.
+func EffectiveUIScale(w, h, userPercent int) float64 {
+	scale := float64(UIScale(w, h)) * float64(ClampUIScale(userPercent)) / 100
+	if w > 0 {
+		scale = math.Min(scale, float64(w)/1024)
+	}
+	return math.Max(.4, math.Round(scale*100)/100)
+}
+
+// layoutScale is the bottom-bar scale inside the virtual UI window. Enlarge
+// can make that window shorter than 768; the bar stays at design size and the
+// app scale does the rest.
+func layoutScale(w, h int) float32 {
+	if w >= 1024 || h >= 768 {
+		return 1
+	}
+	return UIScale(w, h)
+}
+
 // BottomBarHeight is the height of the bottom bar in the window; everything
 // anchored above the bar (action bars, potions, cursors) uses it instead of 64.
-func BottomBarHeight(w, h int) int { return int(math.Round(64 * float64(UIScale(w, h)))) }
+func BottomBarHeight(w, h int) int { return int(math.Round(64 * float64(layoutScale(w, h)))) }
 
 func bottomLayout(w, h int) bottomGeometry {
-	sc := UIScale(w, h)
+	sc := layoutScale(w, h)
 	px := func(v int) int { return int(math.Round(float64(v) * float64(sc))) }
 	g := bottomGeometry{1, (w - px(1024)) / 2, h - px(64), px(1024), px(646), px(10), px(35), px(32), px(64), sc}
 	return g

@@ -32,7 +32,8 @@ func (a *App) updateCharacters(in *platform.Input, w, h int, dt float64) {
 			// The options window is not modal here: pointer input outside it
 			// still reaches the roster buttons.
 			if a.gameMenuOwnsInput(in, w, h) {
-				a.updateGameMenu(in, w, h)
+				menuIn, mw, mh := a.userMenuInput(in, w, h)
+				a.updateGameMenu(&menuIn, mw, mh)
 				return
 			}
 		} else if hasChar(in, 'o') || in.HasKey(platform.KeyEscape) {
@@ -440,7 +441,7 @@ func (a *App) drawCharacters(w, h int) {
 		a.drawMapLabels(w, h)
 		a.drawBuffs(w, h)
 		a.drawBuffTooltip(w, h)
-		a.drawChat(w, h)
+		a.withPartScale(ui.UIScaleChat, 0, w, h, func() { a.drawChat(w, h) })
 		a.drawChaos(w, h)
 		a.drawTransfer(w, h)
 		a.drawGuildRanking(w, h)
@@ -449,7 +450,7 @@ func (a *App) drawCharacters(w, h int) {
 		a.drawPersonalMarket(w, h)
 		a.drawMall(w, h)
 		a.drawPlayerContext(w, h)
-		a.chatUI.DrawOverlay(a.sprites, a.chatFont(), a.white, h)
+		a.withPartScale(ui.UIScaleChat, 0, w, h, func() { a.chatUI.DrawOverlay(a.sprites, a.chatFont(), a.white, h) })
 		a.drawTeleportStone(w, h)
 		if a.summonMessage != nil {
 			a.summonMessage.Draw(a.sprites, a.font, w, h)
@@ -512,7 +513,7 @@ func (a *App) drawCharacters(w, h int) {
 	}
 	if a.menuOpen && a.gameMenu != nil {
 		if !a.menuDrawn { // outside the world it stays above everything
-			a.gameMenu.Draw(a.sprites, a.font, w, h, a.white)
+			a.drawGameMenu(w, h)
 		}
 		a.menuConfirm.Draw(a.sprites, a.font, w, h)
 	}

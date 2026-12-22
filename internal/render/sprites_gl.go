@@ -71,6 +71,7 @@ func (s *Sprites) DeleteGL() {
 
 func (s *Sprites) BeginGL(w, h int) {
 	s.clipped = false
+	SetUIGroupScale(0, 0, 1)
 
 	gl.UseProgram(s.prog)
 	gl.Uniform2f(s.uScreen, float32(w), float32(h))

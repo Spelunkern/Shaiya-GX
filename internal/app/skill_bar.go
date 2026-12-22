@@ -73,6 +73,8 @@ func replaceAction(slots []proto.QuickSlot, index uint8, source *proto.QuickSlot
 // Rapture persists 0x010B without an acknowledgement. Show the requested bar
 // after a successful send; the next character login replaces it with server data.
 func (a *App) updateBarEditing(in *platform.Input, w, h int) bool {
+	local := a.skillsInput(in, w, h)
+	in = &local
 	v := &a.skills
 	a.actionBar.SlotKeeps = func(slot int) bool {
 		q, local := a.shortcutAt(slot)

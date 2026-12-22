@@ -269,8 +269,11 @@ func (a *App) updateRevolver(in *platform.Input, w, h int) bool {
 	v := a.revolverState()
 	layout := a.revolverLayout(w, h)
 	covered := a.revolverCovered(in, w, h)
-	v.pressed = !in.Alt && (in.Held('R') || in.MouseDown && !v.moving && !covered && layout.Cell(1, false).Contains(in.MouseX, in.MouseY))
-	for _, key := range in.Keys {
+	keys := in
+	local := a.withPartPointer(ui.UIScaleSkills, skillRevolverBar, in, w, h)
+	in = &local
+	v.pressed = !keys.Alt && (keys.Held('R') || in.MouseDown && !v.moving && !covered && layout.Cell(1, false).Contains(in.MouseX, in.MouseY))
+	for _, key := range keys.Keys {
 		switch {
 		case key == platform.KeyRevolver:
 			a.useRevolver()
@@ -427,8 +430,9 @@ func (a *App) drawRevolver(w, h int) {
 	}
 	layout := a.revolverLayout(w, h)
 	layout.Draw(a.sprites, a.font, art, a.white, slots, v.Page, v.selected, v.count())
+	gx, gy := a.partGlobalPointer(ui.UIScaleSkills, skillRevolverBar, a.lastMouseX, a.lastMouseY, w, h)
 	in := &platform.Input{MouseX: a.lastMouseX, MouseY: a.lastMouseY}
-	if a.revolverCovered(in, w, h) {
+	if a.revolverCovered(&platform.Input{MouseX: gx, MouseY: gy}, w, h) {
 		return
 	}
 	for i := range v.count() {

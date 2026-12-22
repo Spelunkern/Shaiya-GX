@@ -66,12 +66,14 @@ type GameMenu struct {
 	// CharSelect is the character-select variant of the options window
 	// (Game.exe state 3 of 0x4fbbb0/0x4f9bf0): docked at the top right, and a
 	// frameless main page with only Graphics, Sound and User buttons.
-	CharSelect   bool
-	bindingSlot  int // one-based, zero while no binding is being edited
-	dragSlider   int
-	pressedCheck *bool
-	Settings     ClientSettings
-	original     ClientSettings
+	CharSelect     bool
+	bindingSlot    int // one-based, zero while no binding is being edited
+	dragSlider     int
+	scaleHover     int
+	hoverX, hoverY int
+	pressedCheck   *bool
+	Settings       ClientSettings
+	original       ClientSettings
 }
 
 // Only settings with a runtime consumer are editable. Other original controls
@@ -89,6 +91,8 @@ type ClientSettings struct {
 	HideCloak, HideHelmet                     bool // own character
 	HideOtherCloak, HideOtherHelmet           bool // other players
 	MouseSensitivity                          int
+	UIScaleParts                              [UIScaleCount]int  // percent, 75..175; 0 reads as 100
+	UIScaleLinked                             [UIScaleCount]bool // checked sliders share one value
 	UseMouse, InvertY, SwapMouse              bool
 	Bindings                                  platform.KeyBindings
 	OwnName, PlayerNames, MonsterNames        bool
@@ -127,7 +131,7 @@ type ClientSettings struct {
 }
 
 func DefaultClientSettings() ClientSettings {
-	return ClientSettings{AntiAliasing: true, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UseMouse: true,
+	return ClientSettings{AntiAliasing: true, Glow: 2, Brightness: 2, Details: 2, VisualDistance: 2, ChatRows: [2]int{5, 5}, Music: 1, Effects: 1, Ambient: 1, CharacterSound: true, RiskSensor: true, MouseSensitivity: 3, UIScaleParts: [UIScaleCount]int{UIScaleDefault, UIScaleDefault, UIScaleDefault, UIScaleDefault, UIScaleDefault, UIScaleDefault}, UIScaleLinked: [UIScaleCount]bool{true, true, true, true, true, true}, UseMouse: true,
 		OwnName: true, PlayerNames: true, MonsterNames: true, Shadows: true, Water: true, SkillEffects: true, VSync: true,
 		EnchantEffects: true, MapEffects: true, MobEffects: true, Costumes: true, OtherCostumes: true, Pets: true, OtherPets: true, Wings: true, OtherWings: true, Aura: true, OtherAuras: true, OtherShadows: true,
 		OtherSkillEffects: true, OtherEnchantEffects: true,
@@ -151,12 +155,18 @@ func (c ClientSettings) Valid() bool {
 			return false
 		}
 	}
-	return c.Bindings.Valid() && c.DisplayMode.Valid() && c.ScreenMode.Valid() && c.Glow >= 0 && c.Glow <= 2 && c.Brightness >= 0 && c.Brightness <= 4 && c.Details >= 0 && c.Details <= 2 && c.VisualDistance >= 0 && c.VisualDistance <= 2 && !math.IsNaN(c.Music) && !math.IsNaN(c.Effects) && c.Music >= 0 && c.Music <= 1 && c.Effects >= 0 && c.Effects <= 1 && !math.IsNaN(c.Ambient) && c.Ambient >= 0 && c.Ambient <= 1 && c.MouseSensitivity >= 0 && c.MouseSensitivity <= 6
+	validScale := true
+	for _, percent := range c.UIScaleParts {
+		if percent != 0 && (percent < UIScaleMin || percent > UIScaleMax) {
+			validScale = false
+		}
+	}
+	return c.Bindings.Valid() && c.DisplayMode.Valid() && c.ScreenMode.Valid() && c.Glow >= 0 && c.Glow <= 2 && c.Brightness >= 0 && c.Brightness <= 4 && c.Details >= 0 && c.Details <= 2 && c.VisualDistance >= 0 && c.VisualDistance <= 2 && !math.IsNaN(c.Music) && !math.IsNaN(c.Effects) && c.Music >= 0 && c.Music <= 1 && c.Effects >= 0 && c.Effects <= 1 && !math.IsNaN(c.Ambient) && c.Ambient >= 0 && c.Ambient <= 1 && c.MouseSensitivity >= 0 && c.MouseSensitivity <= 6 && validScale
 }
 
 func NewGameMenu(t Textures) (*GameMenu, error) {
 	ld := &loader{t: t}
-	m := &GameMenu{Settings: DefaultClientSettings(), dragSlider: -1}
+	m := &GameMenu{Settings: DefaultClientSettings(), dragSlider: -1, scaleHover: -1}
 	for i, name := range []string{"option_main", "option_graphic", "option_sound", "option_user", "option_plus_key", "option_key", "option_effects"} {
 		m.frames[i] = ld.get(name + ".png")
 	}
@@ -192,12 +202,14 @@ func NewGameMenu(t Textures) (*GameMenu, error) {
 func (m *GameMenu) Size() (int, int) {
 	switch m.Page {
 	case MenuGraphics:
-		return 308, 782 // the native width; the Display panel holds a third row
+		return 598, 476 // two columns: display and sliders, then Etc. Option
 	case MenuEffects:
 		return 256, 604
 	case MenuSound:
 		return 256, 418
-	case MenuUser, MenuKeys:
+	case MenuUser:
+		return 740, 456
+	case MenuKeys:
 		return 380, 446
 	case MenuExtraKeys:
 		return 380, 306
@@ -231,6 +243,7 @@ func (m *GameMenu) Open(page MenuPage) {
 		m.displayScroll.arrows[i].held = false
 	}
 	m.dragSlider = -1
+	m.scaleHover = -1
 	m.pressedCheck = nil
 	for i := range m.buttons {
 		m.buttons[i].held = false
@@ -238,6 +251,11 @@ func (m *GameMenu) Open(page MenuPage) {
 	for _, b := range []*Button{&m.ok, &m.cancel, &m.reset, &m.close, &m.back} {
 		b.held = false
 	}
+}
+
+// DraggingUIScale reports a press on one of the UI Scale sliders.
+func (m *GameMenu) DraggingUIScale() bool {
+	return m != nil && m.Page == MenuUser && m.dragSlider >= 1 && m.dragSlider <= UIScaleCount
 }
 
 func (m *GameMenu) SavedSettings() ClientSettings {
@@ -253,6 +271,15 @@ func (m *GameMenu) DiscardPage() {
 	}
 	m.Open(MenuMain)
 }
+
+const (
+	userScaleSliderX   = 420
+	userScaleSliderLen = 140
+	userScaleRowY      = 90
+	userScalePitch     = 36
+	userScaleCheckX    = 394
+	userButtonsY       = 407
+)
 
 // DisplayChanged reports that the resolution or screen mode differs from the
 // last visited page's opening values. OK must not resize the window otherwise.
@@ -270,12 +297,14 @@ func (m *GameMenu) controls(w, h int) (int, int, int, int) {
 	positions := [3][2]int{}
 	switch m.Page {
 	case MenuGraphics:
-		positions = [3][2]int{{149, 724}, {219, 724}, {21, 724}}
+		positions = [3][2]int{{439, 427}, {509, 427}, {21, 427}}
 	case MenuEffects:
 		positions = [3][2]int{{105, 548}, {175, 548}, {15, 548}}
 	case MenuSound:
 		positions = [3][2]int{{105, 362}, {175, 362}, {15, 362}}
-	case MenuUser, MenuKeys:
+	case MenuUser:
+		positions = [3][2]int{{580, userButtonsY}, {650, userButtonsY}, {27, userButtonsY}}
+	case MenuKeys:
 		positions = [3][2]int{{220, 397}, {290, 397}, {27, 397}}
 	case MenuExtraKeys:
 		positions = [3][2]int{{220, 244}, {290, 244}, {27, 244}}
@@ -382,6 +411,8 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 		case MenuUser:
 			m.Settings.UseMouse, m.Settings.InvertY, m.Settings.SwapMouse = defaults.UseMouse, defaults.InvertY, defaults.SwapMouse
 			m.Settings.MouseSensitivity = defaults.MouseSensitivity
+			m.Settings.UIScaleParts = defaults.UIScaleParts
+			m.Settings.UIScaleLinked = defaults.UIScaleLinked
 			m.Settings.OwnName, m.Settings.PlayerNames, m.Settings.MonsterNames = true, true, true
 			m.Settings.BannedWords = defaults.BannedWords
 			m.Settings.WarningMsg = defaults.WarningMsg
@@ -434,13 +465,16 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 	if m.Page == MenuSound || m.Page == MenuUser {
 		count := 3
 		if m.Page == MenuUser {
-			count = 1
+			count = 1 + UIScaleCount
 		}
 		for i := 0; i < count; i++ {
 			sx, sy, length := 35, 106+50*i, 185
 			padX, padY := 5, 10
 			if m.Page == MenuUser {
-				sx, sy = 36, 140
+				sx, sy, length = 36, 140, 185
+				if i > 0 {
+					sx, sy, length = userScaleSliderX, userScaleRowY+(i-1)*userScalePitch, userScaleSliderLen
+				}
 				padX, padY = 7, 14
 			}
 			if in.Pressed && in.MouseX >= x+sx-padX && in.MouseX <= x+sx+length+padX && in.MouseY >= y+sy-padY && in.MouseY <= y+sy+padY {
@@ -456,8 +490,11 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 					} else {
 						m.Settings.Ambient = math.Round(value*6) / 6
 					}
-				} else {
+				} else if i == 0 {
 					m.Settings.MouseSensitivity = int(math.Round(value * 6))
+				} else {
+					percent := StickUIScale(UIScaleMin+int(math.Round(value*float64(UIScaleMax-UIScaleMin))), value, userScaleSliderLen)
+					m.Settings.SetScalePart(UserScaleRows[i-1], percent)
 				}
 				changed = true
 				if in.Clicked || !in.MouseDown {
@@ -473,11 +510,28 @@ func (m *GameMenu) Update(in *platform.Input, w, h int) int {
 		}
 		if in.Clicked && over && c.value != nil && m.pressedCheck == c.value && !m.unavailable(c.value) {
 			*c.value = !*c.value
+			if m.Page == MenuUser {
+				for part := 0; part < UIScaleCount; part++ {
+					if c.value == &m.Settings.UIScaleLinked[part] {
+						m.Settings.SetScaleLinked(part, *c.value)
+					}
+				}
+			}
 			changed = true
 		}
 	}
 	if in.Clicked || !in.MouseDown {
 		m.pressedCheck = nil
+	}
+	m.hoverX, m.hoverY = in.MouseX, in.MouseY
+	m.scaleHover = -1
+	if m.Page == MenuUser {
+		for row := range UserScaleRows {
+			sy := userScaleRowY + row*userScalePitch
+			if in.MouseX >= x+userScaleSliderX-7 && in.MouseX <= x+userScaleSliderX+userScaleSliderLen+7 && in.MouseY >= y+sy-14 && in.MouseY <= y+sy+14 {
+				m.scaleHover = UserScaleRows[row]
+			}
+		}
 	}
 	if changed {
 		return MenuChanged
@@ -509,16 +563,19 @@ func (m *GameMenu) checks() []menuCheck {
 	case MenuSound:
 		return []menuCheck{{33, 284, &s.CharacterSound}, {33, 314, &s.RiskSensor}}
 	case MenuUser:
-		return []menuCheck{{34, 83, &s.UseMouse}, {137, 83, &s.SwapMouse}, {241, 83, &s.InvertY}, {34, 202, &s.OwnName}, {137, 202, &s.PlayerNames}, {34, 228, &s.MonsterNames}, {137, 228, &s.BannedWords},
+		checks := []menuCheck{{34, 83, &s.UseMouse}, {137, 83, &s.SwapMouse}, {241, 83, &s.InvertY}, {34, 202, &s.OwnName}, {137, 202, &s.PlayerNames}, {34, 228, &s.MonsterNames}, {137, 228, &s.BannedWords},
 			// Other Setup: the original grid without All Windows and Re-open UI.
 			{34, 306, &s.RejectBattle}, {137, 306, &s.RejectParty}, {241, 306, &s.WarningMsg},
 			{34, 332, &s.RejectTrade}, {137, 332, &s.ShakeScreen}, {241, 332, &s.WordBalloon},
 			{34, 358, &s.HideDamage}}
+		for row, part := range UserScaleRows {
+			checks = append(checks, menuCheck{userScaleCheckX, userScaleRowY + row*userScalePitch - 8, &s.UIScaleLinked[part]})
+		}
+		return checks
 	case MenuGraphics:
-		// Etc. Option rows of tools/patch_option_graphic.py: two options per
-		// row, every 24 px from 404.
-		const left, right = 35, 156
-		row := func(i int) int { return 404 + graphicsShift + 22*i }
+		// Etc. Option sits in the right column. Two options per row.
+		const left, right = 321, 442
+		row := func(i int) int { return 84 + 22*i }
 		return []menuCheck{
 			{left, row(0), &s.Shadows}, {right, row(0), &s.OtherShadows},
 			{left, row(1), &s.HideCloak}, {right, row(1), &s.HideOtherCloak},
@@ -571,6 +628,18 @@ func (m *GameMenu) Draw(s render.QuadDrawer, f *Font, w, h int, solid ...*render
 		knob(35, 206, m.Settings.Ambient, 185)
 	case MenuUser:
 		knob(36, 140, float64(m.Settings.MouseSensitivity)/6, 185)
+		for row, part := range UserScaleRows {
+			scale := m.Settings.ScalePart(part)
+			sy := userScaleRowY + row*userScalePitch
+			knob(userScaleSliderX, sy, float64(scale-UIScaleMin)/float64(UIScaleMax-UIScaleMin), userScaleSliderLen)
+		}
+		if m.scaleHover >= 0 && len(solid) > 0 {
+			text := fmt.Sprintf("%d%%", m.Settings.ScalePart(m.scaleHover))
+			tw, th := f.Width(text)+12, f.Height+8
+			tx, ty := m.hoverX+14, m.hoverY-th-8
+			DrawTipFrame(s, solid[0], float32(tx), float32(ty), float32(tw), float32(th), 1, TipFill, TipBorder)
+			f.Draw(s, text, tx+6, ty+4, white, 0)
+		}
 	case MenuGraphics:
 		for i, v := range []int{m.Settings.Glow, m.Settings.Brightness, m.Settings.Details, m.Settings.VisualDistance} {
 			limit := []int{2, 4, 2, 2}[i]

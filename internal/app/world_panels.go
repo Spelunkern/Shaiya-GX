@@ -64,7 +64,11 @@ func (a *App) updateBottom(in *platform.Input, w, h int) bool {
 		return false
 	}
 	a.bottom.QuestOpen, a.bottom.GuildOpen = a.questLog.open, a.guild.open
-	action, captured := a.bottom.Update(in, w, h, a.inventory.open, a.skills.open, a.status.open, a.subActionsOpen)
+	local := a.withPartPointer(ui.UIScaleBottom, 0, in, w, h)
+	if a.partGroupScale(ui.UIScaleBottom) != 1 && local.MouseY < h-ui.BottomBarHeight(w, h) {
+		local.MouseX, local.MouseY = -1<<20, -1<<20
+	}
+	action, captured := a.bottom.Update(&local, w, h, a.inventory.open, a.skills.open, a.status.open, a.subActionsOpen)
 	switch action {
 	case ui.BottomInventory:
 		a.toggleInventory()
@@ -95,6 +99,8 @@ func (a *App) updateBottom(in *platform.Input, w, h int) bool {
 }
 
 func (a *App) updateHUDPointer(in *platform.Input, w, h int) bool {
+	player := a.withPartPointer(ui.UIScaleChar, 0, in, w, h)
+	target := a.withPartPointer(ui.UIScaleChar, charTargetFrame, in, w, h)
 	x, y := 8, 8
 	tx, ty := 256, 0
 	if a.hud != nil {
@@ -102,10 +108,10 @@ func (a *App) updateHUDPointer(in *platform.Input, w, h int) bool {
 		tx, ty = a.hud.TargetOrigin(w, h)
 	}
 	// Native status window 0x509f10; target window 0x50a2e0.
-	if in.Clicked && in.MouseX >= x+17 && in.MouseX < x+72 && in.MouseY >= y+26 && in.MouseY < y+79 {
+	if player.Clicked && player.MouseX >= x+17 && player.MouseX < x+72 && player.MouseY >= y+26 && player.MouseY < y+79 {
 		a.selectSelf()
 	}
-	return panelPointer(in, x, y, 213, 114) || a.targetFrameShown() && panelPointer(in, tx, ty, 256, 64)
+	return panelPointer(&player, x, y, 213, 114) || a.targetFrameShown() && panelPointer(&target, tx, ty, 256, 64)
 }
 
 func (a *App) personalPanelMask() uint8 {
@@ -348,14 +354,27 @@ func (a *App) topPersonalAt(x, y, w, h int) int {
 		if f.position == nil {
 			continue
 		}
+		fx, fy := f.origin(w, h)
+		hx, hy := x, y
+		if part, bar, ok := scalePartForLayer(int(id)); ok {
+			hx, hy = a.localPartPointer(part, bar, x, y, w, h)
+		}
 		if id == layerMinimap {
-			if a.minimap.Contains(x, y, w, h) {
+			if a.minimap.Contains(hx, hy, w, h) {
 				return int(id)
 			}
 			continue
 		}
-		fx, fy := f.origin(w, h)
-		if x >= fx && x < fx+f.width && y >= fy && y < fy+f.height {
+		if id == personalOptions && a.userMenuScaleHold != 0 {
+			hw, hh := a.userMenuView()
+			px, py := a.menuPointer(x, y)
+			fx, fy = f.origin(hw, hh)
+			if px >= fx && px < fx+f.width && py >= fy && py < fy+f.height {
+				return int(id)
+			}
+			continue
+		}
+		if hx >= fx && hx < fx+f.width && hy >= fy && hy < fy+f.height {
 			return int(id)
 		}
 	}
@@ -443,7 +462,7 @@ func (a *App) drawStacked(w, h int) {
 			a.drawGuild(w, h)
 		case personalOptions:
 			if a.menuOpen && a.gameMenu != nil {
-				a.gameMenu.Draw(a.sprites, a.font, w, h, a.white)
+				a.drawGameMenu(w, h)
 				a.menuDrawn = true
 			}
 		case personalParty, personalRaidGrid, personalUnion:
@@ -460,25 +479,28 @@ func (a *App) drawStacked(w, h int) {
 			}
 		case layerHUD:
 			if a.hud != nil {
-				a.hud.DrawPlayer(a.sprites, a.font, a.hudView)
+				a.withPartScale(ui.UIScaleChar, 0, w, h, func() { a.hud.DrawPlayer(a.sprites, a.font, a.hudView) })
 			}
 		case layerTarget:
 			if !a.targetFrameShown() {
 				continue
 			}
-			if a.hud != nil {
-				a.hud.DrawTarget(a.sprites, a.font, a.hudView)
-			}
-			a.drawTargetEffects(w, h)
+			a.withPartScale(ui.UIScaleChar, charTargetFrame, w, h, func() {
+				if a.hud != nil {
+					a.hud.DrawTarget(a.sprites, a.font, a.hudView)
+				}
+				a.drawTargetEffects(w, h)
+			})
 		case layerMinimap:
-			a.drawMinimap(w, h, false)
+			a.withPartScale(ui.UIScaleMap, 0, w, h, func() { a.drawMinimap(w, h, false) })
 		case layerQuickPotions:
-			a.drawQuickPotions(w, h)
+			a.withPartScale(ui.UIScaleSkills, skillPotionBar, w, h, func() { a.drawQuickPotions(w, h) })
 		case layerRevolver:
-			a.drawRevolver(w, h)
+			a.withPartScale(ui.UIScaleSkills, skillRevolverBar, w, h, func() { a.drawRevolver(w, h) })
 		case layerBar0, layerBar1, layerBar2:
 			if a.actionBar != nil {
-				a.drawActionBarAt(int(window)-layerBar0, &slots, w, h)
+				bar := int(window) - layerBar0
+				a.withPartScale(ui.UIScaleSkills, bar, w, h, func() { a.drawActionBarAt(bar, &slots, w, h) })
 			}
 		}
 	}
