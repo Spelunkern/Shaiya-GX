@@ -784,7 +784,7 @@ func (a *App) stepWorld(in *platform.Input, dt float64, lastStep bool) {
 			v.self.PlayAction(9, true)
 		}
 		if !a.state.Self.Dead && v.dead {
-			v.self.ReleaseAction()
+			v.self.Revive()
 		}
 		v.dead = fallen
 		var idleVariation uint8

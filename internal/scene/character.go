@@ -134,6 +134,7 @@ type Character struct {
 	blendLeft            float32
 	blendToFirstFrame    bool
 	locomotionBlend      bool
+	snapNext             bool // the next clip replaces the pose with no blend
 	keepLocomotionClip   bool // weapon changed while this locomotion clip was playing
 	oneShot              bool
 	folder               string
@@ -259,7 +260,8 @@ func (c *Character) setClip(name string, normalIdle bool) {
 		return
 	}
 	c.clipFile = file
-	if name == "018_ladder" {
+	if name == "018_ladder" || c.snapNext {
+		c.snapNext = false
 		c.startClipImmediately(cl, false)
 	} else {
 		c.startClipWithBlend(cl, false, blend)
@@ -945,6 +947,15 @@ func (c *Character) ReleaseAction() {
 		c.actionID++
 		c.locked, c.hold = false, false
 		c.castLeft = 0
+	}
+}
+
+// Revive drops the corpse pose: as in the original, the next clip is shown at
+// once instead of blending up from the ground.
+func (c *Character) Revive() {
+	if c != nil {
+		c.ReleaseAction()
+		c.snapNext, c.locomotionBlend, c.blendLeft = true, false, 0
 	}
 }
 

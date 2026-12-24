@@ -237,7 +237,7 @@ func (a *App) prepareRemotePlayers() {
 		}
 		cached.fallenOnArrival = false
 		if !fallen && cached.dead {
-			c.ReleaseAction()
+			c.Revive()
 		}
 		cached.dead = fallen
 		var idleVariation uint8
