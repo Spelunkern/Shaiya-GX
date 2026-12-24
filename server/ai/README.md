@@ -62,16 +62,14 @@ that field; GX does not invent incoming-damage immunity from this setter.
 Native Lua-family attacks continue alongside custom callbacks, even for missing
 scripts. Lua selects the scheduling in `core/scripted.lua`.
 
-In GX, each eligible attack decision rolls once for a 50% chance to use a
-routine spell (`Attackok` 1 or 2). When a spell is skipped, its cooldown stays
-ready and the mob can use a basic or conditional attack. A mob with only
-routine spells available waits for its next attack opportunity. Explicit
-scripted casts and HP- or target-conditioned actions keep their own rules.
+When a mob enters combat, its spells become ready at random points of their
+reuse times (the first attack slot at once; scripted mobs delay all three).
+Each attack then takes the first ready slot in reach, from the third down.
+Recruited mobs are not delayed.
 
 Freezing (AI 36) uses Bonfire as its regular attack, with a three-second
-reuse. Low Health and Death Breath use the shared routine spell roll when
-eligible. Low Health uses its authored percentage of the victim's current HP
-at every level.
+reuse. Low Health and Death Breath follow the slot order. Low Health uses its
+authored percentage of the victim's current HP at every level.
 
 Original anomalies remain explicit: shadowed phases22/24, Empty Battle25,
 `IsEndBattle`'s diagnostic stub, Huistaton's skipped bands, controller115's time

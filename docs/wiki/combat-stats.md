@@ -157,11 +157,11 @@ Etain Shield (366) blocks incoming debuff damage and status application.
 
 ## When monsters cast
 
-Each attack opportunity with a routine spell ready and in range gives the
-monster a 50% chance to cast. If it skips the spell, it can use another eligible
-attack or wait for the next attack opportunity. Skipping a spell leaves it ready.
-Scripted casts and attacks tied to health or target conditions follow their own
-rules.
+A monster does not open with everything it has. When a fight starts, its
+stronger spells become ready at random moments within their own cooldowns. It
+then uses whichever spell is ready and in range, and basic attacks otherwise.
+Some special monsters delay every spell, and monsters called in to help an ally
+do not wait.
 
 ## Fighting a higher-level monster
 

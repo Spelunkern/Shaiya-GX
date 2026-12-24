@@ -148,7 +148,12 @@ func (h *mobAIHost) event(name string, args ...any) bool {
 func (h *mobAIHost) notifyTarget() {
 	m := h.mob
 	if m.lua.lastTarget != m.AggroTarget && m.liveTarget(h.players) != nil {
-		help := m.lua.lastTarget == 0 && !m.lua.suppressHelp
+		engaging := m.lua.lastTarget == 0
+		help := engaging && !m.lua.suppressHelp
+		// Scripted mobs wait on engagement even when recruited.
+		if scripted := m.AI >= 10 && m.AI < 100; engaging && (help || scripted) {
+			m.delayOpeningSpells(h.now, scripted)
+		}
 		m.lua.lastTarget = m.AggroTarget
 		m.lua.suppressHelp = false
 		h.event("target", m.AggroTarget, help)
@@ -681,12 +686,12 @@ func (h *mobAIHost) attack(stationary, chaseOnly bool) {
 	}
 	d := m.targetDistance(target)
 	if canAttack {
-		slot, ok, declinedSpell := m.pickAttackSlot(h.now, &mods, func(slot int, reach float32) bool {
+		slot, ok := m.pickAttackSlot(h.now, &mods, func(slot int, reach float32) bool {
 			if weakest != nil && m.def.Attacks[slot].OK == 6 {
 				return m.targetDistance(weakest) <= reach
 			}
 			return d <= reach
-		}, func() bool { return rand.IntN(2) == 0 })
+		})
 		if ok {
 			if weakest != nil && m.def.Attacks[slot].OK == 6 {
 				m.AggroTarget = weakest.CharacterID
@@ -705,10 +710,8 @@ func (h *mobAIHost) attack(stationary, chaseOnly bool) {
 			return
 		}
 		inBasicReach := d <= m.attackReach()
-		if declinedSpell || inBasicReach {
-			m.nextAttackAt = h.now.Add(mobAttackIdle + mods.attackDelayOffset())
-		}
 		if inBasicReach {
+			m.nextAttackAt = h.now.Add(mobAttackIdle + mods.attackDelayOffset())
 			return
 		}
 	}

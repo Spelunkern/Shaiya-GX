@@ -1331,15 +1331,11 @@ func later(a, b time.Time) time.Time {
 const mobAttackIdle = 2500 * time.Millisecond
 
 // pickAttackSlot keeps CMob::AttackAI's slot order and eligibility checks.
-// GX draws once per decision for routine spells. A declined spell remains
-// ready and the mob can still choose a basic or conditional attack.
-func (m *MapMob) pickAttackSlot(now time.Time, mods *mobMods, inReach func(int, float32) bool, rollSpell func() bool) (slotIndex uint8, found, declinedSpell bool) {
+// The first ready slot in reach wins, from the third down to the first.
+func (m *MapMob) pickAttackSlot(now time.Time, mods *mobMods, inReach func(int, float32) bool) (slotIndex uint8, found bool) {
 	if m.def == nil {
-		return 0, true, false
+		return 0, true
 	}
-	// The spell roll varies spells with a plain attack. A mob without one
-	// casts whenever a spell is ready, as in the original.
-	hasBasic := m.hasBasicAttack()
 	maxHP := float64(float32(m.MaxHP))
 	threshold := func(f float32) uint32 { return uint32(int32(maxHP * float64(f))) }
 	for slot := 2; slot >= 0; slot-- {
@@ -1362,7 +1358,6 @@ func (m *MapMob) pickAttackSlot(now time.Time, mods *mobMods, inReach func(int, 
 			}
 		}
 		reach := float32(m.def.Size) + float32(a.Range) + 0.3
-		routineSpell := false
 		if a.Type == 0 && mods.Disabled[0] > 0 {
 			continue // CMob::Attack: m_pAttack[0].nDisable
 		}
@@ -1370,15 +1365,6 @@ func (m *MapMob) pickAttackSlot(now time.Time, mods *mobMods, inReach func(int, 
 			if sk := db.MustDefs().NPCSkill(a.Type); sk != nil {
 				if mods.Disabled[sk.Kind] > 0 {
 					continue
-				}
-				routineSpell = a.OK < 3
-				if m.AI == 36 {
-					switch a.Type {
-					case 175: // Bonfire is Freezing's regular attack.
-						routineSpell = false
-					case 173, 174: // Death Breath and Low Health share the usual spell roll.
-						routineSpell = true
-					}
 				}
 				if sk.TypeEffect == 2 {
 					reach = float32(math.Inf(1)) // Self-heal has no target range.
@@ -1390,25 +1376,31 @@ func (m *MapMob) pickAttackSlot(now time.Time, mods *mobMods, inReach func(int, 
 		if !inReach(slot, reach) {
 			continue
 		}
-		if routineSpell && hasBasic && (declinedSpell || !rollSpell()) {
-			declinedSpell = true
-			continue
-		}
-		return uint8(slot), true, declinedSpell
+		return uint8(slot), true
 	}
-	return 0, false, declinedSpell
+	return 0, false
 }
 
-func (m *MapMob) hasBasicAttack() bool {
-	for _, a := range m.def.Attacks {
-		if a.OK == 0 {
+// delayOpeningSpells is CMob::SetTarget (0x49fad0) as a mob enters combat: each
+// spell becomes ready at a random point of its own reuse time. The first slot
+// is ready at once, except on scripted mobs.
+func (m *MapMob) delayOpeningSpells(now time.Time, scripted bool) {
+	if m.def == nil {
+		return
+	}
+	for slot, a := range m.def.Attacks {
+		if a.OK == 0 || a.Type == 0 {
 			continue
 		}
-		if a.Type == 0 || db.MustDefs().NPCSkill(a.Type) == nil || m.AI == 36 && a.Type == 175 {
-			return true
+		sk := db.MustDefs().NPCSkill(a.Type)
+		if sk == nil {
+			continue
+		}
+		m.slotReadyAt[slot] = time.Time{}
+		if reuse := time.Duration(sk.ResetTimeSeconds) * time.Second; reuse > 0 && (slot > 0 || scripted) {
+			m.slotReadyAt[slot] = now.Add(rand.N(reuse))
 		}
 	}
-	return false
 }
 
 // useSlot starts a slot's cooldown and the next attack time. A mob heal
