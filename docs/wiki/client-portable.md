@@ -2,7 +2,7 @@
 
 ## [Download the complete portable — Client + Server + Data](https://drive.google.com/file/d/1YFlxl4Ccu8MNewgttxAcsGpqCBbS2Q3G/view?usp=sharing)
 
-**gx-v0.1.42 for Windows and Linux.** This
+**gx-v0.1.43 for Windows and Linux.** This
 Google Drive package includes the clients, GX Server, GX Studio, client game
 data, fonts and the development database.
 **Everything is included; no separate data download is needed.**

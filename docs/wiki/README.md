@@ -2,7 +2,7 @@
 
 ## [Download Shaiya GX — Client + Server + Data](https://drive.google.com/file/d/1YFlxl4Ccu8MNewgttxAcsGpqCBbS2Q3G/view?usp=sharing)
 
-**The complete gx-v0.1.42 portable for Windows and Linux includes the clients, GX Server, GX Studio,
+**The complete gx-v0.1.43 portable for Windows and Linux includes the clients, GX Server, GX Studio,
 game data, fonts and the development database.** Extract the package, start
 the server with `Server/Start GX Server` (`.bat` on Windows or `.sh` on Linux), enter `start server`, then open the client for your system in `Client/`.
 [Setup, requirements and updates](client-portable.md).
