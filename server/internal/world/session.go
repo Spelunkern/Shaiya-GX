@@ -139,6 +139,7 @@ type Session struct {
 	positionDirty        bool
 	lastPositionSave     time.Time
 	lastRegenAt          time.Time
+	pings                bool // the client probes latency every second in the world
 	lastQuestCheck       time.Time
 	lastWeather          uint8
 	weatherOverride      uint8
@@ -213,6 +214,7 @@ func (s *Session) serve(ctx context.Context) error {
 	handshakeDeadline := time.Now().Add(30 * time.Second)
 	var frames netx.Frames
 	buf := make([]byte, 4096)
+	heard := time.Now()
 	for {
 		if s.aesRecv == nil && time.Now().After(handshakeDeadline) {
 			return fmt.Errorf("world handshake timed out")
@@ -228,9 +230,12 @@ func (s *Session) serve(ctx context.Context) error {
 			return err
 		}
 		n, err := conn.Read(buf)
-		var nerr net.Error
-		timeout := err != nil && errors.As(err, &nerr) && nerr.Timeout()
-		if err != nil && !timeout && !errors.Is(err, os.ErrDeadlineExceeded) {
+		if n > 0 {
+			heard = time.Now()
+		}
+		// Only our own deadline is a tick. A connection TCP gave up on also
+		// reports Timeout() (ETIMEDOUT) and must end the session.
+		if err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
 			if n > 0 && ctx.Err() == nil {
 				if err := s.processInput(n, buf, &frames); err != nil {
 					return err
@@ -242,7 +247,25 @@ func (s *Session) serve(ctx context.Context) error {
 		if err := s.processInput(n, buf, &frames); err != nil {
 			return err
 		}
+		s.stateMu.Lock()
+		silent := s.silent(time.Since(heard))
+		s.stateMu.Unlock()
+		if silent {
+			s.log.Printf("GX Server World client silent for %s; disconnecting", silenceLimit)
+			return nil
+		}
 	}
+}
+
+// silenceLimit is how long a pinging client in the world may send nothing. A
+// link lost behind a router or proxy can stay open for hours and keep the
+// account in game.
+const silenceLimit = 90 * time.Second
+
+// silent reports a dead client. Clients without the ping, and character
+// selection, rely on TCP alone.
+func (s *Session) silent(quiet time.Duration) bool {
+	return s.pings && s.char != nil && quiet > silenceLimit
 }
 
 // processInput never holds the session lock while waiting for socket input.

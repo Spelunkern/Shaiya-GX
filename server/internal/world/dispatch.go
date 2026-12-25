@@ -317,6 +317,7 @@ func (s *Session) dispatch(op packet.Opcode, p []byte) error {
 	case packet.CashPoint:
 		s.send(buildCashPoints(s.points), "0x2605 cash points")
 	case packet.Ping:
+		s.pings = true
 		s.send(buildPing(), "0xA303 ping")
 	case packet.Logout:
 		s.requestLogout()
