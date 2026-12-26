@@ -25,6 +25,8 @@ func (s *Session) announceItemSkill(sk *db.SkillDef) {
 	s.lastSkillID = 0
 	s.pendingSkill = nil
 	s.commitAttackStop(now)
+	// Before the release frame, so its animation plays over the stand-up.
+	s.standUp()
 	s.broadcastNear(buildSkillUseResult(packet.SkillUseNoTarget, 0, s.char.ID, s.char.ID, sk.SkillID, sk.SkillLevel, 0, 0, 0), "item skill release", true)
 }
 
