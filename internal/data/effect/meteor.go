@@ -5,6 +5,7 @@ package effect
 // Sequences and meshes remain shared with the existing renderer.
 type Meteor struct {
 	Duration, Rate, Height, Lateral, Drain, ImpactHeight float32
+	GroundOffset                                         float32 // Main meteor mesh's local bottom.
 	FallingSequence, ImpactSequence                      int
 	MaxLive                                              int
 }
@@ -15,6 +16,9 @@ func SkillMeteor(skill uint16) (Meteor, bool) {
 		p := Meteor{Duration: 5, Rate: 5, Height: 15, Lateral: 7.5, Drain: 1, ImpactHeight: 1, FallingSequence: 0, ImpactSequence: 1, MaxLive: 50}
 		if skill == 53 {
 			p.Duration, p.Rate, p.Height, p.Lateral = 2, 10, 20, 10
+		}
+		if skill == 68 {
+			p.GroundOffset, p.ImpactHeight = .422, 0
 		}
 		return p, true
 	}
