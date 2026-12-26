@@ -29,6 +29,15 @@ func (a *App) startMobSkillEffects(r proto.SkillResult, startsCast bool) {
 	if !ok || d.Effect == 0 || (r.Result > 1 && r.Result != 3) {
 		return
 	}
+	if file, ok := mobSkillAreaShower(d); ok {
+		if startsCast || !a.hasSkillAreaShower(r.Source, file) {
+			visual := r
+			visual.ID = d.VisualCode
+			a.startSkillAreaShower(visual, d, file)
+		}
+		a.startSkillTargetGroundImpact(r.Source, r.Target, file)
+		return
+	}
 	target := r.Target
 	if d.Effect == 2 || d.Effect == 4 {
 		target = r.Source
@@ -53,6 +62,38 @@ func (a *App) startMobSkillEffects(r proto.SkillResult, startsCast bool) {
 			a.startSkillImpact(r.Source, target, file, sequence)
 		}
 	}
+}
+
+func (a *App) startSkillTargetGroundImpact(source, target uint32, file string) {
+	if len(a.wv.impacts) >= 32 {
+		return
+	}
+	m, ok := a.effectTargetMatrix(target)
+	if !ok {
+		return
+	}
+	if x := a.loadSkillEffect(file, 1); x != nil {
+		x.SetAttachedTransform(m)
+		x.SetGroundContact()
+		a.wv.impacts = append(a.wv.impacts, skillImpact{source: source, target: target, instance: x})
+	}
+}
+
+func mobSkillAreaShower(d sdata.Skill) (string, bool) {
+	if d.Target != 7 {
+		return "", false
+	}
+	file := effect.AreaLibrary(d.VisualCode)
+	return file, file != "" && areaShowerSkill(d.VisualCode)
+}
+
+func (a *App) hasSkillAreaShower(source uint32, file string) bool {
+	for _, shower := range a.wv.areaShowers {
+		if shower.source == source && shower.file == file {
+			return true
+		}
+	}
+	return false
 }
 
 // mobSkillFlight is the 0x57b47a / 0x57a0ea projectile: the first packet of a
