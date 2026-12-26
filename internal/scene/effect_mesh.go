@@ -14,7 +14,6 @@ type effectGeometry struct {
 	vertices   []render.Vertex
 	indices    []uint32
 	baseRadius float32
-	minY       float32
 	keyRadii   []float32
 }
 
@@ -23,11 +22,9 @@ var effectGeometryIDs atomic.Uint64
 func newEffectGeometry(m *effect.Mesh3DE) *effectGeometry {
 	m.Trailing = nil // The native loader ignores bytes after the first object.
 	g := &effectGeometry{id: effectGeometryIDs.Add(1), source: m, vertices: make([]render.Vertex, len(m.Vertices)), indices: make([]uint32, len(m.Indices))}
-	g.minY = m.Vertices[0].Position[1]
 	for i, v := range m.Vertices {
 		g.vertices[i] = render.Vertex{Pos: render.V3(v.Position), UV: v.UV}
 		g.baseRadius = max(g.baseRadius, g.vertices[i].Pos.Len())
-		g.minY = min(g.minY, v.Position[1])
 	}
 	for i, v := range m.Indices {
 		g.indices[i] = uint32(v)

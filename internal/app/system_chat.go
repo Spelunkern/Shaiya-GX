@@ -261,6 +261,11 @@ func (a *App) confirmedSystemChat(p []byte, previousMoney uint32) {
 		if r.Result == 4 {
 			if r.Source == s.SelfID {
 				a.systemMessage(0, 1100, map[string]string{"s": skillName(r.ID, r.Level)})
+			} else if proto.Op(p) == proto.MobSkillUse {
+				// 0x57b1e8: a monster's area announcement names its cast
+				// to the selected target.
+				def, _ := a.skillDefinition(r.ID, 100)
+				a.systemMessage(1, 1300, map[string]string{"s": def.Name, "p": a.chatEntityName(r.Source)})
 			}
 			return
 		}

@@ -64,7 +64,6 @@ type pendingDamage struct {
 	Attack        uint32
 	Slot          uint8
 	First         bool // the skill's selected target
-	StartsCast    bool // one area recipient carries the cast animation
 }
 
 // ConnectedPlayer is a player in the world, reachable from any session for

@@ -986,6 +986,8 @@ case proto.MobMove, proto.GXMobMove, proto.MobSpeed, proto.TargetMobGetState:
 
 Reports a monster skill attack, including repeated or area hits.
 
+An area spell is announced once with result `4` before its victims (`ps_game.exe 0x4a3f50`): the target is the selected player for a spell centred on it and `0` for a spell centred on the caster. Every victim then receives `0x060D`. The client plays the area from the announcement (`Game.exe 0x57afd9`); Meteor 68, Hailstorm 53 and Blizzard 71 centred on a target raise their shower there.
+
 Declarations: [proto.MobSkillUse](../../internal/proto/opcodes.go#L235).
 
 Source notes: Monster skill results: native handlers 0x57add0/0x579b80/0x57a2c0.

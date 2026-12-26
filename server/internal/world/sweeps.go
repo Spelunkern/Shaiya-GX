@@ -170,17 +170,18 @@ func queueMobAttack(a MobAttackAction) {
 	if sk.TargetType == targetTypeEnemiesNearTarget {
 		x, z = target.PositionXZ()
 	}
-	recipients := PlayersNear(a.MapID, x, z, float32(sk.ApplyRange))
-	var primary *ConnectedPlayer
-	for _, p := range recipients {
-		if p.IsAlive() && !p.immune.Load() && (primary == nil || p == target) {
-			primary = p
-		}
+	// The area is announced once (result 4), with the selected player only
+	// for a spell centred on it; every victim then takes a 0x060D.
+	announced := uint32(0)
+	if sk.TargetType == targetTypeEnemiesNearTarget {
+		announced = a.TargetCharacterID
 	}
-	for _, p := range recipients {
+	sendNear(a.MapID, a.MobX, a.MobZ, CombatRadius,
+		buildMobSkillPacket(0x060B, resultAnnounce, a.MobGlobalID, announced, sk, [3]uint16{}, nil, a.Slot), "0x060B mob area skill")
+	for _, p := range PlayersNear(a.MapID, x, z, float32(sk.ApplyRange)) {
 		if p.IsAlive() && !p.immune.Load() {
 			d := first
-			d.First, d.StartsCast = false, p == primary
+			d.First = false
 			p.QueueDamage(d)
 		}
 	}

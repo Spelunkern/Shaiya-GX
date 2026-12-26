@@ -25,17 +25,12 @@ func (a *App) startMobSkillEffects(r proto.SkillResult, startsCast bool) {
 		return
 	}
 	d, ok := a.skillDefinition(r.ID, 100)
-	// A miss still shows the NPC spell; damage comes from the result packet.
-	if !ok || d.Effect == 0 || (r.Result > 1 && r.Result != 3) {
+	if r.Result == 4 {
+		a.startMobAreaEffects(r, d)
 		return
 	}
-	if file, ok := mobSkillAreaShower(d); ok {
-		if startsCast || !a.hasSkillAreaShower(r.Source, file) {
-			visual := r
-			visual.ID = d.VisualCode
-			a.startSkillAreaShower(visual, d, file)
-		}
-		a.startSkillTargetGroundImpact(r.Source, r.Target, file)
+	// A miss still shows the NPC spell; damage comes from the result packet.
+	if !ok || d.Effect == 0 || (r.Result > 1 && r.Result != 3) {
 		return
 	}
 	target := r.Target
@@ -64,36 +59,47 @@ func (a *App) startMobSkillEffects(r proto.SkillResult, startsCast bool) {
 	}
 }
 
-func (a *App) startSkillTargetGroundImpact(source, target uint32, file string) {
-	if len(a.wv.impacts) >= 32 {
-		return
-	}
-	m, ok := a.effectTargetMatrix(target)
-	if !ok {
-		return
-	}
-	if x := a.loadSkillEffect(file, 1); x != nil {
-		x.SetAttachedTransform(m)
-		x.SetGroundContact()
-		a.wv.impacts = append(a.wv.impacts, skillImpact{source: source, target: target, instance: x})
-	}
-}
-
-func mobSkillAreaShower(d sdata.Skill) (string, bool) {
-	if d.Target != 7 {
-		return "", false
-	}
-	file := effect.AreaLibrary(d.VisualCode)
-	return file, file != "" && areaShowerSkill(d.VisualCode)
-}
-
-func (a *App) hasSkillAreaShower(source uint32, file string) bool {
-	for _, shower := range a.wv.areaShowers {
-		if shower.source == source && shower.file == file {
-			return true
-		}
+// mobShowerSkill: 0x57afd9 gives a monster's own shower to Meteor 68,
+// Hailstorm 53 and Blizzard 71, when the spell is centred on its target.
+func mobShowerSkill(d sdata.Skill) bool {
+	switch d.VisualCode {
+	case 53, 68, 71:
+		return d.Target == 7
 	}
 	return false
+}
+
+// startMobAreaEffects plays the announcement (result 4) of an area spell,
+// sent once before its victims: the shower on the selected target, the
+// caster's own effect for spells centred on it, else the target's.
+func (a *App) startMobAreaEffects(r proto.SkillResult, d sdata.Skill) {
+	if d.Effect == 2 || d.Effect == 4 {
+		return
+	}
+	id := d.VisualCode
+	visual := r
+	visual.ID, visual.Level = id, 1
+	if mobShowerSkill(d) {
+		a.playEntitySound(r.Target, effect.AreaSound(id))
+		if file := effect.AreaLibrary(id); file != "" {
+			a.startSkillAreaShower(visual, d, file)
+		}
+		return
+	}
+	target := r.Target
+	if d.Target == 6 || d.Target == 2 {
+		target = r.Source
+	}
+	a.playEntitySound(target, effect.TargetSound(id))
+	impact := effect.ImpactLibrary(id)
+	if impact != "" {
+		a.startSkillImpact(r.Source, target, impact, 2)
+	}
+	if target == r.Source {
+		if file, sequence := skillSecondaryLibrary(visual, d); file != "" && file != impact {
+			a.startSkillImpact(r.Source, target, file, sequence)
+		}
+	}
 }
 
 // mobSkillFlight is the 0x57b47a / 0x57a0ea projectile: the first packet of a

@@ -38,10 +38,11 @@ func (a *App) startSkillAreaShower(r proto.SkillResult, d sdata.Skill, file stri
 	if !enabled || len(a.wv.areaShowers) >= 16 {
 		return
 	}
-	center, ok := a.effectPosition(r.Target)
+	m, ok := a.impactTransform(skillImpact{target: r.Target, positionOnly: true})
 	if !ok {
 		return
 	}
+	center := render.V3{m[12], m[13], m[14]}
 	source, ok := a.effectPosition(r.Source)
 	if !ok {
 		source = center
@@ -87,18 +88,15 @@ func (a *App) updateSkillAreaShowers(dt float32) {
 			if !p.grounded {
 				previous := p.pos
 				p.pos = p.pos.Add(p.velocity.Scale(dt))
-				surface := func(point render.V3) float32 {
+				ground := func(point render.V3) float32 {
 					if a.wv.world != nil && a.wv.world.HasTerrain() {
-						return max(shower.center[1], a.wv.world.Height(point[0], point[2]))
+						return a.wv.world.Height(point[0], point[2])
 					}
 					return shower.center[1]
 				}
-				collision := func(point render.V3) float32 {
-					return surface(point) + shower.profile.GroundOffset
-				}
-				if p.pos[1] <= collision(p.pos) {
-					p.pos = meteorContact(previous, p.pos, collision)
-					floor := surface(p.pos)
+				if p.pos[1] <= ground(p.pos) {
+					p.pos = meteorContact(previous, p.pos, ground)
+					floor := ground(p.pos)
 					p.instance.FinishMeteor()
 					p.grounded = true
 					a.cameraShake(.5) // 0x430a80: every shard that lands renews a half-second shake
@@ -107,7 +105,6 @@ func (a *App) updateSkillAreaShowers(dt float32) {
 							m := render.Identity()
 							m[12], m[13], m[14] = p.pos[0], floor+shower.profile.ImpactHeight, p.pos[2]
 							x.SetTransform(m)
-							x.SetGroundContact()
 							a.wv.impacts = append(a.wv.impacts, skillImpact{source: shower.source, instance: x, fixedWorld: &m})
 						}
 					}

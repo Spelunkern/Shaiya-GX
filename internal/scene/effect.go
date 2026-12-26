@@ -60,7 +60,6 @@ type Effect struct {
 	VelocityFollowsBasis bool
 	meteor               bool
 	meteorWorld          render.M4
-	groundContact        bool
 	particleWorld        render.M4
 	batchWorld           []render.M4
 	batchColor           [][4]float32
@@ -547,9 +546,6 @@ func (x *Effect) prepareDraw(view render.M4, occlusion *render.TerrainOcclusion,
 			}
 			m = particleRotation(e.definition, v.tilt, v.angle, m, e.geometry != nil)
 			pos := x.particlePosition(v, e.definition)
-			if x.groundContact && e.geometry != nil && e.geometry.minY < 0 {
-				pos[1] -= size * e.geometry.minY
-			}
 			m[12], m[13], m[14] = pos[0], pos[1], pos[2]
 			if g := e.geometry; g != nil {
 				frame := v.frame
@@ -764,10 +760,6 @@ func (x *Effect) SetMeteorTransform(m render.M4) {
 	x.SetTransform(m)
 	x.meteor, x.meteorWorld = true, x.basis
 	x.meteorWorld[12], x.meteorWorld[13], x.meteorWorld[14] = x.Origin[0], x.Origin[1], x.Origin[2]
-}
-
-func (x *Effect) SetGroundContact() {
-	x.groundContact = true
 }
 
 // FinishMeteor hides the falling mesh immediately at terrain contact and
