@@ -7,7 +7,6 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
-	"github.com/Spelunkern/Shaiya-GX/internal/skilltiming"
 )
 
 func (a *App) playerActor(id uint32) *scene.Character {
@@ -83,10 +82,7 @@ func (a *App) confirmedAnimation(p []byte) {
 			a.faceSkillTarget(r.Source, r.Target)
 			actor.PlayCast(scene.SkillCastAction(d.Animation, d.Effect), float32(d.ReadyTime)*.25)
 			if r.Source == a.state.SelfID {
-				a.skills.castSkill, a.skills.castEnds = r.ID, 0
-				if d.ReadyTime > 0 {
-					a.skills.castEnds = a.clock + float64(d.ReadyTime)*.25
-				}
+				a.beginPreparation(r.ID, d.ReadyTime)
 			}
 		}
 	case proto.GXSkillFailure:
@@ -147,11 +143,8 @@ func (a *App) confirmedAnimation(p []byte) {
 			a.attackVariant++
 			slot := scene.SkillAction(d.Animation, d.Attack, d.Effect, weapon, a.attackVariant)
 			actor.PlaySkillAction(r.ID, slot)
-			if r.Source == a.state.SelfID && a.skills.castSkill == r.ID {
-				a.skills.castSkill, a.skills.castEnds = 0, 0
-				if r.Result <= 4 && !(r.Result == 3 && r.Target == 0) {
-					a.skills.releaseUntil = a.clock + skilltiming.ReleaseHold.Seconds()
-				}
+			if r.Source == a.state.SelfID {
+				a.endPreparation(r.ID, r.Result <= 4 && !(r.Result == 3 && r.Target == 0))
 			}
 		}
 	case proto.CharacterMove:

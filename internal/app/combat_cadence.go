@@ -123,6 +123,25 @@ func (a *App) castBusy() bool {
 	return a.clock < v.releaseUntil
 }
 
+// beginPreparation notes the own cast the server just started.
+func (a *App) beginPreparation(id uint16, ready uint8) {
+	a.skills.castSkill, a.skills.castEnds = id, 0
+	if ready > 0 {
+		a.skills.castEnds = a.clock + float64(ready)*.25
+	}
+}
+
+// endPreparation takes its result: a launched one holds the next skill.
+func (a *App) endPreparation(id uint16, launched bool) {
+	if a.skills.castSkill == 0 || a.skills.castSkill != id {
+		return
+	}
+	a.skills.castSkill, a.skills.castEnds = 0, 0
+	if launched {
+		a.skills.releaseUntil = a.clock + skilltiming.ReleaseHold.Seconds()
+	}
+}
+
 // dropInterruptedCast forgets a preparation that stopped before its end, so it
 // holds nothing back. It runs every frame.
 func (a *App) dropInterruptedCast() {
