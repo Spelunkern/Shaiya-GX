@@ -15,6 +15,9 @@ multiplies movement speed by 12, including backward movement, mounts and
 swimming. World skips the horizontal speed limit for that GM.
 Map bounds, collision, gravity, immobilization and death still apply.
 
+A GM whose connection closes leaves the world at once. Every other character,
+testers included, stays for ten seconds.
+
 `/char on|off` and `/attack on|off` are the original admin switches (Game.exe
 chat handler `0x471c20`; World `CUser::PacketAdminCmdE` packets `0xFA01/0xFA02`
 for `bVisible` and `0xFA05/0xFA06` for `bAttackable`). `/char on` makes your

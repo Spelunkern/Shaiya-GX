@@ -11,6 +11,15 @@ import (
 // EP4.5 CWorld::LeaveUser schedules the first in-zone disconnect at now + 10,000 ms.
 const disconnectDelay = 10 * time.Second
 
+// disconnectHold is how long the character stays after its connection is gone.
+// A GM leaves at once, with the same cleanup and final tick.
+func (s *Session) disconnectHold() time.Duration {
+	if s.isAdmin {
+		return 0
+	}
+	return disconnectDelay
+}
+
 // holdDisconnected leaves the same character registered and simulated until
 // the fixed deadline. Serve still owns the account and performs the usual
 // final save after the grace period, or immediately during server shutdown.

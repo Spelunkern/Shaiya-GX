@@ -205,7 +205,7 @@ func Serve(ctx context.Context, conn net.Conn, logger *logx.Logger, log *logx.Ta
 	log.Printf("GX Server World client connected")
 	err = s.serve(ctx)
 	if !errors.Is(err, errSessionRevoked) {
-		s.holdDisconnected(ctx, time.Now().Add(disconnectDelay))
+		s.holdDisconnected(ctx, time.Now().Add(s.disconnectHold()))
 	}
 	return err
 }
