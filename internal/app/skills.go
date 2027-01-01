@@ -24,6 +24,9 @@ type skillsView struct {
 	lastActionAt        float64
 	actionFloor         float64 // the last skill clip: the next action waits for it to end
 	actionKnown         bool
+	castSkill           uint16  // the skill being prepared, until its result
+	castEnds            float64 // when its preparation ends here
+	releaseUntil        float64 // its release clip: no skill follows before
 	reservations        []*skillReservation
 	queuedSkill         *queuedSkill
 	open, pending       bool

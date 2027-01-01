@@ -81,6 +81,12 @@ func (a *App) confirmedAnimation(p []byte) {
 			d, _ := a.skillDefinition(r.ID, r.Level)
 			a.faceSkillTarget(r.Source, r.Target)
 			actor.PlayCast(scene.SkillCastAction(d.Animation, d.Effect), float32(d.ReadyTime)*.25)
+			if r.Source == a.state.SelfID {
+				a.skills.castSkill, a.skills.castEnds = r.ID, 0
+				if d.ReadyTime > 0 {
+					a.skills.castEnds = a.clock + float64(d.ReadyTime)*.25
+				}
+			}
 		}
 	case proto.GXSkillFailure:
 		r := a.state.LastSkillFailure
@@ -138,7 +144,14 @@ func (a *App) confirmedAnimation(p []byte) {
 			weapon := a.playerWeapon(r.Source)
 			a.faceSkillTarget(r.Source, r.Target)
 			a.attackVariant++
-			actor.PlaySkillAction(r.ID, scene.SkillAction(d.Animation, d.Attack, d.Effect, weapon, a.attackVariant))
+			slot := scene.SkillAction(d.Animation, d.Attack, d.Effect, weapon, a.attackVariant)
+			actor.PlaySkillAction(r.ID, slot)
+			if r.Source == a.state.SelfID && a.skills.castSkill == r.ID {
+				a.skills.castSkill, a.skills.castEnds = 0, 0
+				if r.Result <= 4 && !(r.Result == 3 && r.Target == 0) {
+					a.skills.releaseUntil = a.clock + float64(actor.ActionSeconds(slot))
+				}
+			}
 		}
 	case proto.CharacterMove:
 		if actor := a.playerActor(proto.NewReader(p).U32()); actor != nil {

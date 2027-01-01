@@ -105,9 +105,28 @@ func (a *App) skillClipFloor(id uint16, d sdata.Skill) float64 {
 	return max(skilltiming.Minimum(id).Seconds(), float64(a.wv.self.ActionSeconds(slot)))
 }
 
+// castBusy holds the next skill until the release of a prepared one has played,
+// as the original's busy flag does (0x40ff40 clears it when the clip ends).
+// The server refuses a skill sent during the preparation.
+func (a *App) castBusy() bool {
+	v := &a.skills
+	if a.wv != nil && a.wv.self != nil {
+		if _, _, preparing := a.wv.self.CastTiming(); preparing {
+			return true
+		}
+	}
+	// The result may land a moment after the bar fills. A preparation cut
+	// short before that holds nothing.
+	const late = .3
+	if v.castEnds > 0 && a.clock >= v.castEnds-.05 && a.clock < v.castEnds+late {
+		return true
+	}
+	return a.clock < v.releaseUntil
+}
+
 func (a *App) skillActionReady(id uint16, d sdata.Skill) bool {
 	if a.wv != nil && a.wv.dashes[a.state.SelfID].Source != 0 {
 		return false
 	}
-	return a.actionReadyWithin(skillSendEarly)
+	return !a.castBusy() && a.actionReadyWithin(skillSendEarly)
 }
