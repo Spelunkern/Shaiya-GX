@@ -28,18 +28,3 @@ func ClipFloor(skillID uint16) time.Duration {
 	}
 	return max(Minimum(skillID), time.Duration(clipMilliseconds[skillID])*time.Millisecond)
 }
-
-// Bodies counts the character bodies: four races, two genders and three builds.
-const Bodies = 24
-
-// BodyIndex places a character among them. The build follows the job: 0-1,
-// 2-3 and 4-5.
-func BodyIndex(race, class, gender uint8) int {
-	return (int(race%4)*2+int(min(gender, 1)))*3 + int(min(class/2, 2))
-}
-
-// ReleaseClip returns how long the release of a prepared skill plays on a body,
-// or zero when it is not known.
-func ReleaseClip(skillID uint16, body int) time.Duration {
-	return time.Duration(releaseMilliseconds[skillID][body]) * time.Millisecond
-}

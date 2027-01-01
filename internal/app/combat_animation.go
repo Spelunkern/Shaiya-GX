@@ -7,6 +7,7 @@ import (
 	"github.com/Spelunkern/Shaiya-GX/internal/game"
 	"github.com/Spelunkern/Shaiya-GX/internal/proto"
 	"github.com/Spelunkern/Shaiya-GX/internal/scene"
+	"github.com/Spelunkern/Shaiya-GX/internal/skilltiming"
 )
 
 func (a *App) playerActor(id uint32) *scene.Character {
@@ -149,7 +150,7 @@ func (a *App) confirmedAnimation(p []byte) {
 			if r.Source == a.state.SelfID && a.skills.castSkill == r.ID {
 				a.skills.castSkill, a.skills.castEnds = 0, 0
 				if r.Result <= 4 && !(r.Result == 3 && r.Target == 0) {
-					a.skills.releaseUntil = a.clock + float64(actor.ActionSeconds(slot))
+					a.skills.releaseUntil = a.clock + skilltiming.ReleaseHold.Seconds()
 				}
 			}
 		}

@@ -42,6 +42,7 @@ func (a *App) queueSkill(p []byte) {
 	}
 }
 func (a *App) updateQueuedSkill(in *platform.Input) {
+	a.dropInterruptedCast()
 	q := a.skills.queuedSkill
 	if q == nil {
 		return

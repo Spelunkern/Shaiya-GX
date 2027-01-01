@@ -115,13 +115,24 @@ func (a *App) castBusy() bool {
 			return true
 		}
 	}
-	// The result may land a moment after the bar fills. A preparation cut
-	// short before that holds nothing.
+	// The result may land a moment after the bar fills.
 	const late = .3
 	if v.castEnds > 0 && a.clock >= v.castEnds-.05 && a.clock < v.castEnds+late {
 		return true
 	}
 	return a.clock < v.releaseUntil
+}
+
+// dropInterruptedCast forgets a preparation that stopped before its end, so it
+// holds nothing back. It runs every frame.
+func (a *App) dropInterruptedCast() {
+	v := &a.skills
+	if v.castEnds == 0 || a.clock >= v.castEnds-.05 || a.wv == nil || a.wv.self == nil {
+		return
+	}
+	if _, _, preparing := a.wv.self.CastTiming(); !preparing {
+		v.castSkill, v.castEnds = 0, 0
+	}
 }
 
 func (a *App) skillActionReady(id uint16, d sdata.Skill) bool {

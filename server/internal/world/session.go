@@ -131,7 +131,7 @@ type Session struct {
 	dash             *proto.SkillDash
 	lastActionAt     time.Time
 	clipFloorAt      time.Time     // the lastActionAt the floor below belongs to
-	releaseUntil     time.Time     // a prepared skill's release is still playing
+	releaseUntil     time.Time     // no skill before this, after a prepared one
 	clipFloor        time.Duration // own animation of the last skill
 	attackMoveUntil  time.Time
 
