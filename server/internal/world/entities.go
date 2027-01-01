@@ -1326,7 +1326,7 @@ func later(a, b time.Time) time.Time {
 	return a
 }
 
-// mobAttackIdle is AttackAI's wait when no slot is ready (2700 ms plus
+// mobAttackIdle is AttackAI's wait when no slot is ready (2500 ms plus
 // g_ConstMobAttackSpeed, 0 at normal speed).
 const mobAttackIdle = 2500 * time.Millisecond
 
