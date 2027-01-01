@@ -414,6 +414,14 @@ func (s *Session) startCooldown(k db.CharacterSkill, def *db.SkillDef, prepared 
 			s.clipFloor = skilltiming.ClipFloor(k.SkillID)
 		}
 	}
+	if len(prepared) > 0 && prepared[0] {
+		// The caster stays busy while the release plays, as the original's
+		// client does; here so that no client can skip it.
+		s.releaseUntil = now.Add(skilltiming.ReleaseClip(k.SkillID, skilltiming.BodyIndex(s.char.Race, s.char.Class, s.char.Gender)))
+		if s.releaseUntil.After(s.nextBasicAttackAt) {
+			s.nextBasicAttackAt = s.releaseUntil
+		}
+	}
 	if due := now.Add(s.ownClip()); due.After(s.nextBasicAttackAt) {
 		s.nextBasicAttackAt = due
 	}

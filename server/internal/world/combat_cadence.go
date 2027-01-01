@@ -69,7 +69,7 @@ func (s *Session) combatActionReady(now time.Time) bool {
 }
 
 func (s *Session) skillActionReady(def *db.SkillDef, now time.Time) bool {
-	if s.dash != nil {
+	if s.dash != nil || now.Before(s.releaseUntil) {
 		return false
 	}
 	return s.combatActionReady(now)
@@ -93,8 +93,18 @@ func (s *Session) holdSkillUse(def *db.SkillDef, op packet.Opcode, payload []byt
 	if !ok {
 		return false
 	}
-	s.pendingSkill = &pendingSkillUse{append([]byte(nil), payload...), op, s.lastActionAt.Add(interval + time.Second)}
+	s.pendingSkill = &pendingSkillUse{append([]byte(nil), payload...), op, s.skillDue(interval).Add(time.Second)}
 	return true
+}
+
+// skillDue is when a held skill may run: the recovery is over and so is the
+// release of a prepared one.
+func (s *Session) skillDue(interval time.Duration) time.Time {
+	due := s.lastActionAt.Add(interval)
+	if s.releaseUntil.After(due) {
+		return s.releaseUntil
+	}
+	return due
 }
 
 func (s *Session) processPendingSkill() {
@@ -132,7 +142,7 @@ func (s *Session) nextWake() time.Duration {
 	}
 	if s.char != nil && !s.lastActionAt.IsZero() && s.pendingSkill != nil {
 		if interval, ok := s.actionRecovery(); ok {
-			consider(s.lastActionAt.Add(interval))
+			consider(s.skillDue(interval))
 		}
 	}
 	if s.cast != nil {
